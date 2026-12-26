@@ -15,6 +15,8 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe einschätzen](bilder/einschaetzen.png)
 
+**Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde: Die Overview zeigt auf Knopfdruck alles, was in einem Zeitraum bearbeitet wurde, oder alles, was noch offen ist, und gibt die Liste als CSV-Datei aus. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen.
+
 Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
 
 ## Was MATHINO anders macht als TINO

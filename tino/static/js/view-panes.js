@@ -1,3 +1,4 @@
+import { taskPathOf } from './task-parser.js'
 import { WindowDrag } from './window-drag.js'
 
 const STORAGE_KEY = 'mathino:windows'
@@ -84,12 +85,35 @@ export class ViewPanes {
     const isBeside = this.app.preview.activeFile && !NARROW.matches
       && (this.isEditorMode ? this._editorPreview : this._shown.has(this._active))
     this._before = new Set(this._shown)
+    this._replaced = null
+    if (isBeside)
+      this._preferTask()
     this._shown = new Set(isBeside ? [this._active] : [])
+  }
+
+  /** The rating is about the task, so it is shown instead of its solution. */
+
+  _preferTask() {
+    const file = this.app.preview.activeFile
+    const task = { path: taskPathOf(file.path), slug: file.slug }
+    if (task.path === file.path || !this.app.fileTree.filesOf(task.slug).has(task.path))
+      return
+    const other = PREVIEWS.find(number => number !== this._active)
+    if (!this.isEditorMode && this._shown.has(other) && this.app.preview.isIn(other, task))
+      this._active = other
+    else {
+      this._replaced = { file, number: this._active, task }
+      this.app.preview.assign(this._active, task)
+    }
   }
 
   /** Back to the windows from before, with the preview used in the meantime. */
 
   leaveOverview() {
+    const { file, number, task } = this._replaced || {}
+    if (file && this.app.preview.isIn(number, task))
+      this.app.preview.assign(number, file)
+    this._replaced = null
     this._shown = this._before.has(this._active)
       ? new Set(this._before) : new Set([this._active])
   }
@@ -283,6 +307,7 @@ export class ViewPanes {
     this._shown = new Set(PREVIEWS.filter(number => (saved.shown || [1]).includes(number)))
     this._shown.add(this._active)
     this._before = new Set(this._shown)
+    this._replaced = null
   }
 
   /** Before there were two previews only the hidden one of two panes was stored. */
