@@ -35,6 +35,15 @@ Dann <http://localhost:5000> öffnen, einen Bucket anlegen und die Dateien aus [
 
 > **Achtung:** So gestartet ist die Anmeldung abgeschaltet, und jeder Besucher ist Administrator. Deshalb ist MATHINO zunächst nur auf dem eigenen Rechner erreichbar.
 
+Läuft Docker auf einem anderen Rechner als der Browser, gib MATHINO im Heimnetz frei, mit einer Datei `.env` neben der `docker-compose.yml`:
+
+```sh
+MATHINO_ADRESSE=0.0.0.0
+MATHINO_PORT=5000
+```
+
+Danach ist es unter `http://ADRESSE-DES-RECHNERS:5000` zu erreichen, für jeden im Netz und mit allen Rechten.
+
 ## Mit Anmeldung betreiben
 
 Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` und einen Anmeldedienst mit OpenID Connect:
