@@ -38,7 +38,9 @@ export class PreviewManager {
     return this._files[number - 1]
   }
 
-  _setFile(number, file) {
+  /** Put a file into a window; it is shown with the next `sync`. */
+
+  assign(number, file) {
     this._files[number - 1] = file
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this._files))
   }
@@ -59,7 +61,7 @@ export class PreviewManager {
   start() {
     this._files.forEach((file, index) => {
       if (file && !this.app.fileTree.roleOf(file.slug))
-        this._setFile(index + 1, null)
+        this.assign(index + 1, null)
     })
     this._isReady = true
     this.sync()
@@ -75,7 +77,7 @@ export class PreviewManager {
 
   async showCurrent(isNew = true) {
     const { active } = this.app.viewPanes
-    this._setFile(active, { path: this.app.currentFile, slug: this.app.bucket })
+    this.assign(active, { path: this.app.currentFile, slug: this.app.bucket })
     this._isPaused = true
     this.app.viewPanes.revealActive()
     this.app.viewPanes.render()
@@ -121,21 +123,28 @@ export class PreviewManager {
   prune(slug, paths) {
     this._files.forEach((file, index) => {
       if (file && file.slug === slug && !paths.has(file.path))
-        this._setFile(index + 1, null)
+        this.assign(index + 1, null)
     })
     this.sync()
+  }
+
+  /** Whether a window has this file. */
+
+  isIn(number, { path, slug }) {
+    const file = this._file(number)
+    return Boolean(file) && file.slug === slug && file.path === path
   }
 
   /** `active` for the file of the active window, `other` for that of the other one. */
 
   markOf(slug, path) {
-    const isFile = file => Boolean(file) && file.slug === slug && file.path === path
     if (this.app.viewPanes.isEditorMode)
       return slug === this.app.bucket && path === this.app.currentFile ? 'active' : null
-    if (isFile(this.activeFile))
+    const { active } = this.app.viewPanes
+    if (this.isIn(active, { path, slug }))
       return 'active'
-    const other = [1, 2].find(number => number !== this.app.viewPanes.active)
-    return this.app.viewPanes.isShown(other) && isFile(this._file(other)) ? 'other' : null
+    const other = [1, 2].find(number => number !== active)
+    return this.app.viewPanes.isShown(other) && this.isIn(other, { path, slug }) ? 'other' : null
   }
 
   /** Pin the preview to the current .typ file, or unpin if already pinned. */
