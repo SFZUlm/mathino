@@ -7,6 +7,10 @@ import {
   ZOOM_WHEEL_SENSITIVITY,
 } from './constants.js'
 
+/** Beside another window a page is only enlarged up to this zoom by itself. */
+
+const MAX_AUTO_ZOOM = 110
+
 /** Divisor for the viewport's centre. */
 
 const HALF = 2
@@ -140,7 +144,8 @@ export class PreviewZoom {
     const available = viewport.clientWidth
       - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
     const width = this._page.getBoundingClientRect().width / (this._zoom / 100)
-    return available / width * 100
+    const zoom = available / width * 100
+    return this._unsplit === null ? zoom : Math.min(zoom, MAX_AUTO_ZOOM)
   }
 
   /**

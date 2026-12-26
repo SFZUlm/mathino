@@ -1,4 +1,4 @@
-/* ── Task overview (takes the place of editor and preview) ── */
+/* ── Task overview (alone or beside one preview) ── */
 
 .overview-panel {
   flex: 1;
@@ -11,12 +11,46 @@
   display: flex;
 }
 
-.workspace.overview-open .editor-panel,
-.workspace.overview-open .preview-panel,
 .workspace.overview-open .gallery-panel,
+.workspace.overview-open #resize-right,
 .workspace.overview-open #resize-previews,
-.workspace.overview-open #resize-right {
+.workspace:not(.preview-beside) #resize-overview {
   display: none;
+}
+
+/* Alone the overview takes all the space, even if it was resized before. */
+.workspace:not(.preview-beside) .overview-panel {
+  flex: 1 !important;
+}
+
+/* The overview is on the left of the preview unless they were swapped. */
+.workspace.overview-open .overview-panel {
+  order: 1;
+}
+
+.workspace.overview-open #resize-overview {
+  order: 2;
+}
+
+.workspace.overview-open .preview-panel {
+  order: 3;
+}
+
+.workspace.swap-overview .overview-panel {
+  order: 3;
+}
+
+.workspace.swap-overview .preview-panel {
+  order: 1;
+}
+
+/* Beside the preview there is only one card, so the preview gets the space. */
+.workspace.preview-beside .overview-panel {
+  flex: 0 0 360px;
+}
+
+.workspace.preview-beside .preview-panel {
+  flex: 1 !important;
 }
 
 .overview-count {

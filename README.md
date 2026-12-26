@@ -9,9 +9,17 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe und Lösung nebeneinander](bilder/vergleich.png)
 
+## Selbsteinschätzung mit der Ampel
+
+**Die Ampeln sind ein wichtiges Werkzeug zur Selbsteinschätzung:** Nach jedem Aufgabenteil halten die Schülerinnen und Schüler ehrlich für sich fest, ob sie ihn können (grün), ob noch Lücken da sind (gelb) oder ob er ihnen schwerfällt (rot). So sehen sie selbst, was schon sitzt und was sie vor der Prüfung noch einmal üben sollten.
+
+![Aufgabe einschätzen](bilder/einschaetzen.png)
+
+Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
+
 ## Was MATHINO anders macht als TINO
 
-- **Overview:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export
+- **Overview:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export; neben einem Preview nur die Kachel der offenen Aufgabe
 - **Eigene Liste für jeden:** Jeder Benutzer sieht und ändert nur seine eigenen Einträge
 - **Rolle `reader`:** sieht nur das fertige Dokument, nie den Typst-Quelltext
 - **Preview 1 und Preview 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen

@@ -9,7 +9,7 @@ const THRESHOLD = 6
 
 export class WindowDrag {
 
-  /** @param {Function} onSwap - Called when a window was dropped on another one. */
+  /** @param {Function} onSwap - Called with the names of both windows after a drop. */
 
   constructor(onSwap) {
     this._onSwap = onSwap
@@ -75,7 +75,7 @@ export class WindowDrag {
       return
     WindowDrag._swallowClick(drag.handle)
     if (drag.target)
-      this._onSwap()
+      this._onSwap([drag.source.dataset.window, drag.target.dataset.window])
   }
 
   /** Releasing the pointer over the button it started on would also click it. */

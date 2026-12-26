@@ -77,6 +77,7 @@ export class PreviewManager {
     const { active } = this.app.viewPanes
     this._setFile(active, { path: this.app.currentFile, slug: this.app.bucket })
     this._isPaused = true
+    this.app.viewPanes.revealActive()
     this.app.viewPanes.render()
     this._isPaused = false
     const update = isNew ? this.update() : null
@@ -102,7 +103,7 @@ export class PreviewManager {
     this._panes.forEach((pane, index) => {
       if (this.app.viewPanes.isShown(index + 1))
         pane.show(this._wanted(index + 1))
-      else if (!this.app.overview.isOpen)
+      else
         pane.clear()
     })
   }

@@ -33,7 +33,6 @@ export class EditorManager {
   async openFile(path, isNew = true) {
     if (!this.app.bucket)
       return
-    this.app.overview.close()
     this.flushPendingSave()
     if (!this.app.canSeeSource()) {
       await this._openPreviewOnly(path, isNew)
@@ -290,7 +289,6 @@ export class EditorManager {
   /** Reset editor state when switching buckets. */
 
   resetState() {
-    this.app.overview.close()
     this.collab.disconnect()
     this.toolbar.hide()
     this.app.pinnedPreview = null

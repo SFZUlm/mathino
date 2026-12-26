@@ -8,9 +8,9 @@ const PREVIEWS = [1, 2]
 const NARROW = window.matchMedia('(width <= 900px)')
 
 /**
- * Decides which windows are visible:
+ * Decides which windows are visible, never more than two:
  *
- * - the overview, alone
+ * - the overview, alone or with one preview beside it
  * - preview 1 and/or preview 2; one of them is active and gets the clicked files
  * - the editor with one preview, only for users who may see the source
  *
@@ -39,21 +39,19 @@ export class ViewPanes {
   /** Whether editor and preview are shown instead of the two previews. */
 
   get isEditorMode() {
-    return this._sourceAllowed && this._editor
+    return this._sourceAllowed && this._editor && !this.app.overview.isOpen
   }
 
   /** Whether a preview can be seen, apart from an image gallery covering it. */
 
   isShown(number) {
-    if (this.app.overview.isOpen)
-      return false
     return this.isEditorMode ? number === 1 && this._editorPreview : this._shown.has(number)
   }
 
   /** Bind the toolbar buttons and the windows themselves. */
 
   bind() {
-    new WindowDrag(() => this._swap()).bind()
+    new WindowDrag(windows => this._swap(windows)).bind()
     ViewPanes._button('btn-toggle-editor').addEventListener('click', () => this._toggleEditor())
     PREVIEWS.forEach(number => {
       ViewPanes._button('btn-toggle-preview-' + number)
@@ -80,35 +78,44 @@ export class ViewPanes {
     this.app.preview.focusActive()
   }
 
-  /** The overview takes the place of all windows; `leaveOverview` brings them back. */
+  /** The overview opens: of the previews only the active one stays beside it. */
 
   enterOverview() {
+    const isBeside = this.app.preview.activeFile && !NARROW.matches
+      && (this.isEditorMode ? this._editorPreview : this._shown.has(this._active))
     this._before = new Set(this._shown)
-    this._shown.clear()
+    this._shown = new Set(isBeside ? [this._active] : [])
   }
+
+  /** Back to the windows from before, with the preview used in the meantime. */
 
   leaveOverview() {
-    this._shown = new Set(this._before)
+    this._shown = this._before.has(this._active)
+      ? new Set(this._before) : new Set([this._active])
   }
 
-  /** Something else replaces the overview: only the editor keeps its state. */
+  /** A file was opened: the active preview has to be visible. */
 
-  overviewClosed() {
-    if (this.isEditorMode)
-      this.leaveOverview()
+  revealActive() {
+    if (!this.app.overview.isOpen)
+      this._ensurePreview()
+    else if (NARROW.matches)
+      this.app.overview.close()
+    else
+      this._shown = new Set([this._active])
   }
 
-  /** A file was opened: without any visible preview the active one appears. */
-
-  ensurePreview() {
+  _ensurePreview() {
     if (!this._shown.size)
       this._shown.add(this._active)
   }
 
-  /** Exchange left and right: editor and preview, or the two previews. */
+  /** Exchange left and right of the two windows that were dragged together. */
 
-  _swap() {
-    if (this.isEditorMode && !this.app.overview.isOpen)
+  _swap(windows) {
+    if (windows.includes('overview'))
+      this._overviewRight = !this._overviewRight
+    else if (windows.includes('editor'))
       this._editorRight = !this._editorRight
     else
       this._previewsSwapped = !this._previewsSwapped
@@ -116,12 +123,8 @@ export class ViewPanes {
   }
 
   _togglePreview(number) {
-    if (this.app.overview.isOpen) {
-      this._editor = false
-      this.app.gallery.close()
-      this._show(number)
-      this.app.overview.close()
-    }
+    if (this.app.overview.isOpen)
+      this._togglePreviewBeside(number)
     else if (this.isEditorMode)
       this._toggleEditorPreview()
     else if (this.app.gallery.isOpen) {
@@ -134,6 +137,26 @@ export class ViewPanes {
       this.activate(number)
     else
       this._hide(number)
+  }
+
+  /** Beside the overview there is room for one preview. */
+
+  _togglePreviewBeside(number) {
+    const isShown = this._shown.has(number)
+    this._shown = new Set(isShown ? [] : [number])
+    if (!isShown)
+      this._active = number
+    if (NARROW.matches)
+      this.app.overview.leave()
+    else
+      this.render()
+  }
+
+  /** Only the overview stays, with all of its tasks. */
+
+  hideBeside() {
+    this._shown.clear()
+    this.render()
   }
 
   _toggleEditorPreview() {
@@ -161,18 +184,21 @@ export class ViewPanes {
       this.render()
       this.app.preview.focusActive()
     }
-    else if (this.app.bucket)
+    else if (this.app.bucket) {
+      this._shown.clear()
       this.app.overview.open(this.app.bucket)
+    }
   }
 
   _toggleEditor() {
     const fromOverview = this.app.overview.isOpen
     this._editor = fromOverview || !this._editor
     if (fromOverview)
-      this.app.overview.close()
-    this.ensurePreview()
-    this.render()
-    this.app.preview.update()
+      this.app.overview.leave()
+    else {
+      this.render()
+      this.app.preview.update()
+    }
     if (this._editor && !this.app.currentFile && this.app.openTabs.length)
       this.app.editor.openFile(this.app.openTabs[0])
   }
@@ -182,16 +208,19 @@ export class ViewPanes {
   render() {
     const isOverview = this.app.overview.isOpen
     if (!isOverview)
-      this.ensurePreview()
-    const isEditorMode = this.isEditorMode && !isOverview
+      this._ensurePreview()
+    const { isEditorMode } = this
     const isSplit = !isEditorMode && this._shown.size === PREVIEWS.length
+    const isBeside = isOverview && this._shown.size > 0
     this._workspace.classList.toggle('editor-hidden', !isEditorMode)
     this._workspace.classList.toggle('preview-hidden', isEditorMode && !this._editorPreview)
     this._workspace.classList.toggle('preview-split', isSplit)
     this._workspace.classList.toggle('swap-editor', isEditorMode && this._editorRight)
-    this._workspace.classList.toggle('swap-previews', !isEditorMode && this._previewsSwapped)
+    this._workspace.classList.toggle('swap-previews', isSplit && this._previewsSwapped)
+    this._workspace.classList.toggle('swap-overview', isBeside && this._overviewRight)
+    this._workspace.classList.toggle('preview-beside', isBeside)
     this._workspace.classList.toggle(
-      'side-by-side', isSplit || (isEditorMode && this._editorPreview),
+      'side-by-side', isSplit || isBeside || (isEditorMode && this._editorPreview),
     )
     const editorButton = ViewPanes._button('btn-toggle-editor')
     editorButton.classList.toggle('hidden', !this._sourceAllowed)
@@ -200,6 +229,7 @@ export class ViewPanes {
     this._save()
     this.app.preview.sync()
     this.app.fileTree.highlight()
+    this.app.overview.focusTask()
   }
 
   _renderPreview(number, isEditorMode, isSplit) {
@@ -214,7 +244,7 @@ export class ViewPanes {
     const pane = this.app.preview.pane(number)
     pane.root.classList.toggle('preview-closed', !isShown)
     pane.root.classList.toggle('active-pane', isSplit && number === this._active)
-    pane.setSplit(isSplit)
+    pane.setSplit(isSplit || (this.app.overview.isOpen && isShown))
     pane.setLabel(name)
   }
 
@@ -232,7 +262,7 @@ export class ViewPanes {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       active: this._active, editor: this._editor,
       editorPreview: this._editorPreview, editorRight: this._editorRight,
-      previewsSwapped: this._previewsSwapped, shown: [...shown],
+      overviewRight: this._overviewRight, previewsSwapped: this._previewsSwapped, shown: [...shown],
     }))
   }
 
@@ -247,6 +277,7 @@ export class ViewPanes {
     this._editor = saved.editor ?? true
     this._editorPreview = saved.editorPreview ?? true
     this._editorRight = Boolean(saved.editorRight)
+    this._overviewRight = Boolean(saved.overviewRight)
     this._previewsSwapped = Boolean(saved.previewsSwapped)
     this._active = PREVIEWS.includes(saved.active) ? saved.active : 1
     this._shown = new Set(PREVIEWS.filter(number => (saved.shown || [1]).includes(number)))

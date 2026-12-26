@@ -1,3 +1,5 @@
+import { OVERVIEW_MIN_WIDTH } from './constants.js'
+
 /**
  * Toolbar, tab bar, theme toggle, and panel resize event bindings.
  * Extracted from TinoApp to keep app.js within the line limit.
@@ -119,6 +121,8 @@ const bindPanelResize = app => {
   const secondPreview = document.getElementById('preview-panel-2')
   app.panelResize.init('resize-left', () => fileExplorer, 'left')
   app.panelResize.init('resize-right', () => previewPanel, 'right')
+  const overview = document.getElementById('overview-panel')
+  app.panelResize.init('resize-overview', () => overview, 'right', OVERVIEW_MIN_WIDTH)
   app.panelResize.init('resize-previews', () => secondPreview, 'right')
 }
 
