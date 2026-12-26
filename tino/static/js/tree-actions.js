@@ -1,6 +1,6 @@
 /**
  * Handles file and folder CRUD actions triggered from the tree:
- * delete, rename, reset, and folder equivalents.
+ * delete, rename, and folder equivalents.
  */
 
 export class TreeActions {
@@ -48,27 +48,9 @@ export class TreeActions {
     await this.app.api.renameFile(
       this.app.bucket, filePath, name.trim(),
     )
+    await this.app.progress.move(this.app.bucket, filePath, this.app.bucket, name.trim())
     await this._refresh()
     this.app.editor.openFile(name.trim())
-  }
-
-  async resetFile(filePath) {
-    // eslint-disable-next-line no-alert
-    if (!confirm(`Reset "${filePath}" to last commit?`))
-      return
-    const result = await this.app.api.gitRestore(
-      this.app.bucket, 'HEAD', [filePath],
-    )
-    if (result.restored && result.restored.length)
-      this._applyReset(filePath)
-  }
-
-  async _applyReset(filePath) {
-    delete this.app.fileBuffers[filePath]
-    this.app.dirty.delete(filePath)
-    if (this.app.currentFile === filePath)
-      this.app.editor.openFile(filePath)
-    await this._refresh()
   }
 
   async deleteFolder(folderPath) {
@@ -90,6 +72,7 @@ export class TreeActions {
     await this.app.api.renameDir(
       this.app.bucket, folderPath, name.trim(),
     )
+    await this.app.progress.move(this.app.bucket, folderPath, this.app.bucket, name.trim())
     this._closeTabsUnder(folderPath)
     await this._refresh()
   }
@@ -102,7 +85,6 @@ export class TreeActions {
   }
 
   async _refresh() {
-    await this.app.git.loadStatus()
     await this.app.fileTree.loadFiles()
   }
 

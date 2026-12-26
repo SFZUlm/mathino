@@ -15,11 +15,11 @@
   --status-bar-height: 24px;
   --radius: 6px;
   --transition: 150ms ease;
-  --accent-50: var(--cd-orange-50);
-  --accent-60: var(--cd-orange-60);
-  --accent-70: var(--cd-orange-70);
+  --accent-50: var(--cd-azure-50);
+  --accent-60: var(--cd-azure-60);
+  --accent-70: var(--cd-azure-70);
   --logo-main-colour: var(--accent-60);
-  --logo-accent-colour: var(--cd-orange-80);
+  --logo-accent-colour: var(--cd-azure-80);
 }
 
 /* Dark theme */
@@ -148,8 +148,14 @@ html, body {
 }
 
 .logo {
-  height: 22px;
-  display: block;
+  flex-shrink: 0;
+  margin-right: 8px;
+  color: var(--logo-main-colour);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  user-select: none;
 }
 
 .material-symbols-outlined {
@@ -180,6 +186,10 @@ html, body {
   white-space: nowrap;
 }
 
+a.toolbar-btn {
+  text-decoration: none;
+}
+
 .toolbar-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
@@ -188,6 +198,13 @@ html, body {
 .toolbar-btn.active {
   background: var(--accent-dim);
   color: var(--accent);
+}
+
+/* Not enough room for the labels: icons only, the tooltips name them. */
+@media (width <= 1450px) {
+  .toolbar-btn {
+    font-size: 0;
+  }
 }
 
 .toolbar-sep {
@@ -210,6 +227,7 @@ html, body {
 
 /* Bucket button */
 .bucket-btn {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -400,6 +418,11 @@ html, body {
   color: var(--accent);
 }
 
+.file-item.active-other {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
 .file-item .file-icon {
   flex-shrink: 0;
   font-size: 16px;
@@ -516,6 +539,90 @@ html, body {
 
 .folder-header:hover .file-actions {
   opacity: 1;
+}
+
+/* ── Bucket roots in the tree ── */
+
+.bucket-root {
+  list-style: none;
+}
+
+.bucket-header {
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background var(--transition);
+}
+
+.bucket-header:hover {
+  background: var(--bg-hover);
+}
+
+.bucket-header:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.bucket-header .file-actions {
+  flex-shrink: 0;
+}
+
+.bucket-header:hover .file-actions,
+.bucket-header:focus-within .file-actions {
+  opacity: 1;
+}
+
+.bucket-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bucket-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.active-bucket > .bucket-header {
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--accent-dim);
+}
+
+.active-bucket > .bucket-header .bucket-icon {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.bucket-children {
+  list-style: none;
+  padding-left: 16px;
+}
+
+.bucket-root.collapsed > .bucket-children {
+  display: none;
+}
+
+.bucket-root.collapsed > .bucket-header .folder-toggle {
+  transform: rotate(-90deg);
+}
+
+.bucket-empty {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.bucket-root.drop-target > .bucket-header {
+  background: var(--accent-dim);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
 }
 
 /* ── Resize Handles ── */
@@ -997,6 +1104,242 @@ html, body {
   color: var(--accent);
 }
 
+/* The previews take over the editor's space, even if they were resized before. */
+.preview-closed,
+.workspace.editor-hidden .editor-panel,
+.workspace.editor-hidden #resize-right,
+.workspace.preview-hidden #resize-right,
+.workspace:not(.preview-split) #resize-previews {
+  display: none;
+}
+
+.workspace.editor-hidden:not(.preview-split) .preview-panel,
+.workspace.preview-split #preview-panel {
+  flex: 1 !important;
+}
+
+/* Swapped windows: only the order changes, each one keeps its contents. */
+.workspace.swap-editor .preview-panel,
+.workspace.swap-editor .gallery-panel,
+.workspace.swap-previews #preview-panel-2 {
+  order: 1;
+}
+
+.workspace.swap-editor #resize-right,
+.workspace.swap-previews #resize-previews {
+  order: 2;
+}
+
+.workspace.swap-editor .editor-panel,
+.workspace.swap-previews #preview-panel {
+  order: 3;
+}
+
+/* The tabs start right behind the grip. */
+.editor-panel .tab-bar {
+  flex: 1;
+}
+
+.preview-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+/* Windows side by side can be dragged by their header onto the other side. */
+.window-grip {
+  display: none;
+  flex-shrink: 0;
+  margin-left: -6px;
+  font-size: 18px;
+  color: var(--text-muted);
+}
+
+.workspace.side-by-side .window-grip {
+  display: inline-block;
+}
+
+.workspace.side-by-side [data-window] > .panel-header {
+  cursor: grab;
+  touch-action: none;
+}
+
+.window-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.panel.drag-source {
+  opacity: 0.5;
+}
+
+.panel.drag-target {
+  position: relative;
+}
+
+.panel.drag-target::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 2px dashed var(--accent);
+  background: var(--accent-dim);
+  pointer-events: none;
+}
+
+.toolbar-btn.drag-target {
+  outline: 2px dashed var(--accent);
+}
+
+/* The active preview gets the next file clicked on the left. */
+.preview-panel.active-pane {
+  position: relative;
+}
+
+.preview-panel.active-pane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+.preview-panel.active-pane .preview-label {
+  color: var(--accent);
+}
+
+/* No room for two previews: only the active one, the buttons switch. */
+@media (width <= 900px) {
+  .workspace.preview-split .preview-panel:not(.active-pane),
+  .workspace.preview-split #resize-previews {
+    display: none;
+  }
+
+  .workspace.preview-split .preview-panel {
+    flex: 1 !important;
+  }
+
+  .workspace.preview-split .window-grip {
+    display: none;
+  }
+}
+
+/* ── Image gallery (takes the place of the preview) ── */
+
+.gallery-panel {
+  flex: 1;
+  display: none;
+  background: var(--bg-tertiary);
+  border-left: 1px solid var(--border);
+  min-width: 200px;
+}
+
+.workspace.gallery-open .gallery-panel {
+  display: flex;
+}
+
+.workspace.gallery-open .preview-panel,
+.workspace.gallery-open #resize-previews,
+.workspace.gallery-open #resize-right {
+  display: none;
+}
+
+.gallery-panel.drop-active .gallery-grid,
+.editor.image-drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+}
+
+.gallery-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.gallery-grid .preview-empty {
+  grid-column: 1 / -1;
+}
+
+.gallery-card {
+  overflow: hidden;
+  min-width: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+}
+
+.gallery-thumb {
+  display: block;
+  width: 100%;
+  height: 120px;
+  padding: 6px;
+  border: none;
+  background: var(--cd-white);
+  cursor: zoom-in;
+}
+
+.gallery-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.gallery-footer {
+  display: flex;
+  align-items: center;
+  padding: 4px 4px 4px 8px;
+}
+
+.gallery-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.gallery-viewer {
+  margin: auto;
+  padding: 16px;
+  max-width: 90vw;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+  cursor: zoom-out;
+}
+
+.gallery-viewer::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.gallery-viewer img {
+  min-width: min(320px, 80vw);
+  max-width: 100%;
+  max-height: 80vh;
+  margin-bottom: 8px;
+  background: var(--cd-white);
+  object-fit: contain;
+}
+
+.image-count {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
 /* ── Preview ── */
 
 .preview-panel {
@@ -1072,6 +1415,18 @@ html, body {
   min-width: 0;
 }
 
+.preview-label {
+  flex-shrink: 0;
+}
+
+.preview-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .preview-pin-label {
   max-width: 180px;
   overflow: hidden;
@@ -1083,7 +1438,7 @@ html, body {
 }
 
 #btn-pin-preview.active,
-#btn-zoom-fit.active {
+.btn-zoom-fit.active {
   color: var(--accent);
   background: var(--bg-hover);
 }

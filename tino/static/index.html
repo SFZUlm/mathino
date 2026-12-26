@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TINO</title>
+  <title>MATHINO</title>
   <link rel="icon" type="image/svg+xml" href="img/icon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="css/vendor/colours.css">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/overview.css">
   <link rel="stylesheet" href="api/theme.css">
 </head>
 <body>
   <header class="toolbar">
     <div class="toolbar-left">
-      <svg class="logo" id="logo" viewBox="0 0 407 200"><use xlink:href="img/logo.svg#logo"/></svg>
+      <span class="logo" id="logo">MATHINO</span>
       <button class="bucket-btn" id="bucket-btn">
         <span class="material-symbols-outlined">database</span>
         <span id="bucket-label">Select bucket...</span>
@@ -27,14 +28,6 @@
         <span class="material-symbols-outlined">save</span>
         Save
       </button>
-      <button class="toolbar-btn" id="btn-commit" title="Commit changes">
-        <span class="material-symbols-outlined">commit</span>
-        Commit
-      </button>
-      <button class="toolbar-btn" id="btn-bucket-history" title="Bucket history">
-        <span class="material-symbols-outlined">history</span>
-        History
-      </button>
       <button class="toolbar-btn hidden" id="btn-download" title="Download bucket as ZIP">
         <span class="material-symbols-outlined">download</span>
         Download
@@ -42,6 +35,29 @@
     </div>
     <div class="toolbar-center"></div>
     <div class="toolbar-right">
+      <button class="toolbar-btn hidden" id="btn-overview" title="Show all tasks and what is done"
+        aria-controls="overview-panel" aria-pressed="false">
+        <span class="material-symbols-outlined">grid_view</span>
+        <span class="btn-label">Overview</span>
+      </button>
+      <div class="preview-buttons">
+        <button class="toolbar-btn" id="btn-toggle-preview-1" data-window="1" title="Show Preview 1"
+          aria-controls="preview-panel" aria-pressed="false">
+          <span class="material-symbols-outlined">counter_1</span>
+          <span class="btn-label">Preview 1</span>
+        </button>
+        <button class="toolbar-btn" id="btn-toggle-preview-2" data-window="2" title="Show Preview 2"
+          aria-controls="preview-panel-2" aria-pressed="false">
+          <span class="material-symbols-outlined">counter_2</span>
+          <span class="btn-label">Preview 2</span>
+        </button>
+      </div>
+      <button class="toolbar-btn hidden" id="btn-toggle-editor" title="Show editor"
+        aria-controls="editor-panel" aria-pressed="false">
+        <span class="material-symbols-outlined">code</span>
+        <span class="btn-label">Editor</span>
+      </button>
+      <span class="toolbar-sep"></span>
       <button class="toolbar-btn hidden" id="btn-fonts" title="Manage fonts">
         <span class="material-symbols-outlined">brand_family</span>
         Fonts
@@ -60,6 +76,11 @@
         <span class="material-symbols-outlined icon-moon">dark_mode</span>
       </button>
       <span class="toolbar-sep"></span>
+      <a class="toolbar-btn" id="btn-source" href="https://github.com/SFZUlm/mathino" target="_blank" rel="noopener"
+        title="MATHINO is free software (AGPL-3.0): source code">
+        <span class="material-symbols-outlined">code_blocks</span>
+        Quellcode
+      </a>
       <span class="toolbar-user">
         <span class="material-symbols-outlined">person</span>
         <span id="user-label">...</span>
@@ -96,8 +117,9 @@
 
     <div class="resize-handle" id="resize-left"></div>
 
-    <section class="panel editor-panel" id="editor-panel">
+    <section class="panel editor-panel" id="editor-panel" data-window="editor">
       <div class="panel-header">
+        <span class="material-symbols-outlined window-grip" title="Drag to the other side">drag_indicator</span>
         <div class="tab-bar" id="tab-bar"></div>
         <button class="icon-btn" id="btn-close-all-tabs" title="Close all tabs">
           <span class="material-symbols-outlined">close</span>
@@ -152,50 +174,127 @@
       <div class="status-bar">
         <span id="cursor-pos">Ln 1, Col 1</span>
         <span id="status-bar-modified"></span>
-        <button class="status-btn" id="btn-history" title="File history">
-          <span class="material-symbols-outlined">history</span>
-        </button>
       </div>
     </section>
 
     <div class="resize-handle" id="resize-right"></div>
 
-    <section class="panel preview-panel" id="preview-panel">
+    <section class="panel preview-panel" id="preview-panel" data-window="1">
       <div class="panel-header">
+        <span class="material-symbols-outlined window-grip" title="Drag to the other side">drag_indicator</span>
         <div class="preview-title">
-          <span>Preview</span>
+          <span class="preview-label">Preview</span>
           <button class="icon-btn hidden" id="btn-pin-preview"
             title="Pin preview to this file">
             <span class="material-symbols-outlined">push_pin</span>
           </button>
+          <span class="preview-name"></span>
           <span class="preview-pin-label hidden" id="preview-pin-label"></span>
         </div>
-        <button class="btn-pdf hidden" id="btn-pdf" title="Download PDF">
+        <button class="btn-pdf hidden" title="Download PDF">
           <span class="material-symbols-outlined">picture_as_pdf</span>
           PDF
         </button>
-        <button class="btn-pdf hidden" id="btn-docx" title="Download DOCX">
-          <span class="material-symbols-outlined">description</span>
-          DOCX
-        </button>
         <div class="preview-controls">
-          <button class="icon-btn" id="btn-zoom-fit" title="Fit to width">
+          <button class="icon-btn btn-zoom-fit" title="Fit to width">
             <span class="material-symbols-outlined">fit_width</span>
           </button>
-          <button class="icon-btn" id="btn-zoom-out" title="Zoom out">
+          <button class="icon-btn btn-zoom-out" title="Zoom out">
             <span class="material-symbols-outlined">zoom_out</span>
           </button>
-          <button class="zoom-level" id="zoom-level" title="Reset zoom to 100%">100%</button>
-          <button class="icon-btn" id="btn-zoom-in" title="Zoom in">
+          <button class="zoom-level" title="Reset zoom to 100%">100%</button>
+          <button class="icon-btn btn-zoom-in" title="Zoom in">
             <span class="material-symbols-outlined">zoom_in</span>
           </button>
         </div>
       </div>
-      <div class="preview-viewport" id="preview-viewport">
-        <div class="preview-page" id="preview-page">
+      <div class="preview-viewport">
+        <div class="preview-page">
           <p class="preview-empty">Open a file to see the preview.</p>
         </div>
       </div>
+    </section>
+
+    <div class="resize-handle" id="resize-previews"></div>
+
+    <section class="panel preview-panel" id="preview-panel-2" data-window="2">
+      <div class="panel-header">
+        <span class="material-symbols-outlined window-grip" title="Drag to the other side">drag_indicator</span>
+        <div class="preview-title">
+          <span class="preview-label">Preview</span>
+          <span class="preview-name"></span>
+        </div>
+        <button class="btn-pdf hidden" title="Download PDF">
+          <span class="material-symbols-outlined">picture_as_pdf</span>
+          PDF
+        </button>
+        <div class="preview-controls">
+          <button class="icon-btn btn-zoom-fit" title="Fit to width">
+            <span class="material-symbols-outlined">fit_width</span>
+          </button>
+          <button class="icon-btn btn-zoom-out" title="Zoom out">
+            <span class="material-symbols-outlined">zoom_out</span>
+          </button>
+          <button class="zoom-level" title="Reset zoom to 100%">100%</button>
+          <button class="icon-btn btn-zoom-in" title="Zoom in">
+            <span class="material-symbols-outlined">zoom_in</span>
+          </button>
+        </div>
+      </div>
+      <div class="preview-viewport">
+        <div class="preview-page">
+          <p class="preview-empty">Open a file to see the preview.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel gallery-panel" id="gallery-panel">
+      <div class="panel-header">
+        <span id="gallery-title">Bilder</span>
+        <div class="panel-actions">
+          <button class="icon-btn hidden" id="btn-gallery-add" title="Add images">
+            <span class="material-symbols-outlined">add_photo_alternate</span>
+          </button>
+          <button class="icon-btn" id="btn-gallery-close" title="Back to preview">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <input class="hidden" id="gallery-input" type="file" multiple
+          accept=".png,.jpg,.jpeg,.gif,.svg,.webp">
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+      <dialog class="gallery-viewer" id="gallery-viewer">
+        <img src="data:," alt="">
+        <p></p>
+      </dialog>
+    </section>
+
+    <section class="panel overview-panel" id="overview-panel">
+      <div class="panel-header">
+        <span id="overview-title">Overview</span>
+        <span class="overview-count" id="overview-count"></span>
+        <button class="icon-btn" id="btn-overview-close" title="Back to the previous windows">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="overview-filter no-period" id="overview-filter">
+        <div class="overview-modes">
+          <button class="active" data-mode="all" aria-pressed="true">Alle</button>
+          <button data-mode="done" aria-pressed="false">Bearbeitet</button>
+          <button data-mode="open" aria-pressed="false">Noch offen</button>
+        </div>
+        <div class="overview-period">
+          <label>von <input class="form-input" id="overview-from" type="date" min="2000-01-01" max="2099-12-31"></label>
+          <label>bis <input class="form-input" id="overview-to" type="date" min="2000-01-01" max="2099-12-31"></label>
+          <button class="icon-btn" id="btn-overview-period-clear" title="Zeitraum löschen">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <button class="btn btn-secondary btn-small overview-export" id="btn-overview-export" title="Liste der Auswahl als CSV-Datei speichern">
+          <span class="material-symbols-outlined">download</span> CSV
+        </button>
+      </div>
+      <div class="overview-grid" id="overview-grid"></div>
     </section>
   </main>
 
@@ -268,60 +367,6 @@
       <ul class="search-results" id="search-results">
         <li class="search-empty">Type at least 2 characters to search.</li>
       </ul>
-    </div>
-  </div>
-
-  <div class="dialog-overlay" id="commit-dialog">
-    <div class="dialog dialog-commit">
-      <div class="dialog-header">Commit Changes</div>
-      <div class="commit-layout">
-        <div class="commit-side">
-          <div class="commit-select-actions">
-            <button class="commit-select-btn" id="btn-commit-none">Select none</button>
-            <button class="commit-select-btn" id="btn-commit-all">Select all</button>
-          </div>
-          <ul class="commit-file-list" id="commit-files"></ul>
-        </div>
-        <div class="commit-diff-pane" id="commit-diff">
-          <p class="preview-empty">Select a file to view its diff.</p>
-        </div>
-      </div>
-      <textarea class="commit-message" id="commit-message" placeholder="Commit message..." rows="3"></textarea>
-      <div class="dialog-actions">
-        <button class="btn btn-secondary" id="btn-commit-cancel">Cancel</button>
-        <button class="btn btn-primary" id="btn-commit-submit">Commit</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="dialog-overlay" id="history-dialog">
-    <div class="dialog dialog-history">
-      <div class="dialog-header">
-        <span id="history-title">History</span>
-        <button class="icon-btn" id="btn-history-close" title="Close">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-      </div>
-      <div class="history-search">
-        <input class="form-input" id="history-search" type="text" placeholder="Search commits...">
-      </div>
-      <div class="history-layout">
-        <ul class="history-list" id="history-list"></ul>
-        <div class="history-right">
-          <ul class="history-files" id="history-files"></ul>
-          <div class="preview-toolbar hidden" id="history-preview-toolbar">
-            <button class="preview-toggle" data-mode="content" id="btn-history-mode-content">Content</button>
-            <button class="preview-toggle" data-mode="diff" id="btn-history-mode-diff">Diff</button>
-          </div>
-          <div class="history-preview" id="history-preview">
-            <p class="preview-empty">Select a commit to browse files.</p>
-          </div>
-        </div>
-      </div>
-      <div class="dialog-actions">
-        <button class="btn btn-secondary" id="btn-history-cancel">Close</button>
-        <button class="btn btn-primary" id="btn-history-restore" disabled>Restore this file</button>
-      </div>
     </div>
   </div>
 

@@ -32,7 +32,8 @@ const bindSearch = app => {
     if ((evt.ctrlKey || evt.metaKey) && evt.shiftKey
       && evt.key.toLowerCase() === 'f') {
       evt.preventDefault()
-      app.searchModal.open()
+      if (app.canSearch())
+        app.searchModal.open()
     }
   })
 }
@@ -48,42 +49,6 @@ const bindDownloadButton = app => {
       link.download = ''
       link.click()
     })
-}
-
-const bindGitButtons = app => {
-  document.getElementById('btn-commit')
-    .addEventListener('click', () => {
-      app.git.openDialog()
-    })
-  document.getElementById('btn-commit-submit')
-    .addEventListener('click', () => {
-      app.git.submit()
-    })
-  document.getElementById('btn-commit-cancel')
-    .addEventListener('click', () => {
-      app.git.closeDialog()
-    })
-  app.els.commitDialog.addEventListener('click', evt => {
-    if (evt.target === app.els.commitDialog)
-      app.git.closeDialog()
-  })
-  document.getElementById('btn-commit-all')
-    .addEventListener('click', () => {
-      app.git.selectAll(true)
-    })
-  document.getElementById('btn-commit-none')
-    .addEventListener('click', () => {
-      app.git.selectAll(false)
-    })
-  app.els.commitFiles.addEventListener('click', evt => {
-    const name = evt.target.closest('.commit-file-name')
-    if (!name)
-      return
-    const li = name.closest('.commit-file-item')
-    if (li && li.dataset.file)
-      app.git.showDiffFor(li.dataset.file)
-  })
-  app.git.history.bind()
 }
 
 const bindThemeToggle = () => {
@@ -151,8 +116,10 @@ const bindLogout = () => {
 const bindPanelResize = app => {
   const fileExplorer = document.getElementById('file-explorer')
   const previewPanel = document.getElementById('preview-panel')
+  const secondPreview = document.getElementById('preview-panel-2')
   app.panelResize.init('resize-left', () => fileExplorer, 'left')
   app.panelResize.init('resize-right', () => previewPanel, 'right')
+  app.panelResize.init('resize-previews', () => secondPreview, 'right')
 }
 
 /** Bind all toolbar buttons, tab bar, theme toggle, and panel resize. */
@@ -162,10 +129,10 @@ export const bindToolbar = app => {
   bindSearch(app)
   bindFileButtons(app)
   bindDownloadButton(app)
-  bindGitButtons(app)
   bindThemeToggle()
   bindVimToggle(app)
   bindTabBar(app)
   bindLogout()
   bindPanelResize(app)
+  app.viewPanes.bind()
 }

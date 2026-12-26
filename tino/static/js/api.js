@@ -90,13 +90,17 @@ export class TinoAPI extends GitAPI {
 
   /** Upload files via multipart form data. */
 
-  uploadFiles(slug, fileList, prefix) {
+  uploadFiles(slug, fileList, prefix, unique = false) {
     const form = new FormData()
     for (const file of fileList)
       form.append('files', file)
-    const qp = prefix ? `?prefix=${encodeURIComponent(prefix)}` : ''
+    const params = new URLSearchParams()
+    if (prefix)
+      params.set('prefix', prefix)
+    if (unique)
+      params.set('unique', 'true')
     return this._fetch(
-      `${bucketPath(slug)}/files/upload${qp}`,
+      `${bucketPath(slug)}/files/upload?${params}`,
       { body: form, method: 'POST' },
     )
   }
@@ -141,6 +145,15 @@ export class TinoAPI extends GitAPI {
     const path = `${bucketPath(slug)}/files/rename-dir`
     return this._json(
       'POST', path, { new_path: newPath, old_path: oldPath },
+    )
+  }
+
+  /** Move a file or directory into another bucket. */
+
+  transfer(slug, path, targetBucket, targetPath) {
+    return this._json(
+      'POST', `${bucketPath(slug)}/files/transfer`,
+      { path, target_bucket: targetBucket, target_path: targetPath },
     )
   }
 

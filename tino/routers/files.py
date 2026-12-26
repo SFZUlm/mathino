@@ -7,10 +7,12 @@ from fastapi.params import File
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
+from ..auth import check_access
 from ..collab import CollabManager
-from ..dependencies import get_collab_manager, get_file_service, get_notifier, require_editor, \
-    require_viewer
-from ..models import FileCreate, FileEntry, FileSave
+from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
+    get_notifier, require_editor, require_reader, require_viewer, source_access
+from ..models import FileCreate, FileEntry, FileSave, FileTransfer, User
+from ..services.bucket import BucketService
 from ..services.file import FileService
 
 logger = logging.getLogger(__name__)
@@ -21,12 +23,19 @@ router = APIRouter(prefix='/api/buckets/{slug}/files', tags=['files'])
 @router.get('', response_model=list[FileEntry])
 async def list_files(
     slug: str,
-    user=Depends(require_viewer),
+    user=Depends(require_reader),
+    source: bool = Depends(source_access),
     svc: FileService = Depends(get_file_service),
 ):
-    '''List all files and directories in a bucket (excludes .git and .meta.yml).'''
+    '''List all files and directories in a bucket (excludes .git and .meta.yml).
+
+    Readers only get the ``.typ`` files, the only ones they can open.
+    '''
     logger.debug('Listing files for %s (user: %s)', slug, user.username)
-    return svc.list(slug)
+    files = svc.list(slug)
+    return files if source else [
+        entry for entry in files if entry.type == 'file' and entry.path.endswith('.typ')
+    ]
 
 
 @router.get('/download')
@@ -125,10 +134,15 @@ async def upload_files(
     slug: str,
     files: list[UploadFile] = File(...),
     prefix: str = '',
+    unique: bool = False,
     user=Depends(require_editor),
     svc: FileService = Depends(get_file_service),
 ):
-    '''Upload one or more binary/text files via multipart form data. ZIP files are extracted.'''
+    '''Upload one or more binary/text files via multipart form data. ZIP files are extracted.
+
+    With *unique*, a file never replaces another one of the same name; it gets a
+    numbered name instead. The response lists the names actually used.
+    '''
     uploaded = []
 
     for file in files:
@@ -139,6 +153,9 @@ async def upload_files(
             uploaded.extend(extracted)
         else:
             path = f'{prefix}/{file.filename}' if prefix else file.filename
+
+            if unique:
+                path = svc.unique_path(slug, path, data)
 
             if not svc.upload(slug, path, data):
                 logger.warning(
@@ -220,6 +237,44 @@ async def rename_dir(
     )
     await get_notifier().notify(slug)
     return {'affected': affected}
+
+
+@router.post('/transfer')
+async def transfer(
+    slug: str, body: FileTransfer,
+    user: User = Depends(require_editor),
+    svc: FileService = Depends(get_file_service),
+    buckets: BucketService = Depends(get_bucket_service),
+    collab: CollabManager = Depends(get_collab_manager),
+):
+    '''Move a file or directory into another bucket (editor role needed on both).'''
+    target = buckets.get(body.target_bucket)
+
+    if not target:
+        raise HTTPException(404, 'Target bucket not found')
+
+    check_access(user, target.access, 'editor', target.slug)
+
+    if target.slug == slug:
+        raise HTTPException(400, 'Source and target bucket are the same')
+
+    await collab.evict_under(slug, body.path, flush=True)
+    async with collab.lock_path(slug, body.path, flush=True), \
+            collab.lock_path(target.slug, body.target_path):
+        moved = svc.transfer(slug, body.path, target.slug, body.target_path)
+
+    if not moved:
+        logger.warning(
+            'Transfer rejected: %s/%s -> %s/%s (user: %s)',
+            slug, body.path, target.slug, body.target_path, user.username,
+        )
+        raise HTTPException(409, 'Source not found or target already exists')
+
+    logger.info('Transferred %s/%s -> %s/%s (user: %s)',
+                slug, body.path, target.slug, body.target_path, user.username)
+    await get_notifier().notify(slug)
+    await get_notifier().notify(target.slug)
+    return {'bucket': target.slug, 'path': body.target_path}
 
 
 @router.delete('/dir/{path:path}', status_code=204)

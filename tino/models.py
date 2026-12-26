@@ -22,7 +22,7 @@ class User(BaseModel):
 class AccessEntry(BaseModel):
     '''Maps a Keycloak group to a role within a bucket.'''
     group: str
-    role: str  # viewer | editor
+    role: str  # reader | viewer | editor | committer
 
 
 Slug = Annotated[str, Field(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', min_length=1, max_length=50)]
@@ -66,6 +66,13 @@ class FileCreate(BaseModel):
 class FileSave(BaseModel):
     '''Request body for saving file content.'''
     content: str
+
+
+class FileTransfer(BaseModel):
+    '''Request body for moving a file or directory into another bucket.'''
+    path: str
+    target_bucket: Slug
+    target_path: str
 
 
 class FileEntry(BaseModel):

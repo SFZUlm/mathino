@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TINO - Login</title>
+  <title>MATHINO - Login</title>
   <link rel="icon" type="image/svg+xml" href="img/icon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/vendor/colours.css">
@@ -53,7 +53,11 @@
     }
 
     .login-logo {
-      height: 64px;
+      color: var(--accent-60);
+      font-size: 44px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1;
     }
 
     .login-heading {
@@ -140,8 +144,8 @@
   <div class="login-card">
     <img class="login-mascot" src="img/mascot1.svg" alt="TINO mascot">
     <div class="login-content">
-      <svg class="login-logo" viewBox="0 0 407 200"><use xlink:href="img/logo.svg#logo"/></svg>
-      <h1 class="login-heading">Welcome to TINO</h1>
+      <span class="login-logo">MATHINO</span>
+      <h1 class="login-heading">Welcome to MATHINO</h1>
       <p class="login-desc">
         A collaborative, self-hosted editing platform around Typst.
       </p>
@@ -156,6 +160,7 @@
     <a href="https://confirm.ch" target="_blank" rel="noopener">
       <img src="https://assets.confirm.ch/logo/mono-light.svg" alt="confirm IT">
     </a>
+    <span>MATHINO is a modified version of <a href="https://github.com/confirm/tino" target="_blank" rel="noopener">TINO</a> (AGPL-3.0) – <a href="https://github.com/SFZUlm/mathino" target="_blank" rel="noopener">source code</a></span>
     <span>No trees were harmed in the making. Pages may contain traces of Typst.<br>Swiss-made 🇨🇭 by <a href="https://confirm.ch" target="_blank" rel="noopener">confirm IT</a>, powered by caffeine ☕, and beautiful typography ♥️.</span>
   </footer>
 </body>

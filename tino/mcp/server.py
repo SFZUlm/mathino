@@ -31,7 +31,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import BlobResourceContents, EmbeddedResource, ToolAnnotations
 
 from .. import config
-from ..auth import ROLE_HIERARCHY, resolve_role
+from ..auth import ROLE_HIERARCHY, can_read_source, resolve_role
 from ..dependencies import get_bucket_service, get_collab_manager, get_compiler_service, \
     get_file_service, get_git_service, get_notifier, get_search_service
 from ..models import FileEdit, User
@@ -279,6 +279,7 @@ _auth_kwargs = _build_auth_kwargs()
 _allowed_hosts = ['localhost:*', '127.0.0.1:*']
 if config.TINO_BASE_URL:
     _allowed_hosts.append(urlparse(config.TINO_BASE_URL).netloc)
+_allowed_hosts.extend(config.TINO_MCP_ALLOWED_HOSTS)
 _transport_security = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,
     allowed_hosts=_allowed_hosts,
@@ -368,7 +369,7 @@ def list_buckets() -> list[dict]:
             }
             if bucket.name:
                 entry['name'] = bucket.name
-            if bucket.mcp_instructions:
+            if bucket.mcp_instructions and can_read_source(user, bucket.access, bucket.slug):
                 entry['instructions'] = bucket.mcp_instructions
             results.append(entry)
     logger.debug('MCP list_buckets returning %d buckets for user=%s', len(results), user.username)
@@ -405,7 +406,7 @@ def search(query: str, bucket: str | None = None) -> list[dict]:
         slugs = [bucket]
     else:
         slugs = [b.slug for b in get_bucket_service().list()
-                 if resolve_role(user, b.access, b.slug) is not None]
+                 if can_read_source(user, b.access, b.slug)]
 
     logger.debug('MCP search %r over %d bucket(s) (user: %s)',
                  needle, len(slugs), user.username)

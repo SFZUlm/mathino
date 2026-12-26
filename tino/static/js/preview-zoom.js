@@ -19,36 +19,72 @@ const HALF = 2
 
 export class PreviewZoom {
 
-  /** @param {TinoApp} app - Main application instance. */
+  /** @param {HTMLElement} root - The preview window. */
 
-  constructor(app) {
-    this.app = app
+  constructor(root) {
+    const find = name => root.querySelector('.' + name)
+    this._viewport = find('preview-viewport')
+    this._page = find('preview-page')
+    this._label = find('zoom-level')
+    this._fitButton = find('btn-zoom-fit')
+    this._in = find('btn-zoom-in')
+    this._out = find('btn-zoom-out')
+    this._zoom = 100
     this._fitWidth = false
+
+    /** Zoom before the window had to share its space, else null. */
+
+    this._unsplit = null
+  }
+
+  /** Fit the page while two previews share the space, then restore the zoom. */
+
+  setSplit(isSplit) {
+    if (isSplit && !this._fitWidth) {
+      this._unsplit = this._zoom
+      this._enableFitWidth()
+    }
+    else if (!isSplit && this._unsplit !== null)
+      this._manualZoom(this._unsplit)
+  }
+
+  /** The page changed: fit it again if it has to be fitted. */
+
+  refit() {
+    if (this._fitWidth)
+      this._fit()
+  }
+
+  toTop() {
+    this._viewport.scrollTo(0, 0)
   }
 
   /** Bind the zoom controls and Ctrl/⌘ + wheel on the preview viewport. */
 
   bind() {
-    const viewport = document.getElementById('preview-viewport')
+    const viewport = this._viewport
 
     // Buttons snap to the step grid, since wheel zoom leaves arbitrary levels.
-    document.getElementById('btn-zoom-in')
+    this._in
       .addEventListener('click', () => {
-        const below = Math.floor(this.app.zoom / ZOOM_STEP) * ZOOM_STEP
+        const below = Math.floor(this._zoom / ZOOM_STEP) * ZOOM_STEP
         this._manualZoom(below + ZOOM_STEP)
       })
 
-    document.getElementById('btn-zoom-out')
+    this._out
       .addEventListener('click', () => {
-        const above = Math.ceil(this.app.zoom / ZOOM_STEP) * ZOOM_STEP
+        const above = Math.ceil(this._zoom / ZOOM_STEP) * ZOOM_STEP
         this._manualZoom(above - ZOOM_STEP)
       })
 
-    document.getElementById('zoom-level')
+    this._label
       .addEventListener('click', () => this._manualZoom(100))
 
-    document.getElementById('btn-zoom-fit')
-      .addEventListener('click', () => this._enableFitWidth())
+    this._fitButton
+      .addEventListener('click', () => {
+        this._unsplit = null
+        this._enableFitWidth()
+      })
 
     viewport.addEventListener('wheel', ev => this._onWheel(ev), { passive: false })
 
@@ -63,7 +99,8 @@ export class PreviewZoom {
 
   _manualZoom(zoom, anchor) {
     this._fitWidth = false
-    document.getElementById('btn-zoom-fit').classList.remove('active')
+    this._unsplit = null
+    this._fitButton.classList.remove('active')
     this._setZoom(zoom, anchor)
   }
 
@@ -71,7 +108,7 @@ export class PreviewZoom {
 
   _enableFitWidth() {
     this._fitWidth = true
-    document.getElementById('btn-zoom-fit').classList.add('active')
+    this._fitButton.classList.add('active')
     this._fit()
   }
 
@@ -83,7 +120,9 @@ export class PreviewZoom {
    */
 
   _fit() {
-    const viewport = document.getElementById('preview-viewport')
+    const viewport = this._viewport
+    if (!viewport.clientWidth)
+      return
     const before = viewport.clientWidth
     this._setZoom(this._fitZoom(viewport))
     if (viewport.clientWidth !== before)
@@ -100,7 +139,7 @@ export class PreviewZoom {
     const style = getComputedStyle(viewport)
     const available = viewport.clientWidth
       - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    const width = this.app.els.previewPage.getBoundingClientRect().width / (this.app.zoom / 100)
+    const width = this._page.getBoundingClientRect().width / (this._zoom / 100)
     return available / width * 100
   }
 
@@ -120,16 +159,16 @@ export class PreviewZoom {
    */
 
   _setZoom(zoom, anchor) {
-    const { previewPage, zoomLabel } = this.app.els
-    const viewport = document.getElementById('preview-viewport')
+    const previewPage = this._page
+    const viewport = this._viewport
     const point = anchor || PreviewZoom._viewportCentre(viewport)
     const relative = PreviewZoom._relativePosition(previewPage, point)
     const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom))
 
     previewPage.style.zoom = clamped / 100
     PreviewZoom._scrollToRelative(viewport, previewPage, point, relative)
-    this.app.zoom = clamped
-    zoomLabel.textContent = `${Math.round(clamped)}%`
+    this._zoom = clamped
+    this._label.textContent = `${Math.round(clamped)}%`
   }
 
   /** @returns {{clientX: number, clientY: number}} The viewport's centre. */
@@ -174,7 +213,7 @@ export class PreviewZoom {
     ev.preventDefault()
     const lines = ev.deltaMode === WheelEvent.DOM_DELTA_LINE
     const pixels = ev.deltaY * (lines ? WHEEL_LINE_PX : SINGLE_ITEM)
-    this._manualZoom(this.app.zoom * Math.exp(-pixels * ZOOM_WHEEL_SENSITIVITY), ev)
+    this._manualZoom(this._zoom * Math.exp(-pixels * ZOOM_WHEEL_SENSITIVITY), ev)
   }
 
 }

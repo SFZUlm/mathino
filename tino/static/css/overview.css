@@ -1,0 +1,350 @@
+/* ── Task overview (takes the place of editor and preview) ── */
+
+.overview-panel {
+  flex: 1;
+  display: none;
+  background: var(--bg-primary);
+  min-width: 200px;
+}
+
+.workspace.overview-open .overview-panel {
+  display: flex;
+}
+
+.workspace.overview-open .editor-panel,
+.workspace.overview-open .preview-panel,
+.workspace.overview-open .gallery-panel,
+.workspace.overview-open #resize-previews,
+.workspace.overview-open #resize-right {
+  display: none;
+}
+
+.overview-count {
+  margin-left: auto;
+  margin-right: 12px;
+  color: var(--text-muted);
+}
+
+.overview-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.overview-grid .preview-empty {
+  grid-column: 1 / -1;
+}
+
+.task-card {
+  --topic: var(--text-secondary);
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--topic);
+  border-radius: var(--radius);
+}
+
+.topic-analysis { --topic: var(--cd-azure-60); }
+.topic-geometrie { --topic: var(--cd-orange-60); }
+.topic-stochastik { --topic: var(--cd-green-60); }
+
+
+.task-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.task-open:hover {
+  background: var(--bg-hover);
+}
+
+.task-icon {
+  flex-shrink: 0;
+  font-size: 24px;
+  color: var(--topic);
+}
+
+.task-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.task-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-title {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.task-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px 6px;
+}
+
+.task-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.task-section-name {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.task-part {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 3px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.task-part:hover {
+  background: var(--bg-hover);
+}
+
+/* Finished before there were ratings. */
+.task-part.done:not(:has(.lit)) .task-part-name::after {
+  content: " ✓";
+  color: var(--cd-sea-green-50);
+}
+
+/* Traffic light: red on top, only the lamp of the rating is lit. */
+.task-light {
+  display: flex;
+  flex-direction: column-reverse;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.task-lamp {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  opacity: 0.6;
+}
+
+.task-lamp.lit {
+  background: hsl(var(--rating-hue) 75% 50%);
+  opacity: 1;
+  box-shadow: 0 0 0 1px hsl(var(--rating-hue) 75% 50%);
+}
+
+.rating-legend {
+  display: flex;
+  gap: 4px;
+}
+
+.rating-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.rating-filter:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rating-filter.active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.task-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.task-date .form-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+[data-theme="dark"] .task-date input {
+  color-scheme: dark;
+}
+
+/* Box behind the file name with the mean rating: a frame while parts are open. */
+.task-dot {
+  --rating: var(--text-muted);
+
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 14px;
+  padding: 0 3px;
+  border: 2px solid var(--rating);
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 10px;
+  text-align: center;
+}
+
+.task-dot.rated {
+  --rating: hsl(var(--rating-hue) 60% 52%);
+}
+
+.task-dot.done {
+  background: var(--rating);
+  color: #111;
+}
+
+/* The box of the tree again, at the right edge of the card. */
+.task-open .task-dot {
+  margin: 2px 0 0 auto;
+}
+
+.task-part-date {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.overview-panel [hidden] {
+  display: none !important;
+}
+
+.overview-filter {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+.overview-modes {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+}
+
+.overview-modes button {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.overview-modes button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.overview-modes button.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.overview-period {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  transition: opacity var(--transition);
+}
+
+/* The period only applies to finished parts. */
+.overview-filter.no-period .overview-period {
+  opacity: 0.55;
+}
+
+.overview-period .form-input {
+  width: 140px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+[data-theme="dark"] .overview-period input {
+  color-scheme: dark;
+}
+
+.overview-export {
+  margin-left: auto;
+}
+
+/* Files in the tree have the colour of their topic, too. */
+.file-item[class*="topic-"] .file-icon:not(.git-status) {
+  color: var(--topic);
+  opacity: 1;
+}
+
+/* Parts just checked: the date chosen next is for them. */
+.task-part.open,
+.task-date-hint {
+  color: var(--accent);
+}
+
+.task-date {
+  flex-wrap: wrap;
+}
+
+.task-date-hint {
+  flex-basis: 100%;
+  font-size: 11px;
+}
+
+/* Solutions are indented below their tasks. */
+.file-item.solution-file > .file-icon {
+  margin-left: 16px;
+}

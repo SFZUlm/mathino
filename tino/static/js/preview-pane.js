@@ -1,0 +1,199 @@
+import { PreviewZoom } from './preview-zoom.js'
+import { SINGLE_ITEM } from './constants.js'
+
+const TYPST = '.typ'
+
+/**
+ * One preview window: shows a compiled file and has its own zoom and PDF button.
+ */
+
+export class PreviewPane {
+
+  /**
+   * @param {TinoApp} app - Main application instance.
+   * @param {HTMLElement} root - The window's panel.
+   */
+
+  constructor(app, root) {
+    this.app = app
+    this.root = root
+    this._page = root.querySelector('.preview-page')
+    this._pdf = root.querySelector('.btn-pdf')
+    this._name = root.querySelector('.preview-name')
+    this._label = root.querySelector('.preview-label')
+    this._zoom = new PreviewZoom(root)
+
+    /** What is shown now: `{ slug, path }` or null. */
+
+    this._file = null
+    this._isEmpty = true
+  }
+
+  bind() {
+    this._zoom.bind()
+    this._pdf.addEventListener('click', () => this._downloadPdf())
+  }
+
+  setLabel(text) {
+    this._label.textContent = text
+  }
+
+  /** Beside another preview the page is fitted to the smaller width. */
+
+  setSplit(isSplit) {
+    this._zoom.setSplit(isSplit)
+  }
+
+  /** Show a file, unless it is there already; `force` compiles it again. */
+
+  async show(file, force) {
+    const isSame = file && this._file && !this._isEmpty
+      && file.slug === this._file.slug && file.path === this._file.path
+    if (isSame && !force)
+      return
+    this._file = file
+    this._isEmpty = false
+    this._renderGen = (this._renderGen || 0) + SINGLE_ITEM
+    const isTyp = Boolean(file && file.path.endsWith(TYPST))
+    this._pdf.classList.toggle('hidden', !isTyp)
+    this._name.textContent = file ? file.path.split('/').pop().replace(/\.typ$/u, '') : ''
+    this._name.title = file ? this.app.bucketDisplayName(file.slug) + ': ' + file.path : ''
+    if (isTyp)
+      await this._compile(!isSame)
+    else
+      this._message(file
+        ? 'No preview available for this file.' : 'Click a file on the left to see it here.')
+  }
+
+  /**
+   * Empty a hidden window: pages of both windows share the ids of their SVG
+   * definitions, which must not be looked up in an invisible page.
+   */
+
+  clear() {
+    if (this._isEmpty)
+      return
+    this._renderGen += SINGLE_ITEM
+    this._isEmpty = true
+    this._page.replaceChildren()
+  }
+
+  _message(text) {
+    const hint = document.createElement('p')
+    hint.className = 'preview-empty'
+    hint.textContent = text
+    this._page.replaceChildren(hint)
+  }
+
+  /** Compile the file via the API and render SVG pages. */
+
+  async _compile(isNew) {
+    const gen = this._renderGen
+    const { path, slug } = this._file
+    try {
+      const result = await this.app.api.compile(slug, path)
+      if (gen !== this._renderGen)
+        return
+      PreviewPane._renderPages(this._page, result.pages)
+      if (isNew)
+        this._zoom.toTop()
+      this._zoom.refit()
+    }
+    catch (err) {
+      if (gen === this._renderGen)
+        this._renderError(this._page, err)
+    }
+  }
+
+  /** Render the diagnostics, or the raw error text if there are none. */
+
+  _renderError(preview, err) {
+    const diagnostics = err.diagnostics || []
+    if (diagnostics.length)
+      preview.replaceChildren(this._renderDiagnostics(diagnostics))
+    else
+      preview.replaceChildren(PreviewPane._renderRawError(err.message))
+  }
+
+  /** Build the list of diagnostics. */
+
+  _renderDiagnostics(diagnostics) {
+    const list = document.createElement('div')
+    list.className = 'preview-errors'
+    diagnostics.forEach(diag => list.appendChild(this._renderDiagnostic(diag)))
+    return list
+  }
+
+  /** Build one diagnostic entry clickable only when it has a location. */
+
+  _renderDiagnostic(diag) {
+    const item = document.createElement(diag.file ? 'button' : 'div')
+    item.className = `preview-error-item preview-error-${diag.severity}`
+    item.appendChild(PreviewPane._span('preview-error-message', diag.message))
+    if (diag.file)
+      this._makeClickable(item, diag)
+    return item
+  }
+
+  /** Wire the entry to jump to its location on click. */
+
+  _makeClickable(item, diag) {
+    const loc = `${diag.file}:${diag.line}:${diag.column}`
+    item.appendChild(PreviewPane._span('preview-error-loc', loc))
+    item.type = 'button'
+    item.addEventListener('click', () => this._jumpToDiagnostic(diag))
+  }
+
+  /** Open the diagnostic's file and move the caret to its position. */
+
+  async _jumpToDiagnostic(diag) {
+    await this.app.fileTree.openIn(this._file.slug, diag.file)
+
+    // Typst can report column 0; setCursor is 1-based.
+    this.app.els.editor.setCursor(diag.line, Math.max(SINGLE_ITEM, diag.column))
+  }
+
+  /** Create a span with a class and text content. */
+
+  static _span(className, text) {
+    const span = document.createElement('span')
+    span.className = className
+    span.textContent = text
+    return span
+  }
+
+  /** Fallback when there are no structured diagnostics. */
+
+  static _renderRawError(message) {
+    const pre = document.createElement('pre')
+    pre.className = 'preview-error'
+    pre.textContent = message
+    return pre
+  }
+
+  /** Build all SVG pages off-DOM and swap them in with a single reflow. */
+
+  static _renderPages(preview, pages) {
+    const fragment = document.createDocumentFragment()
+    pages.forEach(svg => {
+      const page = document.createElement('div')
+      page.className = 'preview-svg-page'
+      page.innerHTML = svg
+      fragment.appendChild(page)
+    })
+    preview.replaceChildren(fragment)
+  }
+
+  /** Download the shown .typ file compiled to PDF. */
+
+  _downloadPdf() {
+    if (!this._file)
+      return
+    const path = this._file.path.split('/').map(encodeURIComponent).join('/')
+    const link = document.createElement('a')
+    link.href = `api/buckets/${encodeURIComponent(this._file.slug)}/compile/pdf/${path}`
+    link.download = ''
+    link.click()
+  }
+
+}

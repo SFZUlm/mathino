@@ -27,9 +27,9 @@ async def bucket_events(
         return
 
     try:
-        check_access(user, bucket.access, 'viewer', slug)
+        check_access(user, bucket.access, 'reader', slug)
     except HTTPException:
-        await websocket.close(code=4403, reason='Viewer role required')
+        await websocket.close(code=4403, reason='Reader role required')
         return
 
     notifier = get_notifier()

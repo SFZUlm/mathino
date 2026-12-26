@@ -4,7 +4,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..auth import get_current_user, resolve_role
+from ..auth import can_read_source, get_current_user
 from ..dependencies import get_bucket_service, get_search_service
 from ..models import SearchResult, User
 from ..services.bucket import BucketService
@@ -25,19 +25,20 @@ def _allowed_slugs(user: User, svc: BucketService, bucket: str | None) -> list[s
     '''Resolve which bucket slugs the user may search.
 
     With *bucket* set, restrict to that single bucket (404 if missing, 403 if the
-    user has no access). Otherwise return every bucket the user can at least view.
+    user can't read its source). Otherwise return every bucket whose source the user can read;
+    results contain file content, so the ``reader`` role is not enough.
     '''
     if bucket is not None:
         info = svc.get(bucket)
         if info is None:
             raise HTTPException(404, 'Bucket not found')
-        if resolve_role(user, info.access, bucket) is None:
-            raise HTTPException(403, 'You do not have access to this bucket')
+        if not can_read_source(user, info.access, bucket):
+            raise HTTPException(403, 'viewer role required')
         return [bucket]
 
     return [
         info.slug for info in svc.list()
-        if resolve_role(user, info.access, info.slug) is not None
+        if can_read_source(user, info.access, info.slug)
     ]
 
 

@@ -1,7 +1,7 @@
 import { ISO_DATETIME_LEN, escapeHtml } from './constants.js'
 
 /**
- * Editor-adjacent UI: tab bar, file-tree highlight, cursor-position display,
+ * Editor-adjacent UI: tab bar, cursor-position display,
  * status-bar mtime, and dirty/save bookkeeping on input.
  *
  * Tab handling, line numbers, key bindings, and list continuation moved to
@@ -49,14 +49,6 @@ export class EditorInput {
     const icon = isDirty ? dirtyIcon : closeBtn
     div.innerHTML = `${icon}<span>${escapeHtml(tabPath)}</span>`
     bar.appendChild(div)
-  }
-
-  /** Highlight the active file in the tree. */
-
-  highlightFileItem(path) {
-    this.app.els.fileTree.querySelectorAll('.file-item').forEach(el => {
-      el.classList.toggle('active', el.dataset.file === path)
-    })
   }
 
   /** Update the cursor position display. */

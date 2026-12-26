@@ -41,3 +41,27 @@ export const saveCollapsedPaths = (bucket, paths) => {
     // Storage unavailable (private mode, quota) the state is per-session then.
   }
 }
+
+const EXPANDED_KEY = 'tino:expanded-buckets'
+
+/** Read the slugs of the buckets expanded in the tree. */
+
+export const loadExpandedBuckets = () => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY)) || [])
+  }
+  catch {
+    return new Set()
+  }
+}
+
+/** Persist the slugs of the expanded buckets, ignoring blocked storage. */
+
+export const saveExpandedBuckets = slugs => {
+  try {
+    localStorage.setItem(EXPANDED_KEY, JSON.stringify([...slugs]))
+  }
+  catch {
+    // Storage unavailable, the state is per-session then.
+  }
+}

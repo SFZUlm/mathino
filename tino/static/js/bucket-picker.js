@@ -184,6 +184,7 @@ export class BucketPicker {
       '<input class="form-input access-group" ' +
       `type="text" placeholder="Group" value="${group || ''}">` +
       '<select class="access-role">' +
+      '<option value="reader">Reader (preview only)</option>' +
       '<option value="viewer">Viewer</option>' +
       '<option value="editor">Editor</option>' +
       '<option value="committer">Committer</option>' +
@@ -274,7 +275,7 @@ export class BucketPicker {
       })
     document.getElementById('btn-access-add')
       .addEventListener('click', () => {
-        BucketPicker._addAccessRow(null, '', 'viewer')
+        BucketPicker._addAccessRow(null, '', 'reader')
       })
     document.getElementById('bucket-access-list')
       .addEventListener('click', evt => {

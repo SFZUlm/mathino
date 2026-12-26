@@ -20,7 +20,9 @@ router = APIRouter(tags=['auth'])
 
 oauth = OAuth()
 
-ROLE_HIERARCHY = {'viewer': 0, 'editor': 1, 'committer': 2}
+#: ``reader`` may only see compiled output (preview, PDF); every role from
+#: ``viewer`` upwards may also read the Typst source.
+ROLE_HIERARCHY = {'reader': 0, 'viewer': 1, 'editor': 2, 'committer': 3}
 
 _api_key_service = ApiKeyService(config.TINO_DATA_DIR / 'api_keys.yml')
 
@@ -120,6 +122,12 @@ def resolve_role(user: User, access: list[AccessEntry], slug: str | None = None)
             if best is None or ROLE_HIERARCHY.get(entry.role, 0) > ROLE_HIERARCHY.get(best, 0):
                 best = entry.role
     return best
+
+
+def can_read_source(user: User, access: list[AccessEntry], slug: str | None = None) -> bool:
+    '''Return whether the user may see source files, not just compiled output.'''
+    role = resolve_role(user, access, slug)
+    return role is not None and ROLE_HIERARCHY.get(role, 0) >= ROLE_HIERARCHY['viewer']
 
 
 def check_access(user: User, access: list[AccessEntry], min_role: str,
