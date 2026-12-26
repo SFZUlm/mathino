@@ -15,7 +15,15 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe einschätzen](bilder/einschaetzen.png)
 
-**Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde: Die Overview zeigt auf Knopfdruck alles, was in einem Zeitraum bearbeitet wurde, oder alles, was noch offen ist, und gibt die Liste als CSV-Datei aus. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen.
+**Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen, und jede Angabe lässt sich wieder löschen.
+
+**Filtern** kann man
+
+- nach einem Zeitraum: Was wurde in den letzten Wochen gerechnet?
+- nach gut gelösten Aufgaben (grün) und nach solchen, die man eher wiederholen sollte (gelb und rot)
+- nach allem, was noch offen ist
+
+Jede Auswahl gibt es auch als CSV-Datei für die Tabellenkalkulation.
 
 Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
 
@@ -53,6 +61,16 @@ MATHINO_PORT=5000
 ```
 
 Danach ist es unter `http://ADRESSE-DES-RECHNERS:5000` zu erreichen, für jeden im Netz und mit allen Rechten.
+
+## Aktualisieren
+
+```sh
+sh aktualisieren.sh
+```
+
+Das Skript holt die neueste Fassung von GitHub, baut sie und startet MATHINO neu. Startet sie nicht, stellt es die bisherige wieder her. Aufgaben und Einträge bleiben erhalten, sie liegen getrennt vom Programm. Liegt die eigene `docker-compose.yml` in einem anderen Ordner, gib ihn an: `sh aktualisieren.sh /pfad/zum/ordner`.
+
+Eigene Einstellungen gehören in die Datei `.env` oder in eine eigene `docker-compose.yml` außerhalb dieses Ordners, damit sie dem Aktualisieren nicht im Weg stehen.
 
 ## Mit Anmeldung betreiben
 
