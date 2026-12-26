@@ -1,21 +1,19 @@
 [project]
 
 name = 'tino'
-description = 'A collaborative, self-hosted editing platform around Typst.'
+version = '1.26.0+mathino.1'
+description = 'MATHINO: math tasks and solutions in Typst for school, based on TINO.'
 readme = 'README.md'
 
 authors = [
-    { name = 'confirm IT' }
+    { name = 'confirm IT (TINO)' },
+    { name = 'MATHINO contributors' },
 ]
 
 classifiers = [
     'Programming Language :: Python :: 3',
     'License :: OSI Approved :: GNU Affero General Public License v3',
     'Operating System :: OS Independent',
-]
-
-dynamic = [
-    'version',
 ]
 
 requires-python = '>=3.14'
@@ -40,16 +38,7 @@ dependencies = [
 [project.optional-dependencies]
 
 develop = [
-    'build',
-    'furo',
-    'isort',
-    'pycodestyle',
-    'pylint',
     'pytest',
-    'pytest-cov',
-    'Sphinx',
-    'sphinx-autobuild',
-    'sphinxcontrib-mermaid',
 ]
 
 
@@ -57,7 +46,6 @@ develop = [
 
 requires = [
     'setuptools>=84.2.1',
-    'setuptools_scm[toml]',
     'wheel',
 ]
 
@@ -83,16 +71,12 @@ exclude = [
     'static/*',
 ]
 
-[tool.setuptools_scm]
-
-
 [tool.pytest.ini_options]
 
 testpaths = ['tests']
 addopts = '--strict-markers'
 markers = [
     'typst: requires the typst CLI on the PATH (skipped otherwise)',
-    'pandoc: requires the pandoc CLI on the PATH (skipped otherwise)',
 ]
 
 

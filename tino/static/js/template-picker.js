@@ -151,7 +151,6 @@ export class TemplatePicker {
         this.app.bucket, name, version, namespace, targetDir,
       )
       this.close()
-      await this.app.git.loadStatus()
       await this.app.fileTree.loadFiles()
       if (entrypoint) {
         const fullPath = targetDir ? `${targetDir}/${entrypoint}` : entrypoint

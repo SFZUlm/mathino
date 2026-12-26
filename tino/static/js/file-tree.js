@@ -2,22 +2,37 @@ import {
   DEBOUNCE_MS,
   FILE_ICON,
   FOLDER_ICON,
+  INDEX_NOT_FOUND,
   SINGLE_ITEM,
-  STATUS_CLASSES,
-  STATUS_ICONS,
   TOGGLE_ICON,
   escapeHtml,
 } from './constants.js'
-import { loadCollapsedPaths, pruneCollapsedPaths, saveCollapsedPaths } from './tree-state.js'
+import {
+  loadCollapsedPaths,
+  loadExpandedBuckets,
+  pruneCollapsedPaths,
+  saveCollapsedPaths,
+  saveExpandedBuckets,
+} from './tree-state.js'
 import { BucketPicker } from './bucket-picker.js'
+import { BinaryPreview } from './editor-binary.js'
+import { IMAGE_DIR } from './image-manager.js'
 import { TreeActions } from './tree-actions.js'
 import { TreeBuilder } from './tree-builder.js'
 import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
 
+/** `detail` of the second click of a double click. */
+
+const DOUBLE_CLICK = 2
+
 /**
  * Manages the file explorer tree and bucket loading.
+ *
+ * Every accessible bucket is a collapsible root node. One of them is the
+ * *active* bucket: tabs and the toolbar always refer to it. Working
+ * on a file of another bucket makes that bucket the active one first.
  */
 
 export class FileTree {
@@ -30,9 +45,37 @@ export class FileTree {
     this.bucketPicker = new BucketPicker(app)
     this.drag = new TreeDrag(app)
     this.newMenu = new TreeNewMenu(app)
-    this.filePaths = new Set()
-    this._nodes = []
-    this.collapsedPaths = new Set()
+    this._buckets = []
+
+    /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes }`. */
+
+    this._trees = new Map()
+    this._expanded = loadExpandedBuckets()
+    this._openSeq = 0
+  }
+
+  /** File paths of the active bucket. */
+
+  get filePaths() {
+    const tree = this._trees.get(this.app.bucket)
+    return tree ? tree.filePaths : new Set()
+  }
+
+  /** File paths of any loaded bucket. */
+
+  filesOf(slug) {
+    const tree = this._trees.get(slug)
+    return tree ? tree.filePaths : new Set()
+  }
+
+  /** File paths of a loaded bucket in the order of the tree. */
+
+  orderedFiles(slug) {
+    const tree = this._trees.get(slug)
+    const flatten = nodes => nodes.flatMap(
+      node => node.type === 'directory' ? flatten(node.children) : [node.path],
+    )
+    return tree ? flatten(tree.nodes).filter(path => tree.filePaths.has(path)) : []
   }
 
   /** Fetch all buckets and auto-select if only one. */
@@ -40,20 +83,61 @@ export class FileTree {
   async loadBuckets() {
     this._buckets = await this.app.api.listBuckets()
     this.app.els.bucketLabel.textContent = this.app.currentBucketLabel()
+    this._forgetMissingBuckets()
+    this._renderTree()
 
-    if (this._buckets.length === SINGLE_ITEM) {
+    if (this._buckets.length === SINGLE_ITEM && !this.app.bucket) {
       const [only] = this._buckets
       this.app.els.bucketLabel.textContent = only.name || only.slug
       await this.app.selectBucket(only.slug, only.role)
     }
+    await this._loadMissingTrees([...this._expanded])
   }
 
-  /** Empty the file tree (called when no bucket is selected). */
+  _forgetMissingBuckets() {
+    const slugs = new Set(this._buckets.map(bkt => bkt.slug))
+    for (const slug of [...this._trees.keys()])
+      if (!slugs.has(slug))
+        this._trees.delete(slug)
+    this._expanded = new Set([...this._expanded].filter(slug => slugs.has(slug)))
+  }
+
+  /** Re-render after the active bucket was closed. */
 
   clear() {
-    this.filePaths = new Set()
-    this._nodes = []
-    this.app.els.fileTree.innerHTML = ''
+    this._renderTree()
+  }
+
+  /** Re-render after the progress of a task changed. */
+
+  refreshDots() {
+    this._renderTree()
+  }
+
+  /** Role of the user in a bucket, or null if unknown. */
+
+  roleOf(slug) {
+    const bkt = this._buckets.find(item => item.slug === slug)
+    return bkt ? bkt.role : null
+  }
+
+  /** Whether the user may change files in a bucket. */
+
+  canEdit(slug) {
+    return ['editor', 'committer'].includes(this.roleOf(slug))
+  }
+
+  /** Whether the user may read source files in at least one bucket. */
+
+  canReadAnySource() {
+    return this._buckets.some(bkt => bkt.role !== 'reader')
+  }
+
+  /** Expand a bucket node (its files are loaded by the caller). */
+
+  expandBucket(slug) {
+    this._expanded.add(slug)
+    saveExpandedBuckets(this._expanded)
   }
 
   /** Open the bucket picker dialog. */
@@ -68,56 +152,176 @@ export class FileTree {
     this.bucketPicker.bind()
   }
 
-  /** Fetch file list and render the hierarchical tree. */
+  /** Reload the active bucket's files and render the tree. */
 
   async loadFiles() {
-    this.collapsedPaths = loadCollapsedPaths(this.app.bucket)
-    const files = await this.app.api.listFiles(this.app.bucket)
-    this.filePaths = new Set(files.map(fl => fl.path))
-    this._nodes = TreeBuilder.build(
-      files, this.app.gitStatuses, this._canEdit(),
-    )
-    this.collapsedPaths = pruneCollapsedPaths(this._nodes, this.collapsedPaths)
+    const slug = this.app.bucket
+    if (!slug)
+      return
+    const [files] = await Promise.all([
+      this.app.api.listFiles(slug), this.app.progress.load(slug),
+    ])
+    this._storeTree(slug, files)
     this._renderTree()
   }
 
-  /** Force parent folders of a specific path to expand and re-render, then scroll into view */
-  
-  reveal(filePath) {
-    if (!filePath) 
+  /** Load another bucket's files without making it the active bucket. */
+
+  async _loadTree(slug) {
+    const [files] = await Promise.all([
+      this.app.api.listFiles(slug), this.app.progress.load(slug),
+    ])
+    this._storeTree(slug, files)
+  }
+
+  /** Reload the files of several buckets after a move between them. */
+
+  async reloadBuckets(slugs) {
+    await Promise.all(slugs.map(async slug => {
+      if (slug === this.app.bucket)
+        await this.loadFiles()
+      else
+        await this._loadTree(slug)
+    }))
+    this._renderTree()
+  }
+
+  async _loadMissingTrees(slugs) {
+    const missing = slugs.filter(slug => !this._trees.has(slug))
+    if (!missing.length)
       return
-    let currentPath = ''
-    let changed = false
-    const parts = filePath.split('/')
-    parts.pop()
-    parts.forEach(part => {
-      currentPath += (currentPath ? '/' : '') + part
-      if (this.collapsedPaths.delete(currentPath)) 
-        changed = true
+    await Promise.allSettled(missing.map(slug => this._loadTree(slug)))
+    this._renderTree()
+  }
+
+  _storeTree(slug, files) {
+    const nodes = TreeBuilder.build(files)
+    this._trees.set(slug, {
+      collapsed: pruneCollapsedPaths(nodes, loadCollapsedPaths(slug)),
+      filePaths: new Set(files.map(fl => fl.path)),
+      nodes,
     })
-    if (changed) {
-      this._saveCollapsedState()
+    this.app.preview.prune(slug, this.filesOf(slug))
+    this.app.gallery.refresh(slug)
+    this.app.overview.refresh(slug)
+    this.app.topics.load(slug, files.map(file => file.path))
+  }
+
+  /** Expand the active bucket and all parents of a file, then scroll to it. */
+
+  reveal(filePath) {
+    if (!filePath)
+      return
+    const slug = this.app.bucket
+    const wasHidden = !this._expanded.has(slug)
+    if (wasHidden)
+      this.expandBucket(slug)
+    if (this._expandParents(slug, filePath) || wasHidden)
       this._renderTree()
-    }
     setTimeout(() => {
-      const el = this.app.els.fileTree
-        .querySelector(`[data-file="${CSS.escape(filePath)}"]`)
+      const el = this._bucketElement(slug, `[data-file="${CSS.escape(filePath)}"]`)
       if (el)
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }, 0)
   }
 
-  /** Re-render the tree, applying the current search filter. */
+  _expandParents(slug, filePath) {
+    const tree = this._trees.get(slug)
+    if (!tree)
+      return false
+    const parts = filePath.split('/').slice(0, INDEX_NOT_FOUND)
+    let changed = false
+    parts.forEach((_part, ix) => {
+      if (tree.collapsed.delete(parts.slice(0, ix + SINGLE_ITEM).join('/')))
+        changed = true
+    })
+    if (changed)
+      saveCollapsedPaths(slug, tree.collapsed)
+    return changed
+  }
+
+  _bucketElement(slug, selector) {
+    return this.app.els.fileTree
+      .querySelector(`[data-bucket="${CSS.escape(slug)}"] ${selector}`)
+  }
+
+  /** Mark the files shown in the preview windows. */
+
+  highlight() {
+    this.app.els.fileTree.querySelectorAll('.file-item')
+      .forEach(el => this._mark(el, el.closest('.bucket-root').dataset.bucket))
+  }
+
+  _mark(item, slug) {
+    const mark = this.app.preview.markOf(slug, item.dataset.file)
+    item.classList.toggle('active', mark === 'active')
+    item.classList.toggle('active-other', mark === 'other')
+  }
+
+  /** Re-render all buckets, applying the current search filter. */
 
   _renderTree() {
     const query = this.app.els.fileSearch.value
       .trim().toLowerCase()
-    const collapsed = query ? new Set() : this.collapsedPaths
-    const nodes = filterNodes(this._nodes, query)
     const tree = this.app.els.fileTree
-    this._canEditCached = this._canEdit()
+    const scroll = tree.scrollTop
     tree.innerHTML = ''
-    this._renderNodes(tree, nodes, collapsed)
+    this._buckets.forEach(bkt => this._renderBucket(tree, bkt, query))
+    tree.scrollTop = scroll
+  }
+
+  _renderBucket(parent, bkt, query) {
+    const tree = this._trees.get(bkt.slug)
+    const nodes = tree
+      ? filterNodes(FileTree._withImageFolder(tree.nodes, this.canEdit(bkt.slug)), query) : []
+    if (query && !nodes.length)
+      return
+
+    /* Context for the node renderers below. */
+
+    this._canEditCached = this.canEdit(bkt.slug)
+    this._renderSlug = bkt.slug
+    const li = this._bucketNode(bkt, query)
+    const list = li.querySelector('.bucket-children')
+    this._renderNodes(list, nodes, query || !tree ? new Set() : tree.collapsed)
+    if (tree && !tree.filePaths.size)
+      list.insertAdjacentHTML('beforeend', '<li class="bucket-empty">No files yet</li>')
+    parent.appendChild(li)
+  }
+
+  /** Put the image folder first and offer it even before it exists. */
+
+  static _withImageFolder(nodes, canEdit) {
+    const isImageFolder = node => node.path === IMAGE_DIR && node.type === 'directory'
+    const existing = nodes.find(isImageFolder)
+    if (!existing && !canEdit)
+      return nodes
+    const folder = existing
+      || { children: [], name: IMAGE_DIR, path: IMAGE_DIR, type: 'directory' }
+    return [folder, ...nodes.filter(node => !isImageFolder(node))]
+  }
+
+  _bucketNode(bkt, query) {
+    const li = document.createElement('li')
+    li.className = 'bucket-root'
+    li.dataset.bucket = bkt.slug
+    li.classList.toggle('active-bucket', bkt.slug === this.app.bucket)
+    const open = Boolean(query) || this._expanded.has(bkt.slug)
+    li.classList.toggle('collapsed', !open)
+    li.innerHTML =
+      `<div class="bucket-header" role="button" tabindex="0" aria-expanded="${open}" ` +
+      'title="Double-click to make this the active bucket">' +
+      `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
+      `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
+      `${this._canEditCached ? FileTree._bucketActionsHtml() : ''}</div>` +
+      '<ul class="bucket-children"></ul>'
+    return li
+  }
+
+  static _bucketActionsHtml() {
+    return '<div class="file-actions">' +
+      `${FileTree._btnHtml('bucket-new-file', 'New file', 'note_add')}` +
+      `${FileTree._btnHtml('bucket-new-folder', 'New folder', 'create_new_folder')}</div>`
   }
 
   _renderNodes(parent, nodes, collapsed) {
@@ -133,7 +337,9 @@ export class FileTree {
     const li = document.createElement('li')
     li.className = 'folder-item'
     li.dataset.folder = node.path
-    if (this._canEditCached)
+    const isImages = node.path === IMAGE_DIR
+    li.classList.toggle('image-folder', isImages)
+    if (this._canEditCached && !isImages)
       li.draggable = true
     if (collapsed.has(node.path))
       li.classList.add('collapsed')
@@ -142,15 +348,30 @@ export class FileTree {
   }
 
   _buildFolderContent(li, node, collapsed) {
-    const actions = this._canEditCached ? FileTree._folderActionsHtml() : ''
-    li.innerHTML =
-      `<div class="folder-header">${TOGGLE_ICON}` +
-      `${FOLDER_ICON}<span>${escapeHtml(node.name)}</span>` +
-      `${actions}</div>`
+    if (node.path === IMAGE_DIR)
+      li.innerHTML = FileTree._imageFolderHtml(this.filesOf(this._renderSlug))
+    else
+      li.innerHTML = this._folderHtml(node)
     const childList = document.createElement('ul')
     childList.className = 'folder-children'
     this._renderNodes(childList, node.children, collapsed)
     li.appendChild(childList)
+  }
+
+  static _imageFolderHtml(filePaths) {
+    const count = [...filePaths].filter(
+      path => path.startsWith(`${IMAGE_DIR}/`) && BinaryPreview.isImage(path),
+    ).length
+    return `<div class="folder-header" title="Show all images">${TOGGLE_ICON}` +
+      '<span class="material-symbols-outlined folder-icon">photo_library</span>' +
+      `<span>Bilder</span><span class="image-count">${count}</span></div>`
+  }
+
+  _folderHtml(node) {
+    const actions = this._canEditCached ? FileTree._folderActionsHtml() : ''
+    return `<div class="folder-header">${TOGGLE_ICON}` +
+      `${FOLDER_ICON}<span>${escapeHtml(node.name)}</span>` +
+      `${actions}</div>`
   }
 
   static _folderActionsHtml() {
@@ -165,30 +386,22 @@ export class FileTree {
     const li = document.createElement('li')
     li.className = 'file-item'
     li.dataset.file = node.path
-    if (node.status === 'deleted')
-      li.classList.add('file-deleted')
-    else if (this._canEditCached)
+    if (this._canEditCached)
       li.draggable = true
     li.innerHTML = this._fileItemHtml(node)
-    if (this.app.currentFile === node.path)
-      li.classList.add('active')
+    this.app.topics.mark(li, this._renderSlug, node.path)
+    const dot = this.app.progress.dot(this._renderSlug, node.path)
+    if (dot)
+      li.querySelector('.file-icon').nextElementSibling.after(dot)
+    this._mark(li, this._renderSlug)
     parent.appendChild(li)
   }
 
   _fileItemHtml(node) {
-    const status = node.status || this.app.gitStatuses[node.path]
-    const icon = FileTree._leadingIconHtml(status)
-    if (!this._canEditCached)
-      return `${icon}<span>${escapeHtml(node.name)}</span>`
-    const actions = FileTree._fileActionsHtml(status)
+    const icon = BinaryPreview.isImage(node.path)
+      ? FILE_ICON.replace('description', 'image') : FILE_ICON
+    const actions = this._canEditCached ? FileTree._fileActionsHtml() : ''
     return `${icon}<span>${escapeHtml(node.name)}</span>${actions}`
-  }
-
-  static _leadingIconHtml(status) {
-    if (!status)
-      return FILE_ICON
-    return '<span class="material-symbols-outlined file-icon git-status ' +
-      `${STATUS_CLASSES[status]}">${STATUS_ICONS[status]}</span>`
   }
 
   static _btnHtml(cls, title, icon) {
@@ -196,20 +409,10 @@ export class FileTree {
       `<span class="material-symbols-outlined">${icon}</span></button>`
   }
 
-  static _fileActionsHtml(status) {
-    if (status === 'deleted')
-      return `<div class="file-actions">${FileTree._btnHtml('file-reset', 'Restore', 'undo')}</div>`
-    let resetBtn = ''
-    if (status && status !== 'untracked')
-      resetBtn = FileTree._btnHtml('file-reset', 'Reset', 'undo')
+  static _fileActionsHtml() {
     return '<div class="file-actions">' +
-      `${FileTree._btnHtml('file-rename', 'Rename', 'edit')}${resetBtn}` +
+      `${FileTree._btnHtml('file-rename', 'Rename', 'edit')}` +
       `${FileTree._btnHtml('file-delete', 'Delete', 'delete')}</div>`
-  }
-
-  _canEdit() {
-    return this.app.bucketRole === 'editor'
-      || this.app.bucketRole === 'committer'
   }
 
   /** Bind the file search input to re-render on typing. */
@@ -218,8 +421,16 @@ export class FileTree {
     let timeout = null
     this.app.els.fileSearch.addEventListener('input', () => {
       clearTimeout(timeout)
-      timeout = setTimeout(() => this._renderTree(), DEBOUNCE_MS)
+      timeout = setTimeout(() => this._applyFilter(), DEBOUNCE_MS)
     })
+  }
+
+  /** Filtering covers every bucket, so load the ones never expanded so far. */
+
+  async _applyFilter() {
+    this._renderTree()
+    if (this.app.els.fileSearch.value.trim())
+      await this._loadMissingTrees(this._buckets.map(bkt => bkt.slug))
   }
 
   /** Bind the "New" menu in the explorer header (file / folder / template). */
@@ -231,34 +442,112 @@ export class FileTree {
   /** Bind click events on the file tree. */
 
   bindTreeClicks() {
-    this.app.els.fileTree.addEventListener('click', evt => {
-      const folder = evt.target.closest('.folder-header')
-      if (folder) {
-        this._handleFolderClick(evt, folder)
+    const tree = this.app.els.fileTree
+    tree.addEventListener('click', evt => {
+      const root = evt.target.closest('.bucket-root')
+      if (!root)
         return
-      }
-      this._handleFileClick(evt)
+      const slug = root.dataset.bucket
+      const folder = evt.target.closest('.folder-header')
+      if (evt.target.closest('.bucket-header'))
+        this._handleBucketClick(evt, slug)
+      else if (folder)
+        this._handleFolderClick(evt, folder, slug)
+      else
+        this._handleFileClick(evt, slug)
+    })
+    tree.addEventListener('keydown', evt => {
+      if (!['Enter', ' '].includes(evt.key) || !evt.target.matches('.bucket-header'))
+        return
+      evt.preventDefault()
+      this._toggleBucket(evt.target.closest('.bucket-root').dataset.bucket)
     })
   }
 
-  _handleFolderClick(evt, folder) {
+  /**
+   * Make a bucket the active one, then run an action in it. Skipped when the
+   * user cancelled the switch or clicked something else in the meantime.
+   */
+
+  async _runIn(slug, action) {
+    this._openSeq += SINGLE_ITEM
+    const seq = this._openSeq
+    if (await this.app.activateBucket(slug) && seq === this._openSeq)
+      await action()
+  }
+
+  /** Open a file of any bucket; see `openFile` of the editor for `isNew`. */
+
+  openIn(slug, path, isNew = true) {
+    return this._runIn(slug, () => this.app.editor.openFile(path, isNew))
+  }
+
+  _handleBucketClick(evt, slug) {
+    if (evt.target.closest('.bucket-new-file'))
+      this._runIn(slug, () => this.app.editor.createNewFile())
+    else if (evt.target.closest('.bucket-new-folder'))
+      this._runIn(slug, () => this.actions.createFolder())
+    else if (evt.detail === DOUBLE_CLICK)
+      this._activateFromTree(slug)
+    else
+      this._toggleBucket(slug)
+  }
+
+  /**
+   * Double click: the first click already toggled the bucket, so make sure it
+   * ends up expanded and active.
+   */
+
+  async _activateFromTree(slug) {
+    this._openSeq += SINGLE_ITEM
+    this.expandBucket(slug)
+    this._renderTree()
+    await this.app.openBucket(slug)
+  }
+
+  /** Expand or collapse a bucket; expanding refreshes its file list. */
+
+  async _toggleBucket(slug) {
+    const expand = !this._expanded.has(slug)
+    if (expand)
+      this._expanded.add(slug)
+    else
+      this._expanded.delete(slug)
+    saveExpandedBuckets(this._expanded)
+    this._renderTree()
+    const header = this._bucketElement(slug, '.bucket-header')
+    if (header)
+      header.focus({ preventScroll: true })
+    if (expand && slug !== this.app.bucket) {
+      await this._loadTree(slug)
+      this._renderTree()
+    }
+  }
+
+  _handleFolderClick(evt, folder, slug) {
     const folderItem = folder.closest('.folder-item')
     const folderPath = folderItem.dataset.folder
     if (evt.target.closest('.folder-new-file'))
-      this.actions.createFileInFolder(folderPath)
+      this._runIn(slug, () => this.actions.createFileInFolder(folderPath))
     else if (evt.target.closest('.folder-new-folder'))
-      this.actions.createFolder(`${folderPath}/`)
+      this._runIn(slug, () => this.actions.createFolder(`${folderPath}/`))
     else if (evt.target.closest('.folder-delete'))
-      this.actions.deleteFolder(folderPath)
+      this._runIn(slug, () => this.actions.deleteFolder(folderPath))
     else if (evt.target.closest('.folder-rename'))
-      this.actions.renameFolder(folderPath)
-    else {
-      if (folderItem.classList.toggle('collapsed'))
-        this.collapsedPaths.add(folderPath)
-      else
-        this.collapsedPaths.delete(folderPath)
-      this._saveCollapsedState()
-    }
+      this._runIn(slug, () => this.actions.renameFolder(folderPath))
+    else if (folderPath === IMAGE_DIR && !evt.target.closest('.folder-toggle'))
+      this.app.gallery.open(slug)
+    else
+      this._toggleFolder(folderItem, folderPath, slug)
+  }
+
+  _toggleFolder(folderItem, folderPath, slug) {
+    const { collapsed } = this._trees.get(slug)
+    if (folderItem.classList.toggle('collapsed'))
+      collapsed.add(folderPath)
+    else
+      collapsed.delete(folderPath)
+    saveCollapsedPaths(slug, collapsed)
   }
 
   /** Bind drag-and-drop upload on the file explorer panel. */
@@ -273,23 +562,17 @@ export class FileTree {
     this.drag.bindTreeDrag()
   }
 
-  _handleFileClick(evt) {
+  _handleFileClick(evt, slug) {
     const item = evt.target.closest('.file-item')
     if (!item)
       return
     const filePath = item.dataset.file
     if (evt.target.closest('.file-delete'))
-      this.actions.deleteFile(filePath)
+      this._runIn(slug, () => this.actions.deleteFile(filePath))
     else if (evt.target.closest('.file-rename'))
-      this.actions.renameFile(filePath)
-    else if (evt.target.closest('.file-reset'))
-      this.actions.resetFile(filePath)
-    else if (!item.classList.contains('file-deleted'))
-      this.app.editor.openFile(filePath)
-  }
-
-  _saveCollapsedState() {
-    saveCollapsedPaths(this.app.bucket, this.collapsedPaths)
+      this._runIn(slug, () => this.actions.renameFile(filePath))
+    else
+      this.openIn(slug, filePath)
   }
 
 }

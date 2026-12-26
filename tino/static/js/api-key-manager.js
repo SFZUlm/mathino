@@ -184,6 +184,7 @@ export class ApiKeyManager {
     row.innerHTML =
       `<select class="access-bucket">${options || '<option value="">—</option>'}</select>` +
       '<select class="access-role">' +
+        '<option value="reader">Reader (preview only)</option>' +
         '<option value="viewer">Viewer</option>' +
         '<option value="editor">Editor</option>' +
         '<option value="committer">Committer</option>' +

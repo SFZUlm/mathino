@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 from datetime import datetime, timezone
 from io import BytesIO
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from ..models import FileEntry
 
@@ -131,6 +131,24 @@ class FileService:
 
         return True
 
+    def unique_path(self, slug: str, file_path: str, data: bytes) -> str:
+        '''Return *file_path*, or a numbered variant if another file has that name.
+
+        A file with identical content is reused instead of stored twice.
+        '''
+        root = self._bucket_path(slug)
+        path = PurePosixPath(file_path)
+        candidate, number = path, 1
+
+        while True:
+            target = self._safe_path(root, str(candidate))
+            if target is None or not target.exists():
+                return str(candidate)
+            if target.is_file() and target.read_bytes() == data:
+                return str(candidate)
+            number   += 1
+            candidate = path.with_name(f'{path.stem}-{number}{path.suffix}')
+
     def rename(self, slug: str, old_path: str, new_path: str) -> bool:
         '''Rename/move a file. Returns False if source missing, dest exists, or path invalid.'''
         root   = self._bucket_path(slug)
@@ -181,6 +199,34 @@ class FileService:
         )
 
         return affected
+
+    def transfer(self, slug: str, path: str, target_slug: str, target_path: str) -> bool:
+        '''Move a file or directory into another bucket.
+
+        Returns False if the source is missing, the destination exists, or a path
+        is invalid. Bucket internals and hidden files can't be moved.
+        '''
+        source_root = self._bucket_path(slug)
+        target_root = self._bucket_path(target_slug)
+        source      = self._safe_path(source_root, path)
+        dest        = self._safe_path(target_root, target_path)
+
+        if source is None or dest is None or not target_root.is_dir():
+            return False
+
+        for item, root in ((source, source_root), (dest, target_root)):
+            parts = item.relative_to(root.resolve()).parts
+            if not parts or any(part in IGNORED or part.startswith('.') for part in parts):
+                return False
+
+        if not source.exists() or dest.exists():
+            return False
+
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(source, dest)
+        logger.info('Moved %s/%s -> %s/%s', slug, path, target_slug, target_path)
+
+        return True
 
     def delete_dir(self, slug: str, dir_path: str) -> list[str] | None:
         '''Delete a directory and all its contents. Returns affected file paths.'''

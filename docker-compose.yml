@@ -1,0 +1,16 @@
+services:
+  mathino:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      TINO_BASE_URL: http://localhost:5000
+      TINO_ADMIN_GROUPS: admins
+      # Ohne Anmeldung ist jeder Besucher Administrator: nur zum Ausprobieren!
+      TINO_AUTH_DISABLED: "true"
+    volumes:
+      - mathino-data:/data
+
+volumes:
+  mathino-data:

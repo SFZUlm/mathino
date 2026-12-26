@@ -4,7 +4,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..auth import get_current_user, resolve_role
+from ..auth import can_read_source, get_current_user, resolve_role
 from ..dependencies import get_bucket_service, require_global_admin, require_viewer
 from ..models import BucketCreate, BucketInfo, BucketUpdate
 from ..services.bucket import BucketService
@@ -29,6 +29,9 @@ async def list_buckets(
         if role is not None:
             info         = bucket.model_dump()
             info['role'] = role
+            if not can_read_source(user, bucket.access, bucket.slug):
+                info['access']           = []
+                info['mcp_instructions'] = ''
             results.append(info)
 
     return results

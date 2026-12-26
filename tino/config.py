@@ -17,6 +17,7 @@ __all__ = (
     'TINO_DEFAULT_ROLE',
     'TINO_FONT_DIR',
     'TINO_LOG_LEVEL',
+    'TINO_MCP_ALLOWED_HOSTS',
     'TINO_MCP_AUDIENCE_ENABLED',
     'TINO_MCP_COMMIT_ENABLED',
     'TINO_MCP_ENABLED',
@@ -129,7 +130,7 @@ TINO_SECRET_KEY = environ.get('TINO_SECRET_KEY', token_hex(32))
 TINO_AUTH_DISABLED = environ.get('TINO_AUTH_DISABLED', '').lower() in _TRUEISH
 
 #: ⭕ The default role for authenticated users on buckets without an access list.
-#: Must be one of ``viewer``, ``editor``, ``committer``, or ``none``.
+#: Must be one of ``reader``, ``viewer``, ``editor``, ``committer``, or ``none``.
 #: When set to ``none``, only global admins can access buckets without an ACL.
 TINO_DEFAULT_ROLE = environ.get('TINO_DEFAULT_ROLE', 'none')
 
@@ -191,6 +192,13 @@ TINO_MCP_INSTRUCTIONS = environ.get('TINO_MCP_INSTRUCTIONS') or None
 #: review and commit via the UI.
 TINO_MCP_COMMIT_ENABLED = environ.get('TINO_MCP_COMMIT_ENABLED', '').lower() in _TRUEISH
 
+#: ⭕ Comma-separated extra hosts (with port) under which MCP clients may reach the
+#: server, e.g. ``192.168.1.10:5000``. The host of :attr:`TINO_BASE_URL` and
+#: localhost are always allowed; anything else is rejected to prevent DNS rebinding.
+TINO_MCP_ALLOWED_HOSTS = [
+    host.strip() for host in environ.get('TINO_MCP_ALLOWED_HOSTS', '').split(',') if host.strip()
+]
+
 #: ⭕ When set to ``true`` (default), the MCP server only accepts access tokens
 #: whose ``aud`` claim contains its resource URL (``<TINO_BASE_URL>/mcp``), so
 #: tokens issued for other clients or resource servers of the same realm are
@@ -211,7 +219,7 @@ TINO_MCP_AUDIENCE_ENABLED = environ.get('TINO_MCP_AUDIENCE_ENABLED', 'true').low
 #:
 #: .. hint::
 #:  Must match a family from the `confirm design colours <https://assets.confirm.ch/#colours>`_.
-TINO_ACCENT_COLOUR = environ.get('TINO_ACCENT_COLOUR', 'orange')
+TINO_ACCENT_COLOUR = environ.get('TINO_ACCENT_COLOUR', 'azure')
 
 #: ⭕ Delay in milliseconds before auto-saving after the user stops typing.
 #:
@@ -282,7 +290,7 @@ def sanity_checks():  # pylint: disable=too-complex,too-many-branches
                 "Set to TINO's public base URL (or disable MCP with TINO_MCP_ENABLED=false)"
             )
 
-    _valid_roles = {'viewer', 'editor', 'committer', 'none'}
+    _valid_roles = {'reader', 'viewer', 'editor', 'committer', 'none'}
     if TINO_DEFAULT_ROLE not in _valid_roles:
         errors['TINO_DEFAULT_ROLE'] = f'Must be one of: {", ".join(sorted(_valid_roles))}'
 

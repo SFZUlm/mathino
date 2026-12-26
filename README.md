@@ -1,40 +1,93 @@
-<p align="center">
-    <img src="tino/static/img/logo.svg" alt="TINO" height="80">
-</p>
+# MATHINO
 
-<p align="center">
-    A collaborative, self-hosted editing platform around <a href="https://typst.app/">Typst</a>.
-    <br>Built for teams that want to author, review, and publish together.
-</p>
+**Mathematik-Aufgaben und Lösungen in [Typst](https://typst.app/), gemacht für die Schule.**
+Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und halten fest, was sie schon können. Lehrkräfte schreiben die Aufgaben direkt im Browser.
 
-## Screenshots
+> MATHINO ist eine veränderte Fassung von **[TINO](https://github.com/confirm/tino)** (Version 1.26.0) der [confirm IT](https://confirm.ch), einem gemeinsamen Typst-Editor im Browser. Ohne diese Arbeit gäbe es MATHINO nicht. MATHINO ist kein Angebot von confirm und wird von dort nicht betreut.
 
-| Dark theme | Light theme |
+*English: MATHINO is a modified version of TINO, a collaborative Typst editor, adapted for math classes: a reader role without access to the source, two previews side by side, and a personal progress overview for every student. Licensed under the AGPL-3.0, like TINO.*
+
+![Aufgabe und Lösung nebeneinander](bilder/vergleich.png)
+
+## Was MATHINO anders macht als TINO
+
+- **Overview:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export
+- **Eigene Liste für jeden:** Jeder Benutzer sieht und ändert nur seine eigenen Einträge
+- **Rolle `reader`:** sieht nur das fertige Dokument, nie den Typst-Quelltext
+- **Preview 1 und Preview 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen
+- **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung
+- **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
+- **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export
+
+![Overview](bilder/overview.png)
+
+## Ausprobieren
+
+Du brauchst [Docker](https://docs.docker.com/get-docker/) mit Compose.
+
+```sh
+git clone https://github.com/SFZUlm/mathino.git
+cd mathino
+docker compose up --build
+```
+
+Dann <http://localhost:5000> öffnen, einen Bucket anlegen und die Dateien aus [`beispiele/`](beispiele) in die Dateiliste ziehen.
+
+> **Achtung:** So gestartet ist die Anmeldung abgeschaltet, und jeder Besucher ist Administrator. Deshalb ist MATHINO zunächst nur auf dem eigenen Rechner erreichbar.
+
+## Mit Anmeldung betreiben
+
+Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` und einen Anmeldedienst mit OpenID Connect:
+
+| Variable | Bedeutung |
 |---|---|
-| ![Dark theme](screenshots/demo-dark.png) | ![Light theme](screenshots/demo-light.png) |
+| `TINO_BASE_URL` | öffentliche Adresse, zum Beispiel `https://mathino.example.org` |
+| `TINO_SECRET_KEY` | langer zufälliger Schlüssel für die Sitzungen |
+| `TINO_OIDC_ISSUER_URL` | Adresse des Anmeldedienstes |
+| `TINO_OIDC_CLIENT_ID`, `TINO_OIDC_CLIENT_SECRET` | Zugangsdaten der Anwendung |
+| `TINO_ADMIN_GROUPS` | Gruppen mit allen Rechten, durch Komma getrennt |
+| `TINO_DEFAULT_ROLE` | Rolle in Buckets ohne eigene Zugriffsregeln, zum Beispiel `reader` oder `none` |
 
-| Bucket management | Access control |
-|---|---|
-| ![Bucket list](screenshots/bucket-list.png) | ![Bucket edit](screenshots/bucket-edit.png) |
+`TINO_AUTH_DISABLED` muss dann entfallen. Alles Weitere steht in der [Dokumentation von TINO](https://docs.tinotype.com/operations/deployment.html).
 
-| Templates | Fonts |
-|---|---|
-| ![Templates](screenshots/templates.png) | ![Fonts](screenshots/fonts.png) |
+Die Einträge aus der Zeit ohne Anmeldung lassen sich einem Konto zuordnen:
 
-| Commit changes | File history |
-|---|---|
-| ![Commits](screenshots/commit.png) | ![History](screenshots/history.png) |
+```sh
+docker compose exec mathino python -m tino.task_progress uebernehmen tino BENUTZERNAME
+```
 
-## Documentation
+Wer wann welche Aufgabe bearbeitet hat, sind personenbezogene Daten. Bitte vor dem Einsatz in der Schule den Datenschutz klären.
 
-Full documentation is available at **[docs.tinotype.com](https://docs.tinotype.com/)**.
+## So sind Aufgaben aufgebaut
 
-## Deployment
+Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Damit die Overview Titel, Thema und Teile findet, enthält die Aufgabe:
 
-For the deployment via Docker, check out the **[deployment docs](https://docs.tinotype.com/operations/deployment.html)**.
+```typst
+// Name: Titel der Aufgabe (Quelle)
+#let teil(name, body) = grid(columns: (1.6em, 1fr), strong[#name)], body)
 
-## License
+Übung #sym.dot.c Analysis
 
-TINO is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+#teil("a")[Bestimmen Sie …]
+#teil("b")[Berechnen Sie …]
+```
 
-Individuals and small teams can use TINO freely under the AGPL. Organizations that need a commercial license without copyleft obligations can [contact us](https://confirm.ch/en/#contact).
+Als Themen kennt MATHINO `Analysis`, `Analytische Geometrie` und `Stochastik`. Fertige Vorlagen liegen in [`beispiele/`](beispiele): eine Kurvenuntersuchung und eine Pyramide mit Schrägbild, beide ohne Zusatzpakete.
+
+## Entwickeln
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+make develop   # Python 3.14, Node.js und die Typst-CLI müssen installiert sein
+make server    # http://localhost:8000
+make test
+```
+
+## Lizenz
+
+MATHINO steht wie TINO unter der [GNU Affero General Public License v3.0](LICENSE).
+
+- Ursprüngliches Programm: TINO, © confirm IT, <https://github.com/confirm/tino>
+- Verändert seit Dezember 2026 für MATHINO; die Änderungen zeigt der zweite Commit dieses Repositorys und alle folgenden
+
+Wer eine veränderte Fassung über ein Netzwerk anbietet, muss den Benutzern deren Quellcode zugänglich machen. Dafür gibt es den Knopf **Quellcode** in der Leiste und den Hinweis auf der Anmeldeseite: Bitte beide auf das eigene Repository umstellen.

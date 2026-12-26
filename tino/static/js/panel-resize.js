@@ -61,11 +61,15 @@ export class PanelResize {
   _attachDragListeners(handle, target, startX, startWidth, { dir, handleId }) {
     const isLeft = dir === 'left'
     const HALF = 2
+
+    /* Swapped windows have their handle on the other side. */
+
+    const isBefore = target.getBoundingClientRect().left < startX
     const maxWidth = isLeft ? PANEL_MAX_WIDTH : window.innerWidth / HALF
     const minWidth = isLeft ? PANEL_MIN_WIDTH_LEFT : PANEL_MIN_WIDTH_RIGHT
     const move = moveEvt => {
       const dx = moveEvt.clientX - startX
-      const nw = isLeft ? startWidth + dx : startWidth - dx
+      const nw = isBefore ? startWidth + dx : startWidth - dx
       if (nw >= minWidth && nw <= maxWidth) {
         target.style.width = `${nw}px`
         target.style.flex = 'none'

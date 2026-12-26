@@ -91,23 +91,7 @@ export const TOGGLE_ICON =
   '<span class="material-symbols-outlined folder-toggle">' +
   'expand_more</span>'
 
-/** Maps git file status to its Material Symbols icon name. */
-
-export const STATUS_ICONS = {
-  deleted: 'do_not_disturb_on',
-  modified: 'pending',
-  untracked: 'add_circle',
-}
-
 /** Escape &, <, > for safe insertion into HTML. */
 
 export const escapeHtml = str =>
   str.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;')
-
-/** Maps git file status to its CSS badge class. */
-
-export const STATUS_CLASSES = {
-  deleted: 'status-deleted',
-  modified: 'status-modified',
-  untracked: 'status-untracked',
-}

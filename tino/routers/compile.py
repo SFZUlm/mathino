@@ -1,4 +1,4 @@
-'''REST endpoints for compiling Typst files to SVG, PDF or DOCX.'''
+'''REST endpoints for compiling Typst files to SVG or PDF.'''
 
 import logging
 
@@ -6,18 +6,35 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from ..dependencies import get_compiler_service, require_viewer
-from ..services.compiler import CompileError, CompilerService, PandocMissing
+from ..dependencies import get_compiler_service, require_reader, require_viewer, source_access
+from ..services.compiler import CompileError, CompilerService
 
 logger = logging.getLogger(__name__)
-
-DOCX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 router = APIRouter(prefix='/api/buckets/{slug}/compile', tags=['compile'])
 
 
-def _compile_failed(exc: CompileError) -> HTTPException:
-    '''Build the 422 response for a failed compile.'''
+def _check_target(path: str, source: bool) -> None:
+    '''Restrict readers to ``.typ`` files.
+
+    Typst renders any text file as markup, so compiling e.g. a data file would
+    otherwise hand its raw content to a reader.
+    '''
+    if not source and not path.endswith('.typ'):
+        raise HTTPException(403, 'viewer role required')
+
+
+def _compile_failed(exc: RuntimeError, source: bool = True) -> HTTPException:
+    '''Build the 422 response for a failed compile.
+
+    Compiler errors can quote the source, so readers only get a generic message.
+    '''
+    if not source:
+        return HTTPException(422, 'This document cannot be displayed right now.')
+
+    if not isinstance(exc, CompileError):
+        return HTTPException(422, str(exc))
+
     return HTTPException(422, detail={
         'message': str(exc),
         'diagnostics': exc.diagnostics,
@@ -27,11 +44,13 @@ def _compile_failed(exc: CompileError) -> HTTPException:
 @router.get('/pdf/{path:path}')
 async def compile_pdf(
     slug: str, path: str,
-    user=Depends(require_viewer),
+    user=Depends(require_reader),
+    source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
 ):
     '''Compile a .typ file and return the PDF.'''
     logger.info('Compiling PDF for %s/%s (user: %s)', slug, path, user.username)
+    _check_target(path, source)
     try:
         pdf_path = svc.compile_pdf(slug, path)
         filename = path.rsplit('/', maxsplit=1)[-1].replace('.typ', '.pdf')
@@ -46,53 +65,20 @@ async def compile_pdf(
     except FileNotFoundError as exc:
         raise HTTPException(404, 'File not found') from exc
 
-    except CompileError as exc:
-        raise _compile_failed(exc) from exc
-
     except RuntimeError as exc:
-        raise HTTPException(422, str(exc)) from exc
-
-
-@router.get('/docx/{path:path}')
-async def compile_docx(
-    slug: str, path: str,
-    user=Depends(require_viewer),
-    svc: CompilerService = Depends(get_compiler_service),
-):
-    '''Compile a .typ file and return a DOCX (via Typst's HTML export and pandoc).'''
-    logger.info('Compiling DOCX for %s/%s (user: %s)', slug, path, user.username)
-    try:
-        docx_path = svc.compile_docx(slug, path)
-        filename = path.rsplit('/', maxsplit=1)[-1].replace('.typ', '.docx')
-
-        return FileResponse(
-            docx_path,
-            filename=filename,
-            media_type=DOCX_MEDIA_TYPE,
-            background=BackgroundTask(docx_path.unlink, missing_ok=True),
-        )
-
-    except FileNotFoundError as exc:
-        raise HTTPException(404, 'File not found') from exc
-
-    except PandocMissing as exc:
-        raise HTTPException(501, str(exc)) from exc
-
-    except CompileError as exc:
-        raise _compile_failed(exc) from exc
-
-    except RuntimeError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise _compile_failed(exc, source) from exc
 
 
 @router.get('/svg/{path:path}')
 async def compile_svg(
     slug: str, path: str,
-    user=Depends(require_viewer),
+    user=Depends(require_reader),
+    source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
 ):
     '''Compile a .typ file and return a list of SVG strings (one per page).'''
     logger.debug('Compiling SVG for %s/%s (user: %s)', slug, path, user.username)
+    _check_target(path, source)
     try:
         pages = svc.compile_svg(slug, path)
         return {'pages': pages}
@@ -100,8 +86,5 @@ async def compile_svg(
     except FileNotFoundError as exc:
         raise HTTPException(404, 'File not found') from exc
 
-    except CompileError as exc:
-        raise _compile_failed(exc) from exc
-
     except RuntimeError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise _compile_failed(exc, source) from exc

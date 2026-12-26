@@ -25,12 +25,20 @@ export class EditorManager {
     this.collab = new EditorCollab(app)
   }
 
-  /** Open a file in the editor, loading from cache or API. */
+  /**
+   * Open a file in the editor, loading from cache or API, and in the preview.
+   * `isNew` is false when the preview shows it already.
+   */
 
-  async openFile(path) {
+  async openFile(path, isNew = true) {
     if (!this.app.bucket)
       return
-    this._flushPendingSave()
+    this.app.overview.close()
+    this.flushPendingSave()
+    if (!this.app.canSeeSource()) {
+      await this._openPreviewOnly(path, isNew)
+      return
+    }
 
     /* Fetch before mutating the editor, then bail if a newer open superseded us. */
 
@@ -42,13 +50,28 @@ export class EditorManager {
 
     /* Unbind old collab before setContent, else yCollab bleeds new text into the old room. */
 
+    if (path.endsWith('.typ'))
+      this.app.gallery.close()
     this.collab.disconnect()
     this._applyLoaded(path, loaded)
     this._activateTab(path, loaded)
-    await this.app.preview.update()
+    await this.app.preview.showCurrent(isNew)
   }
 
-  _flushPendingSave() {
+  /** Readers get no source: just select the file and show the compiled result. */
+
+  async _openPreviewOnly(path, isNew) {
+    this.app.gallery.close()
+    this.app.currentFile = path
+    this.app.openTabs = [path]
+    this.app.fileTree.reveal(path)
+    this._persistOpenState(path)
+    await this.app.preview.showCurrent(isNew)
+  }
+
+  /** Save an edit that still waits for the auto-save delay. */
+
+  flushPendingSave() {
     if (this._saveTimer) {
       clearTimeout(this._saveTimer)
       this._saveTimer = null
@@ -119,7 +142,6 @@ export class EditorManager {
 
   _refreshEditorUi() {
     this.input.renderTabs()
-    this.input.highlightFileItem(this.app.currentFile)
     this.input.updateCursorPos()
     this.input.updateStatusBar()
     this.app.els.editor.focus()
@@ -142,7 +164,6 @@ export class EditorManager {
     this.input.renderTabs()
     this.input.updateStatusBar()
     await this.app.preview.update()
-    await this.app.git.loadStatus()
     await this.app.fileTree.loadFiles()
   }
 
@@ -155,7 +176,6 @@ export class EditorManager {
       return
     try {
       await this.app.api.createFile(this.app.bucket, name, '')
-      await this.app.git.loadStatus()
       await this.app.fileTree.loadFiles()
       await this.openFile(name)
     }
@@ -186,14 +206,14 @@ export class EditorManager {
   closeAllTabs() {
     if (!this.app.openTabs.length)
       return
-    this._flushPendingSave()
+    this.flushPendingSave()
     this.resetState()
     this.saveTabs()
     writeRoute(this.app.bucket, null)
   }
 
   _switchAfterClose(idx) {
-    if (this.app.openTabs.length > 0) {
+    if (this.app.openTabs.length > 0 && this.app.viewPanes.isEditorMode) {
       const next = this.app.openTabs[Math.max(0, idx - SINGLE_ITEM)]
       this.openFile(next)
       return
@@ -270,6 +290,7 @@ export class EditorManager {
   /** Reset editor state when switching buckets. */
 
   resetState() {
+    this.app.overview.close()
     this.collab.disconnect()
     this.toolbar.hide()
     this.app.pinnedPreview = null

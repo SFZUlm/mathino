@@ -5,7 +5,7 @@ from functools import lru_cache
 from fastapi import Depends, HTTPException
 
 from . import config
-from .auth import check_access, get_current_user, is_global_admin
+from .auth import can_read_source, check_access, get_current_user, is_global_admin
 from .collab import CollabManager
 from .models import User
 from .notifier import BucketNotifier
@@ -104,6 +104,17 @@ def get_collab_manager() -> CollabManager:
     )
 
 
+def source_access(
+    slug: str,
+    user: User = Depends(get_current_user),
+    svc: BucketService = Depends(get_bucket_service),
+) -> bool:
+    '''Return whether the user may see the source files of a bucket.'''
+    bucket = svc.get(slug)
+    return bucket is not None and can_read_source(user, bucket.access, slug)
+
+
+require_reader    = _require_role('reader')
 require_viewer    = _require_role('viewer')
 require_editor    = _require_role('editor')
 require_committer = _require_role('committer')

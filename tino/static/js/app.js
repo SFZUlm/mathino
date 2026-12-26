@@ -1,18 +1,23 @@
 import { readRoute, writeRoute } from './router.js'
 import { ApiKeyManager } from './api-key-manager.js'
 import { BucketEvents } from './bucket-events.js'
+import { BucketOverview } from './bucket-overview.js'
 import { Clippy } from './clippy.js'
 import { CodeMirrorEditor } from './codemirror-editor.js'
 import { EditorManager } from './editor-manager.js'
 import { FileTree } from './file-tree.js'
 import { FontManager } from './font-manager.js'
-import { GitManager } from './git-manager.js'
+import { ImageGallery } from './image-gallery.js'
+import { ImageManager } from './image-manager.js'
 import { PanelResize } from './panel-resize.js'
 import { PreviewManager } from './preview-manager.js'
 import { SearchModal } from './search-modal.js'
+import { TaskProgress } from './task-progress.js'
+import { TaskTopics } from './task-topics.js'
 import { TemplatePicker } from './template-picker.js'
 import { TinoAPI } from './api.js'
 import { Toast } from './toast.js'
+import { ViewPanes } from './view-panes.js'
 import { bindToolbar } from './app-bindings.js'
 
 class TinoApp {
@@ -34,8 +39,6 @@ class TinoApp {
     Object.assign(this, { openTabs: [], tabPositions: {} })
     this.fileBuffers = {}
     this.fileMtimes = {}
-    this.gitStatuses = {}
-    this.zoom = 100
   }
 
   _buildElementRefs() {
@@ -50,9 +53,6 @@ class TinoApp {
       bucketLabel: document.getElementById('bucket-label'),
       bucketPicker: document.getElementById('bucket-picker'),
       bucketPickerList: document.getElementById('bucket-picker-list'),
-      commitDialog: document.getElementById('commit-dialog'),
-      commitFiles: document.getElementById('commit-files'),
-      commitMessage: document.getElementById('commit-message'),
       cursorPos: document.getElementById('cursor-pos'),
       editor: new CodeMirrorEditor(document.getElementById('editor'), {
         onCursor: () => this.editor.input.updateCursorPos(),
@@ -61,11 +61,9 @@ class TinoApp {
       fileSearch: document.getElementById('file-search'),
       fileTree: document.getElementById('file-tree'),
       logo: document.getElementById('logo'),
-      previewPage: document.getElementById('preview-page'),
       statusBarModified: document.getElementById('status-bar-modified'),
       tabBar: document.getElementById('tab-bar'),
       userLabel: document.getElementById('user-label'),
-      zoomLabel: document.getElementById('zoom-level'),
     }
   }
 
@@ -75,10 +73,15 @@ class TinoApp {
       () => this._onFilesChanged(),
     )
     this.editor = new EditorManager(this)
+    this.images = new ImageManager(this)
+    this.gallery = new ImageGallery(this)
+    this.overview = new BucketOverview(this)
+    this.progress = new TaskProgress(this)
+    this.topics = new TaskTopics(this)
     this.fileTree = new FileTree(this)
-    this.git = new GitManager(this)
-    this.panelResize = new PanelResize()
     this.preview = new PreviewManager(this)
+    this.viewPanes = new ViewPanes(this)
+    this.panelResize = new PanelResize()
     this._initDialogs()
   }
 
@@ -100,7 +103,18 @@ class TinoApp {
     this._setLogoVersionTooltip()
     await this._loadUser()
     await this.fileTree.loadBuckets()
+    this._applyRoleVisibility()
+    this.preview.start()
     await this._applyRoute(route, true)
+    await this._restoreWindows(route)
+  }
+
+  /** Without a link to a bucket go on with the file of the active window. */
+
+  async _restoreWindows(route) {
+    const file = this.preview.activeFile
+    if (!route.slug && !this.bucket && file)
+      await this.fileTree.openIn(file.slug, file.path)
   }
 
   /** Show the app version on hover over the header logo. */
@@ -108,13 +122,7 @@ class TinoApp {
   _setLogoVersionTooltip() {
     if (!this.config.version)
       return
-
-    // Inline SVG ignores the HTML `title` attribute for tooltips; it needs a
-    // <title> child element instead.
-    const ns = 'http://www.w3.org/2000/svg'
-    const title = document.createElementNS(ns, 'title')
-    title.textContent = `TINO v${this.config.version}`
-    this.els.logo.replaceChildren(title, ...this.els.logo.childNodes)
+    this.els.logo.title = `MATHINO (TINO v${this.config.version})`
   }
 
   _bindAll() {
@@ -128,6 +136,9 @@ class TinoApp {
     this.templatePicker.bind()
     this.searchModal.bind()
     this.preview.bindZoom()
+    this.images.bind()
+    this.gallery.bind()
+    this.overview.bind()
   }
 
   _bindFileTree() {
@@ -173,23 +184,59 @@ class TinoApp {
   }
 
   /**
-   * Switch to a different bucket: reset editor state, load git status and files.
+   * Switch to a different bucket: reset editor state and load files.
    * @param {string} slug - Bucket identifier.
    */
 
   async selectBucket(slug, role, restoreTabs = true) {
     if (!slug)
       return
+    this.editor.flushPendingSave()
     this.editor.saveTabs()
     Object.assign(this, { bucket: slug, bucketRole: role || null })
     this.editor.resetState()
     this._applyRoleVisibility()
     this.bucketEvents.connect(slug)
     writeRoute(slug, null)
-    await this.git.loadStatus()
+    this.els.bucketLabel.textContent = this.currentBucketLabel()
+    this.fileTree.expandBucket(slug)
     await this.fileTree.loadFiles()
     if (restoreTabs)
       await this._restoreBucketTabs()
+  }
+
+  /**
+   * Make a bucket the active one because the user works on one of its files.
+   * Its tabs come back, but none is opened.
+   * @returns {Promise<boolean>} False when cancelled or superseded.
+   */
+
+  async activateBucket(slug) {
+    if (slug === this.bucket)
+      return true
+    const manualSave = !(this.config && this.config.saveDebounceMs)
+    // eslint-disable-next-line no-alert
+    if (manualSave && this.dirty.size && !confirm('Discard unsaved changes in the current bucket?'))
+      return false
+    await this.selectBucket(slug, this.fileTree.roleOf(slug), false)
+    if (slug !== this.bucket)
+      return false
+    this.editor.restoreTabs()
+    return true
+  }
+
+  /** Switch to a bucket and show its overview or the first of its tabs, if any. */
+
+  async openBucket(slug) {
+    const showOverview = this.overview.isOpen
+    if (slug === this.bucket || !await this.activateBucket(slug))
+      return
+    if (showOverview)
+      await this.overview.open(slug)
+    else if (this.openTabs.length > 0)
+      await this.editor.openFile(this.openTabs[0])
+    else
+      await this.preview.update()
   }
 
   /** Reopen the tabs saved for the active bucket and show the first one. */
@@ -220,7 +267,6 @@ class TinoApp {
     this.bucketEvents.disconnect()
     this.bucket = null
     this.bucketRole = null
-    this.gitStatuses = {}
     this.editor.resetState()
     this._applyRoleVisibility()
     this.fileTree.clear()
@@ -247,7 +293,6 @@ class TinoApp {
   }
 
   async _onFilesChanged() {
-    await this.git.loadStatus()
     await this.fileTree.loadFiles()
     this.editor.reconcileTabs(this.fileTree.filePaths)
   }
@@ -255,20 +300,31 @@ class TinoApp {
   /** Show or hide editor actions based on the user's role in the current bucket. */
 
   _applyRoleVisibility() {
-    const canView = Boolean(this.bucketRole)
+    const canView = Boolean(this.bucketRole) && this.bucketRole !== 'reader'
     const canEdit =
       this.bucketRole === 'editor' || this.bucketRole === 'committer'
-    const canCommit = this.bucketRole === 'committer'
     for (const [id, visible] of Object.entries({
-      'btn-bucket-history': canView,
-      'btn-commit': canCommit,
       'btn-download': canView,
-      'btn-history': canView,
-      'btn-history-restore': canEdit,
+      'btn-overview': Boolean(this.bucket),
       'btn-save': canEdit,
+      'btn-search': this.canSearch(),
+      'btn-vim': this.canSeeSource(),
       'tree-new': canEdit,
     }))
       document.getElementById(id).classList.toggle('hidden', !visible)
+    this.viewPanes.apply(this.canSeeSource())
+  }
+
+  /** Whether the source editor may be shown for the active bucket. */
+
+  canSeeSource() {
+    return this.bucketRole ? this.bucketRole !== 'reader' : this.isAdmin
+  }
+
+  /** Content search shows source text, so it needs more than the reader role. */
+
+  canSearch() {
+    return this.fileTree.canReadAnySource()
   }
 
 }
