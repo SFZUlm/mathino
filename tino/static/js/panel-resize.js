@@ -24,15 +24,16 @@ export class PanelResize {
    * @param {string} handleId - DOM id of the drag handle.
    * @param {Function} getTarget - Returns the panel element.
    * @param {string} direction - 'left' or 'right'.
+   * @param {number} minWidth - Smallest width of a right panel in px.
    */
 
-  init(handleId, getTarget, direction) {
+  init(handleId, getTarget, direction, minWidth = PANEL_MIN_WIDTH_RIGHT) {
     const handle = document.getElementById(handleId)
     this.handles.push(handle)
     this._panels[handleId] = { direction, getTarget }
     PanelResize._restoreWidth(handleId, getTarget())
     handle.addEventListener('mousedown', evt => {
-      this._onDragStart(evt, handle, getTarget, direction, handleId)
+      this._onDragStart(evt, handle, getTarget, { dir: direction, handleId, minWidth })
     })
   }
 
@@ -44,7 +45,7 @@ export class PanelResize {
     }
   }
 
-  _onDragStart(evt, handle, getTarget, direction, handleId) {
+  _onDragStart(evt, handle, getTarget, options) {
     evt.preventDefault()
     this.activeHandle = handle
     const target = getTarget()
@@ -54,11 +55,12 @@ export class PanelResize {
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
     this._attachDragListeners(
-      handle, target, startX, startWidth, { dir: direction, handleId },
+      handle, target, startX, startWidth, options,
     )
   }
 
-  _attachDragListeners(handle, target, startX, startWidth, { dir, handleId }) {
+  _attachDragListeners(handle, target, startX, startWidth, options) {
+    const { dir, handleId } = options
     const isLeft = dir === 'left'
     const HALF = 2
 
@@ -66,7 +68,7 @@ export class PanelResize {
 
     const isBefore = target.getBoundingClientRect().left < startX
     const maxWidth = isLeft ? PANEL_MAX_WIDTH : window.innerWidth / HALF
-    const minWidth = isLeft ? PANEL_MIN_WIDTH_LEFT : PANEL_MIN_WIDTH_RIGHT
+    const minWidth = isLeft ? PANEL_MIN_WIDTH_LEFT : options.minWidth
     const move = moveEvt => {
       const dx = moveEvt.clientX - startX
       const nw = isBefore ? startWidth + dx : startWidth - dx

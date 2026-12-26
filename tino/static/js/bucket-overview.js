@@ -1,7 +1,7 @@
 import { RATINGS, colourRating } from './task-rating.js'
 import { OverviewFilter, isWorked, partDate } from './overview-filter.js'
 import { downloadCsv, progressCsv } from './overview-export.js'
-import { parseTask, taskPaths } from './task-parser.js'
+import { parseTask, taskPathOf, taskPaths } from './task-parser.js'
 import { TOPICS } from './task-topics.js'
 
 /** Characters of a German date without the year. */
@@ -30,7 +30,7 @@ const shortDate = iso => germanDate(iso).slice(0, SHORT_DATE_LEN)
 const today = () => new Date().toLocaleDateString('sv')
 
 /**
- * Shows the tasks of a bucket as cards instead of the other windows. Every
+ * Shows the tasks of a bucket as cards in a window of its own. Every
  * card has a date and a checkbox for each part of the task.
  */
 
@@ -53,6 +53,9 @@ export class BucketOverview {
       this._active = {}
       this._sync()
     })
+    this._showAll = make('button', 'btn btn-secondary btn-small', 'Alle Aufgaben zeigen')
+    this._focusBar = make('div', 'overview-filter')
+    this._focusBar.append(this._showAll)
     this._none = make('p', 'preview-empty', 'Keine Aufgabenteile für diese Auswahl.')
   }
 
@@ -63,6 +66,8 @@ export class BucketOverview {
   bind() {
     this._filter.bind()
     this._filter.bar.append(this._legend())
+    this._filter.bar.after(this._focusBar)
+    this._showAll.addEventListener('click', () => this.app.viewPanes.hideBeside())
     document.getElementById('btn-overview-export')
       .addEventListener('click', () => this._export())
     this._button.addEventListener('click', () => {
@@ -96,7 +101,7 @@ export class BucketOverview {
     if (!this.isOpen)
       return
     this._slug = null
-    this.app.viewPanes.overviewClosed()
+    this.app.viewPanes.leaveOverview()
     this._renderMode()
   }
 
@@ -110,8 +115,24 @@ export class BucketOverview {
   /** Go back to the windows that were visible before. */
 
   leave() {
-    this.app.viewPanes.leaveOverview()
     this.close()
+    this.app.preview.focusActive()
+  }
+
+  /** The task in the preview changed: show only its card, or all without one. */
+
+  focusTask() {
+    if (this.isOpen && this._focusPath() !== this._focused)
+      this._sync()
+  }
+
+  /** Path of the task (also of a solution) in the preview beside, or null. */
+
+  _focusPath() {
+    const file = this.app.viewPanes.isShown(this.app.viewPanes.active)
+      ? this.app.preview.activeFile : null
+    const path = file && file.slug === this._slug ? taskPathOf(file.path) : null
+    return this._cards.has(path) ? path : null
   }
 
   /** Files or entries of a bucket may have changed. */
@@ -139,7 +160,6 @@ export class BucketOverview {
     if (!tasks.length)
       this._grid.append(make('p', 'preview-empty', 'In diesem Bucket gibt es noch keine Aufgaben.'))
     this._grid.append(this._none)
-    this._filter.bar.hidden = !tasks.some(task => task.sections.length)
     this._sync()
   }
 
@@ -399,6 +419,8 @@ export class BucketOverview {
   /** Put the saved entries into the cards without rebuilding them. */
 
   _sync() {
+    const focused = this._focusPath()
+    this._focused = focused
     const all = this._filter.mode === 'all'
     const count = { parts: 0, tasks: 0, undated: 0, worked: 0 }
     this._tasks.forEach(task => {
@@ -406,7 +428,7 @@ export class BucketOverview {
       const entry = this.app.progress.entry(this._slug, task.path)
       const state = this.app.progress.state(this._slug, task.path)
       const shown = this._syncParts(task.path, entry, count)
-      card.hidden = !shown && !all
+      card.hidden = focused ? task.path !== focused : !shown && !all
       const head = card.querySelector('.task-open')
       const dot = this.app.progress.dot(this._slug, task.path)
       head.querySelectorAll('.task-dot').forEach(el => el.remove())
@@ -428,8 +450,10 @@ export class BucketOverview {
       if (shown)
         count.tasks += 1
     })
-    this._none.hidden = all || count.tasks > 0
-    this._count.textContent = all
+    this._filter.bar.hidden = Boolean(focused) || !this._tasks.some(task => task.sections.length)
+    this._focusBar.hidden = !focused
+    this._none.hidden = all || Boolean(focused) || count.tasks > 0
+    this._count.textContent = all || focused
       ? count.worked + ' von ' + this._tasks.length + ' bearbeitet' : this._filterText(count)
   }
 
@@ -452,7 +476,7 @@ export class BucketOverview {
       /* Parts just clicked stay, to choose their date or the next rating. */
 
       const isLast = this._active.path === path && this._active.last === key
-      label.hidden = !isLast && !open.has(key) && !this._filter.matches(entry, key)
+      label.hidden = path !== this._focused && !isLast && !open.has(key) && !this._filter.matches(entry, key)
       label.classList.toggle('open', open.has(key))
       label.title = [
         rating ? RATINGS[rating - 1].label : worked ? 'noch nicht eingeschätzt' : 'noch offen',

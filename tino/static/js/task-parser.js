@@ -10,6 +10,11 @@ const SECTION = /^(?:#block\([^)]*\)\[)?\*Aufgabe ([^*]+)\*/u
 const TITLE = /^\/\/ [^:]+: (.+?)(?: \([^()]*\))?$/u
 const TOPIC = /#sym\.dot\.c (Analysis|Analytische Geometrie|Stochastik)/u
 
+/** Path of the task that a solution belongs to; a task stays as it is. */
+
+export const taskPathOf = path => path.endsWith(SOLUTION_SUFFIX)
+  ? path.slice(0, -SOLUTION_SUFFIX.length) + TASK_SUFFIX : path
+
 /** Key of the only checkbox of a task without parts. */
 
 const WHOLE_TASK = 'ganze Aufgabe'

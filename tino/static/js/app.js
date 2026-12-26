@@ -201,7 +201,9 @@ class TinoApp {
     this.els.bucketLabel.textContent = this.currentBucketLabel()
     this.fileTree.expandBucket(slug)
     await this.fileTree.loadFiles()
-    if (restoreTabs)
+    if (this.overview.isOpen)
+      await this.overview.open(slug)
+    else if (restoreTabs)
       await this._restoreBucketTabs()
   }
 
@@ -225,15 +227,14 @@ class TinoApp {
     return true
   }
 
-  /** Switch to a bucket and show its overview or the first of its tabs, if any. */
+  /** Switch to a bucket. Unless the overview shows it, open the first of its tabs. */
 
   async openBucket(slug) {
-    const showOverview = this.overview.isOpen
     if (slug === this.bucket || !await this.activateBucket(slug))
       return
-    if (showOverview)
-      await this.overview.open(slug)
-    else if (this.openTabs.length > 0)
+    if (this.overview.isOpen)
+      return
+    if (this.openTabs.length > 0)
       await this.editor.openFile(this.openTabs[0])
     else
       await this.preview.update()
@@ -264,6 +265,7 @@ class TinoApp {
   /** Return to the no-bucket state, e.g. after deleting the active bucket. */
 
   clearBucket() {
+    this.overview.close()
     this.bucketEvents.disconnect()
     this.bucket = null
     this.bucketRole = null

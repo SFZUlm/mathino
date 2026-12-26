@@ -269,8 +269,11 @@
       </dialog>
     </section>
 
-    <section class="panel overview-panel" id="overview-panel">
+    <div class="resize-handle" id="resize-overview"></div>
+
+    <section class="panel overview-panel" id="overview-panel" data-window="overview">
       <div class="panel-header">
+        <span class="material-symbols-outlined window-grip" title="Drag to the other side">drag_indicator</span>
         <span id="overview-title">Overview</span>
         <span class="overview-count" id="overview-count"></span>
         <button class="icon-btn" id="btn-overview-close" title="Back to the previous windows">
