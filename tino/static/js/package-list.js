@@ -55,8 +55,9 @@ export class PackageList {
     head.setAttribute('aria-expanded', String(isOpen))
     head.title = kind.dueText(item)
     head.innerHTML = TOGGLE_ICON
-    const count = make('span', 'package-count', item.finished + '/' + item.tasks.length)
-    count.classList.toggle('late', kind.isLate(item))
+    const isForUser = this._packages.isForUser(item)
+    const count = make('span', 'package-count', (isForUser ? item.finished + '/' : '') + item.tasks.length)
+    count.classList.toggle('late', isForUser && kind.isLate(item))
     head.append(make('span', 'bucket-name', item.title), count)
     head.addEventListener('click', () => {
       this._state = { ...this._state, [item.id]: !isOpen }
@@ -67,21 +68,22 @@ export class PackageList {
     if (isOpen) {
       const due = make('p', 'package-item-due', kind.dueText(item))
       due.classList.toggle('late', kind.isLate(item))
-      li.append(due, ...item.tasks.map(task => this._task(task)))
+      li.append(due, ...item.tasks.map(task => this._task(task, isForUser)))
     }
     return li
   }
 
-  _task(task) {
+  _task(task, isForUser) {
+    const isDone = isForUser && task.isDone
     const topic = this.app.topics.describe(task.topic)
     const row = make('button', 'package-link')
     TaskTopics.colour(row, topic)
     row.dataset.id = task.id
-    row.classList.toggle('done', task.isDone)
-    row.title = [task.title, task.isDone ? t('done') : t('{done} of {all} parts', { all: task.total, done: task.count })]
+    row.classList.toggle('done', isDone)
+    row.title = [task.title, isDone ? t('done') : t('{done} of {all} parts', { all: task.total, done: task.count })]
       .filter(Boolean).join(' · ')
     row.append(
-      make('span', 'material-symbols-outlined', task.isDone ? 'check_circle' : topic.icon),
+      make('span', 'material-symbols-outlined', isDone ? 'check_circle' : topic.icon),
       make('span', 'package-task-text', task.name),
     )
     row.addEventListener('click', () => this.app.fileTree.openIn(task.slug, task.path))

@@ -203,7 +203,7 @@ def read_groups(slug: str, _user=Depends(require_viewer), buckets=Depends(get_bu
     return _choices(buckets, slug)
 
 
-def _parts(source: str, path: str) -> list[str]:
+def parts_of(source: str, path: str) -> list[str]:
     '''Keys of the parts of a task, as in the entries of the progress.'''
     sections = settings.describe(source, path, settings.load())['sections']
     return [(section['name'] + ' ' if section['name'] else '') + part
@@ -224,7 +224,7 @@ def open_round(body: Round, user=Depends(get_current_user),
         found = files.read(body.bucket, path) if path.endswith('.typ') else None
         if found is None:
             raise HTTPException(404, f'File not found: {path}')
-        tasks[path] = _parts(found.get('content') or '', path)
+        tasks[path] = parts_of(found.get('content') or '', path)
     with _lock:
         if sum(item['owner'] == user.username for item in _load_all()) >= MAX_ROUNDS:
             raise HTTPException(409, 'Too many rounds, delete some first')

@@ -1,6 +1,10 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
+  'How many finished it is shown from 5 people on, so that it stays anonymous. So far {count} have logged in.': 'Wie viele fertig sind, wird erst ab 5 Personen gezeigt, damit es anonym bleibt. Bisher angemeldet: {count}.',
+  'Those who have logged in to MATHINO at least once count.': 'Es zählen alle, die sich schon einmal bei MATHINO angemeldet haben.',
+  'Your teacher only sees how many of the group have finished a package, not who. Your ratings stay with you.': 'Deine Lehrkraft sieht nur, wie viele aus der Gruppe ein Paket abgeschlossen haben, aber nicht wer. Deine Einschätzungen bleiben bei dir.',
+  '{count} of {all} finished this package': '{count} von {all} haben dieses Paket abgeschlossen',
   'No open packages': 'Keine offenen Pakete',
   'Show all packages': 'Alle Pakete zeigen',
   'Work packages': 'Arbeitspakete',
@@ -12,7 +16,7 @@ export const GERMAN = {
   'today is the last day': 'heute ist der letzte Tag',
   '1 day left': 'noch 1 Tag',
   '{count} days left': 'noch {count} Tage',
-  'Choose tasks in the overview and put them together for one or more groups. You do not see who finished what: that is private.': 'Such in der Übersicht Aufgaben aus und gib sie zusammen an eine oder mehrere Gruppen. Wer was geschafft hat, siehst du nicht: Das ist privat.',
+  'Choose tasks in the overview and put them together for one or more groups. You see how many have finished a package, but not who.': 'Such in der Übersicht Aufgaben aus und gib sie zusammen an eine oder mehrere Gruppen. Du siehst, wie viele ein Paket abgeschlossen haben, aber nicht wer.',
   'Make a package': 'Paket schnüren',
   'Everything done. Well done!': 'Alles geschafft. Gut gemacht!',
   'There are no packages yet.': 'Es gibt noch keine Pakete.',

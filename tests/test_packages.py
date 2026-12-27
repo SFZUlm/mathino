@@ -88,3 +88,19 @@ def test_files_are_moved_or_deleted(login, package, app_env, monkeypatch):  # py
     monkeypatch.setattr(packages, 'MAX_PACKAGES', 1)
     body = BODY | {'tasks': BODY['tasks'][1:2]}
     assert login(ADMIN).post(URL, json=body).status_code == 409
+
+
+def test_number_of_finished_packages(login, package, app_env):
+    (app_env / 'eins' / 'T-A.typ').write_text('#teil("a")\n#teil("b")\n')
+    login(ADMIN).put(f'{URL}/{package["id"]}', json=BODY)
+    pupils = [User(username=f's{number}', email='', groups=['10a']) for number in range(5)]
+    count = lambda: login(ADMIN).get(f'{URL}/finished').json()[package['id']]  # noqa: E731
+    for user in (*pupils[:4], ADMIN, BEN):
+        membership.remember_login(user.username, user.username, user.groups)
+    assert count() == {'members': 4, 'finished': None}
+    membership.remember_login('s4', 's4', ['10a'])
+    for user, done in zip(pupils, (['a', 'b'], ['a'], ['a', 'b'])):
+        res = login(user).put('/api/buckets/eins/progress/entry/T-A.typ', json={'done': done, 'total': 2})
+        assert res.status_code == 200
+    assert count() == {'members': 5, 'finished': 2}
+    assert login(MIA).get(f'{URL}/finished').status_code == 403
