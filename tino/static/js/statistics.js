@@ -70,3 +70,51 @@ export const neglected = topics => topics
 export const toRepeat = parts => parts
   .filter(({ rating }) => rating >= WEAK)
   .sort((one, other) => other.rating - one.rating || one.date.localeCompare(other.date))
+
+// ── Activity ──
+
+const DAY_MS = 86400000
+const WEEK = 7
+
+/** Up to so many days there is a bar for each day, else one for each week. */
+
+const MAX_DAYS = 28
+const MIN_DAYS = 14
+const MAX_WEEKS = 26
+
+/* Days are counted in UTC, so the change to summer time does not matter. */
+
+const toNumber = iso => Date.parse(iso + 'T00:00:00Z') / DAY_MS
+const toIso = number => new Date(number * DAY_MS).toISOString().slice(0, 10)
+
+/** Monday of the week; day 4 (5 January 1970) was the first Monday. */
+
+const monday = number => number - (number - 4) % WEEK
+
+/**
+ * How many parts were done when, per day or week until today.
+ * @returns {{ bars: { count: number, from: string, to: string }[], earlier: number, isWeekly: boolean }}
+ *   `earlier` parts are too old for the bars.
+ */
+
+export const activity = (parts, today) => {
+  const days = parts.map(({ date }) => date).filter(date => date && date <= today).map(toNumber)
+  if (!days.length)
+    return { bars: [], earlier: 0, isWeekly: false }
+  const end = toNumber(today)
+  const span = end - Math.min(...days) + 1
+  const isWeekly = span > MAX_DAYS
+  const step = isWeekly ? WEEK : 1
+  const last = isWeekly ? monday(end) : end
+  const count = isWeekly
+    ? Math.min(MAX_WEEKS, (last - monday(end - span + 1)) / WEEK + 1) : Math.max(MIN_DAYS, span)
+  const first = last - (count - 1) * step
+  const bars = Array.from({ length: count }, (_item, index) => {
+    const from = first + index * step
+    return { count: 0, from: toIso(from), to: toIso(from + step - 1) }
+  })
+  days.filter(day => day >= first).forEach(day => {
+    bars[Math.floor((day - first) / step)].count += 1
+  })
+  return { bars, earlier: days.filter(day => day < first).length, isWeekly }
+}
