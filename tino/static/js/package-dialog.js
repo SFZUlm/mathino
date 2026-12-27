@@ -1,3 +1,4 @@
+import { BucketSort } from './bucket-sort.js'
 import { TaskTopics } from './task-topics.js'
 import { make } from './dom.js'
 import { t } from './i18n.js'
@@ -47,6 +48,9 @@ export class PackageDialog {
     header.append(make('span', '', title), iconButton('close', t('Close'), () => this.close()))
     const body = make('div', 'settings-body')
     body.append(...this._form())
+    new BucketSort(this._tasks, (id, before) => this._move(id, before), {
+      handles: '.bucket-grip, .task-icon, .package-task-text', key: 'id', rows: '.package-task', scroller: body,
+    }).bind()
     this._dialog.replaceChildren(header, body, this._actions())
     this._overlay.classList.add('visible')
     this._title.focus()
@@ -104,6 +108,8 @@ export class PackageDialog {
     this._tasks.replaceChildren(...tasks.map(task => {
       const topic = this.app.topics.describe(task.topic)
       const row = make('div', 'package-task')
+      row.dataset.id = task.id
+      row.innerHTML = BucketSort.gripHtml(t('Drag to change the order'))
       TaskTopics.colour(row, topic)
       const text = make('span', 'package-task-text')
       text.append(make('strong', '', task.name), task.title ? ' ' + task.title : '')
@@ -119,6 +125,20 @@ export class PackageDialog {
     }))
     if (!tasks.length)
       this._tasks.append(make('p', 'settings-hint', t('No tasks chosen yet.')))
+  }
+
+  /** Move a task before another one, or to the end. */
+
+  _move(id, before) {
+    if (id === before)
+      return
+    const { tasks } = this._draft
+    const left = tasks.filter(task => task.id !== id)
+    const at = before === null ? left.length : left.findIndex(task => task.id === before)
+    left.splice(at, 0, tasks.find(task => task.id === id))
+    this._draft.tasks = left
+    this._fillTasks()
+    this._tasks.children[at].querySelector('.bucket-grip').focus({ preventScroll: true })
   }
 
   /** What was entered, also if it is not complete yet. */

@@ -1,6 +1,8 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
+  'Drag to change the height, double-click for the usual one': 'Ziehen ändert die Höhe, Doppelklick stellt sie zurück',
+  'Drag to change the order': 'Ziehen ändert die Reihenfolge',
   'How many finished it is shown from 5 people on, so that it stays anonymous. So far {count} have logged in.': 'Wie viele fertig sind, wird erst ab 5 Personen gezeigt, damit es anonym bleibt. Bisher angemeldet: {count}.',
   'Those who have logged in to MATHINO at least once count.': 'Es zählen alle, die sich schon einmal bei MATHINO angemeldet haben.',
   'Your teacher only sees how many of the group have finished a package, not who. Your ratings stay with you.': 'Deine Lehrkraft sieht nur, wie viele aus der Gruppe ein Paket abgeschlossen haben, aber nicht wer. Deine Einschätzungen bleiben bei dir.',
