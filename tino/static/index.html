@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html class="loading" lang="de" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -62,25 +62,11 @@
         <span class="material-symbols-outlined">brand_family</span>
         Fonts
       </button>
-      <button class="toolbar-btn hidden" id="btn-api-keys" title="Manage API keys">
-        <span class="material-symbols-outlined">key</span>
-        API Keys
+      <span class="toolbar-sep"></span>
+      <button class="toolbar-btn" id="btn-settings" title="Settings" aria-label="Settings">
+        <span class="material-symbols-outlined">settings</span>
       </button>
       <span class="toolbar-sep"></span>
-      <button class="toolbar-btn" id="btn-vim" title="Toggle Vim keybindings">
-        <span class="material-symbols-outlined">keyboard</span>
-        Vim
-      </button>
-      <button class="toolbar-btn" id="btn-theme" title="Toggle theme">
-        <span class="material-symbols-outlined icon-sun">light_mode</span>
-        <span class="material-symbols-outlined icon-moon">dark_mode</span>
-      </button>
-      <span class="toolbar-sep"></span>
-      <a class="toolbar-btn" id="btn-source" href="https://github.com/SFZUlm/mathino" target="_blank" rel="noopener"
-        title="MATHINO is free software (AGPL-3.0): source code">
-        <span class="material-symbols-outlined">code_blocks</span>
-        Quellcode
-      </a>
       <span class="toolbar-user">
         <span class="material-symbols-outlined">person</span>
         <span id="user-label">...</span>
@@ -253,7 +239,7 @@
 
     <section class="panel gallery-panel" id="gallery-panel">
       <div class="panel-header">
-        <span id="gallery-title">Bilder</span>
+        <span id="gallery-title">Images</span>
         <div class="panel-actions">
           <button class="icon-btn hidden" id="btn-gallery-add" title="Add images">
             <span class="material-symbols-outlined">add_photo_alternate</span>
@@ -285,18 +271,18 @@
       </div>
       <div class="overview-filter no-period" id="overview-filter">
         <div class="overview-modes">
-          <button class="active" data-mode="all" aria-pressed="true">Alle</button>
-          <button data-mode="done" aria-pressed="false">Bearbeitet</button>
-          <button data-mode="open" aria-pressed="false">Noch offen</button>
+          <button class="active" data-mode="all" aria-pressed="true">All</button>
+          <button data-mode="done" aria-pressed="false">Done</button>
+          <button data-mode="open" aria-pressed="false">Still open</button>
         </div>
         <div class="overview-period">
-          <label>von <input class="form-input" id="overview-from" type="date" min="2000-01-01" max="2099-12-31"></label>
-          <label>bis <input class="form-input" id="overview-to" type="date" min="2000-01-01" max="2099-12-31"></label>
-          <button class="icon-btn" id="btn-overview-period-clear" title="Zeitraum löschen">
+          <label>from <input class="form-input" id="overview-from" type="date" min="2000-01-01" max="2099-12-31"></label>
+          <label>to <input class="form-input" id="overview-to" type="date" min="2000-01-01" max="2099-12-31"></label>
+          <button class="icon-btn" id="btn-overview-period-clear" title="Clear period">
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
-        <button class="btn btn-secondary btn-small overview-export" id="btn-overview-export" title="Liste der Auswahl als CSV-Datei speichern">
+        <button class="btn btn-secondary btn-small overview-export" id="btn-overview-export" title="Save the selection as a CSV file">
           <span class="material-symbols-outlined">download</span> CSV
         </button>
       </div>
@@ -463,7 +449,7 @@
           </div>
         </div>
         <div class="dialog-actions">
-          <button class="btn btn-primary" id="btn-apikey-done">Done</button>
+          <button class="btn btn-primary" id="btn-apikey-done">Finish</button>
         </div>
       </div>
 

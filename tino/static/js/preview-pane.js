@@ -1,5 +1,7 @@
 import { PreviewZoom } from './preview-zoom.js'
 import { SINGLE_ITEM } from './constants.js'
+import { cropPage } from './page-crop.js'
+import { t } from './i18n.js'
 
 const TYPST = '.typ'
 
@@ -62,7 +64,7 @@ export class PreviewPane {
       await this._compile(!isSame)
     else
       this._message(file
-        ? 'No preview available for this file.' : 'Click a file on the left to see it here.')
+        ? t('No preview available for this file.') : t('Click a file on the left to see it here.'))
   }
 
   /**
@@ -83,6 +85,12 @@ export class PreviewPane {
     hint.className = 'preview-empty'
     hint.textContent = text
     this._page.replaceChildren(hint)
+  }
+
+  /** Other margins were chosen. */
+
+  recrop() {
+    this._page.querySelectorAll('.preview-svg-page > svg').forEach(cropPage)
   }
 
   /** Compile the file via the API and render SVG pages. */
@@ -179,6 +187,7 @@ export class PreviewPane {
       const page = document.createElement('div')
       page.className = 'preview-svg-page'
       page.innerHTML = svg
+      cropPage(page.firstElementChild)
       fragment.appendChild(page)
     })
     preview.replaceChildren(fragment)

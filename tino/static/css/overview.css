@@ -85,9 +85,6 @@
   border-radius: var(--radius);
 }
 
-.topic-analysis { --topic: var(--cd-azure-60); }
-.topic-geometrie { --topic: var(--cd-orange-60); }
-.topic-stochastik { --topic: var(--cd-green-60); }
 
 
 .task-open {
@@ -109,7 +106,7 @@
 
 .task-icon {
   flex-shrink: 0;
-  font-size: 24px;
+  font-size: calc(24px * var(--font-scale));
   color: var(--topic);
 }
 
@@ -120,13 +117,13 @@
 }
 
 .task-name {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .task-title {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -146,7 +143,7 @@
 
 .task-section-name {
   flex-basis: 100%;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -160,7 +157,7 @@
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   cursor: pointer;
 }
 
@@ -212,7 +209,7 @@
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   cursor: pointer;
 }
 
@@ -241,7 +238,7 @@
   min-width: 0;
   height: 28px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 [data-theme="dark"] .task-date input {
@@ -254,15 +251,15 @@
 
   flex-shrink: 0;
   min-width: 22px;
-  height: 14px;
+  height: calc(14px * var(--font-scale));
   padding: 0 3px;
   border: 2px solid var(--rating);
   border-radius: 3px;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale));
   font-weight: 600;
-  line-height: 10px;
+  line-height: calc(10px * var(--font-scale));
   text-align: center;
 }
 
@@ -281,7 +278,7 @@
 }
 
 .task-part-date {
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--text-muted);
 }
 
@@ -314,7 +311,7 @@
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   cursor: pointer;
 }
 
@@ -332,7 +329,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-secondary);
   transition: opacity var(--transition);
 }
@@ -346,7 +343,7 @@
   width: 140px;
   height: 28px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 [data-theme="dark"] .overview-period input {
@@ -358,7 +355,7 @@
 }
 
 /* Files in the tree have the colour of their topic, too. */
-.file-item[class*="topic-"] .file-icon:not(.git-status) {
+.file-item.has-topic .file-icon:not(.git-status) {
   color: var(--topic);
   opacity: 1;
 }
@@ -375,7 +372,7 @@
 
 .task-date-hint {
   flex-basis: 100%;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
 }
 
 /* Solutions are indented below their tasks. */
@@ -391,7 +388,7 @@
 
 .reset-dialog > p {
   margin: 14px 16px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   line-height: 1.5;
   color: var(--text-primary);
 }
@@ -430,7 +427,7 @@
 }
 
 .task-reset .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
 }
 
 .task-reset:hover {
@@ -439,4 +436,208 @@
 
 .task-open .task-dot {
   margin-right: 20px;
+}
+
+/* ── Settings ── */
+
+/* The windows behind stay readable, to see what a setting changes. */
+.settings-overlay {
+  background: rgb(0 0 0 / 20%);
+  backdrop-filter: none;
+}
+
+.settings-dialog {
+  width: 620px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 48px);
+}
+
+.settings-dialog .template-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-dialog .template-tab .material-symbols-outlined {
+  margin-right: 4px;
+  font-size: calc(14px * var(--font-scale));
+  vertical-align: middle;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 300px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.settings-body [hidden] {
+  display: none;
+}
+
+.settings-body .btn-small {
+  align-self: flex-start;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 300px);
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 30px;
+}
+
+.settings-label {
+  font-size: calc(13px * var(--font-scale));
+}
+
+.settings-hint {
+  grid-column: 1 / -1;
+  font-size: calc(12px * var(--font-scale));
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.settings-choice button {
+  flex: 1;
+}
+
+.settings-slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-slider input {
+  accent-color: var(--accent);
+}
+
+.settings-slider input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-slider input:disabled,
+.settings-slider input:disabled + output {
+  opacity: 0.4;
+}
+
+.settings-slider output {
+  min-width: 4em;
+  font-size: calc(12px * var(--font-scale));
+  text-align: right;
+}
+
+.settings-topics,
+.settings-patterns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-topic {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 2.4fr) 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-topic input[type="color"] {
+  width: 36px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-tertiary);
+  cursor: pointer;
+}
+
+.settings-pattern {
+  display: grid;
+  grid-template-columns: 1fr 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-pattern .form-input {
+  font-family: var(--font-mono);
+}
+
+.settings-pattern .icon-btn:disabled {
+  visibility: hidden;
+}
+
+.settings-result:not(:empty) {
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-dim);
+  font-size: calc(12px * var(--font-scale));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.settings-result.error {
+  border-color: var(--cd-red-50);
+}
+
+.settings-actions {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -16px -16px;
+  background: var(--bg-secondary);
+}
+
+.settings-logo {
+  font-size: calc(22px * var(--font-scale));
+  font-weight: 700;
+  color: var(--logo-main-colour);
+}
+
+.settings-lead {
+  font-size: calc(13px * var(--font-scale));
+  line-height: 1.5;
+}
+
+.settings-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 20px;
+  font-size: calc(13px * var(--font-scale));
+}
+
+.settings-facts dt {
+  color: var(--text-secondary);
+}
+
+.settings-facts a {
+  color: var(--accent);
+}
+
+/* ── Edit menu of a file in the tree ── */
+
+.file-menu {
+  position: fixed;
+  right: auto;
+}
+
+.file-menu .tree-new-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  text-align: left;
+}
+
+.file-menu .tree-new-item:hover,
+.file-menu .tree-new-item:focus-visible {
+  background: var(--bg-hover);
+}
+
+.file-menu-label {
+  margin-top: 4px;
+  padding: 6px 8px 2px;
+  border-top: 1px solid var(--border);
+  font-size: calc(11px * var(--font-scale));
+  color: var(--text-muted);
 }

@@ -1,4 +1,5 @@
 import { escapeHtml } from './constants.js'
+import { t } from './i18n.js'
 
 /**
  * Dialog for managing global API keys.
@@ -83,7 +84,7 @@ export class ApiKeyManager {
   // ── Views ──
 
   async _showList() {
-    this._setTitle('API Keys')
+    this._setTitle(t('API Keys'))
     document.getElementById('apikey-view-list').classList.remove('hidden')
     document.getElementById('apikey-view-form').classList.add('hidden')
     document.getElementById('apikey-view-token').classList.add('hidden')
@@ -91,7 +92,7 @@ export class ApiKeyManager {
   }
 
   _showForm() {
-    this._setTitle('New API Key')
+    this._setTitle(t('New API Key'))
     document.getElementById('apikey-view-list').classList.add('hidden')
     document.getElementById('apikey-view-form').classList.remove('hidden')
     document.getElementById('apikey-view-token').classList.add('hidden')
@@ -101,7 +102,7 @@ export class ApiKeyManager {
   }
 
   _showToken(token) {
-    this._setTitle('API Key Created')
+    this._setTitle(t('API Key Created'))
     document.getElementById('apikey-view-list').classList.add('hidden')
     document.getElementById('apikey-view-form').classList.add('hidden')
     document.getElementById('apikey-view-token').classList.remove('hidden')
@@ -117,20 +118,20 @@ export class ApiKeyManager {
   // ── List ──
 
   async _loadList() {
-    this._list.innerHTML = '<li class="font-empty">Loading…</li>'
+    this._list.innerHTML = `<li class="font-empty">${t('Loading…')}</li>`
     try {
       const keys = await this.app.api.listApiKeys()
       this._renderList(keys)
     }
     catch (err) {
-      this._list.innerHTML = '<li class="font-empty">Failed to load API keys.</li>'
+      this._list.innerHTML = `<li class="font-empty">${t('Failed to load API keys.')}</li>`
       this.app.toast.error(err.message)
     }
   }
 
   _renderList(keys) {
     if (!keys.length) {
-      this._list.innerHTML = '<li class="font-empty">No API keys yet.</li>'
+      this._list.innerHTML = `<li class="font-empty">${t('No API keys yet.')}</li>`
       return
     }
     this._list.innerHTML = keys.map(key => {
@@ -139,14 +140,14 @@ export class ApiKeyManager {
         const label = escapeHtml(this.app.bucketDisplayName(slug))
         return `<span class="apikey-access-chip">${label} → ${escapeHtml(role)}</span>`
       }).join('')
-      const noAccess = '<span class="apikey-no-access">no bucket access</span>'
+      const noAccess = `<span class="apikey-no-access">${t('no bucket access')}</span>`
       const accessHtml = entries.length ? chips : noAccess
       return '<li class="apikey-item">' +
           '<div class="apikey-item-header">' +
             `<span class="apikey-label">${escapeHtml(key.label)}</span>` +
             `<span class="apikey-id">${escapeHtml(key.id)}</span>` +
             `<span class="apikey-created">${escapeHtml(key.created)}</span>` +
-            `<button class="icon-btn" data-revoke="${escapeHtml(key.id)}" title="Revoke key">` +
+            `<button class="icon-btn" data-revoke="${escapeHtml(key.id)}" title="${t('Revoke key')}">` +
               '<span class="material-symbols-outlined">delete</span>' +
             '</button>' +
           '</div>' +
@@ -157,11 +158,11 @@ export class ApiKeyManager {
 
   async _revoke(keyId) {
     // eslint-disable-next-line no-alert
-    if (!confirm('Revoke this API key? This cannot be undone.'))
+    if (!confirm(t('Revoke this API key? This cannot be undone.')))
       return
     try {
       await this.app.api.revokeApiKey(keyId)
-      this.app.toast.success('API key revoked')
+      this.app.toast.success(t('API key revoked'))
       await this._loadList()
     }
     catch (err) {
@@ -184,12 +185,12 @@ export class ApiKeyManager {
     row.innerHTML =
       `<select class="access-bucket">${options || '<option value="">—</option>'}</select>` +
       '<select class="access-role">' +
-        '<option value="reader">Reader (preview only)</option>' +
+        `<option value="reader">${t('Reader (preview only)')}</option>` +
         '<option value="viewer">Viewer</option>' +
         '<option value="editor">Editor</option>' +
         '<option value="committer">Committer</option>' +
       '</select>' +
-      '<button class="icon-btn access-remove" title="Remove">' +
+      `<button class="icon-btn access-remove" title="${t('Remove')}">` +
         '<span class="material-symbols-outlined">close</span>' +
       '</button>'
     row.querySelector('.access-role').value = role
@@ -212,7 +213,7 @@ export class ApiKeyManager {
   async _createKey() {
     const label = document.getElementById('apikey-form-label').value.trim()
     if (!label) {
-      this.app.toast.error('Label is required.')
+      this.app.toast.error(t('Label is required.'))
       return
     }
     const access = this._collectAccess()
@@ -231,10 +232,10 @@ export class ApiKeyManager {
     const token = document.getElementById('apikey-token-value').textContent
     try {
       await navigator.clipboard.writeText(token)
-      this.app.toast.success('Token copied to clipboard')
+      this.app.toast.success(t('Token copied to clipboard'))
     }
     catch {
-      this.app.toast.error('Could not copy — please select and copy manually.')
+      this.app.toast.error(t('Could not copy — please select and copy manually.'))
     }
   }
 

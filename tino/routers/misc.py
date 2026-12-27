@@ -17,6 +17,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=['misc'])
 
 
+#: Version of TINO that MATHINO is based on.
+TINO_VERSION = '1.26.0'
+
+
 def _app_version() -> str:
     try:
         return version('tino')
@@ -61,6 +65,8 @@ async def frontend_config():
     return {
         'saveDebounceMs': config.TINO_SAVE_DEBOUNCE_MS,
         'version': _APP_VERSION,
+        'tinoVersion': TINO_VERSION,
+        'typstVersion': _TYPST_VERSION,
     }
 
 

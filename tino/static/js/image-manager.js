@@ -1,5 +1,6 @@
 import { BinaryPreview } from './editor-binary.js'
 import { bucketPath } from './git-api.js'
+import { t } from './i18n.js'
 
 /** Folder inside every bucket that holds its images. */
 
@@ -62,7 +63,7 @@ export class ImageManager {
     const docs = results
       .filter(result => result.path.endsWith('.typ') && result.snippets.length)
       .map(result => result.path)
-    return docs.length ? `\n\nStill used in: ${docs.join(', ')}` : ''
+    return docs.length ? `\n\n${t('Still used in:')} ${docs.join(', ')}` : ''
   }
 
   /** Whether an image can be inserted into the open document. */
@@ -81,7 +82,7 @@ export class ImageManager {
         return [path]
       const res = await fetch(ImageManager.url(slug, path))
       if (!res.ok)
-        throw new Error('Image not found')
+        throw new Error(t('Image not found'))
       const file = new File([await res.blob()], path.split('/').pop())
       return this.store(this.app.bucket, [file])
     })
@@ -91,7 +92,7 @@ export class ImageManager {
 
   async _insertStored(pos, getPaths) {
     if (!this.canInsert()) {
-      this.app.toast.error('Open a Typst document first to insert images.')
+      this.app.toast.error(t('Open a Typst document first to insert images.'))
       return
     }
     const { bucket, currentFile } = this.app
@@ -101,7 +102,7 @@ export class ImageManager {
         this._write(paths, pos)
     }
     catch (err) {
-      this.app.toast.error(`Could not insert image: ${err.message}`)
+      this.app.toast.error(t('Could not insert image: {error}', { error: err.message }))
     }
   }
 

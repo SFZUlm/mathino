@@ -22,6 +22,28 @@ export class TinoAPI extends GitAPI {
 
   /** @returns {Promise<{username: string, email: string, groups: string[]}>} */
 
+  /** Types of tasks and texts that mark their parts, for all users. */
+
+  settings() {
+    return this._fetch('api/settings')
+  }
+
+  /** Change them (admin only). */
+
+  saveSettings(settings) {
+    return this._json('PUT', 'api/settings', settings)
+  }
+
+  defaultSettings() {
+    return this._fetch('api/settings/defaults')
+  }
+
+  /** What would be found with these settings? */
+
+  checkSettings(settings) {
+    return this._json('POST', 'api/settings/check', settings)
+  }
+
   me() {
     return this._fetch('api/me')
   }

@@ -1,0 +1,193 @@
+import { make } from './dom.js'
+import { t } from './i18n.js'
+
+const NEW_COLOUR = '#a05cff'
+const MAX_PATTERNS = 5
+
+/** At most this many tasks without parts are listed. */
+
+const MAX_LISTED = 8
+
+const iconButton = (icon, title, onClick) => {
+  const button = make('button', 'icon-btn')
+  button.title = title
+  button.setAttribute('aria-label', title)
+  button.append(make('span', 'material-symbols-outlined', icon))
+  button.addEventListener('click', onClick)
+  return button
+}
+
+const textInput = (value, attributes) => {
+  const input = make('input', 'form-input')
+  input.type = 'text'
+  input.value = value
+  Object.entries(attributes).forEach(([name, text]) => input.setAttribute(name, text))
+  return input
+}
+
+/**
+ * The part of the settings that is the same for all users: the types of tasks
+ * and the texts that mark the parts of a task. Only administrators get here.
+ */
+
+export class AdminSettings {
+
+  /** @param {TinoApp} app - Main application instance. */
+
+  constructor(app) {
+    this.app = app
+  }
+
+  /** @returns {HTMLElement[]} Contents of the tab with the saved settings. */
+
+  render() {
+    this._topics = make('div', 'settings-topics')
+    this._patterns = make('div', 'settings-patterns')
+    this._addPattern = AdminSettings._iconTextButton('add', t('Add another text'), () => this._pattern(''))
+    this._result = make('div', 'settings-result')
+    this._fill(this.app.settings)
+    return [
+      make('h3', 'form-label', t('Types of tasks')),
+      make('p', 'settings-hint', t('MATHINO finds the type behind the middle dot in the header of a task (“· Analysis”) or by the short name in the file name (“2024-Ana-1-A”).')),
+      this._topics,
+      AdminSettings._iconTextButton('add', t('Add type'), () => this._topic({ colour: NEW_COLOUR, name: '', short: '' }).focus()),
+      make('h3', 'form-label', t('Parts of a task')),
+      make('p', 'settings-hint', t('This text at the start of a line marks a part that gets its own traffic light. {x} stands for its name, for example #teil("{x}") or *{x})*.')),
+      this._patterns,
+      this._addPattern,
+      make('h3', 'form-label', t('API Keys')),
+      make('p', 'settings-hint', t('With an API key other programs, for example Claude, can work with the files.')),
+      AdminSettings._iconTextButton('key', t('Manage API keys'), () => {
+        this.app.settingsDialog.close()
+        this.app.apiKeyManager.open()
+      }),
+      this._result,
+      this._actions(),
+    ]
+  }
+
+  _actions() {
+    const actions = make('div', 'dialog-actions settings-actions')
+    const add = (className, text, onClick) => {
+      const button = make('button', 'btn ' + className, text)
+      button.addEventListener('click', async () => {
+        button.disabled = true
+        try {
+          await onClick()
+        }
+        catch (err) {
+          this._message(true, err.message)
+        }
+        button.disabled = false
+      })
+      actions.append(button)
+    }
+    add('btn-secondary', t('Defaults'), async () => {
+      this._fill(await this.app.api.defaultSettings())
+      this._message(false, t('These are the defaults. They are used after you save.'))
+    })
+    add('btn-secondary', t('Try'), () => this._try())
+    add('btn-primary', t('Save'), () => this._save())
+    return actions
+  }
+
+  static _iconTextButton(icon, text, onClick) {
+    const button = make('button', 'btn btn-secondary btn-small', '')
+    button.append(make('span', 'material-symbols-outlined', icon), text)
+    button.addEventListener('click', onClick)
+    return button
+  }
+
+  _fill({ parts, topics }) {
+    this._topics.replaceChildren()
+    this._patterns.replaceChildren()
+    topics.forEach(topic => this._topic(topic))
+    parts.forEach(pattern => this._pattern(pattern))
+  }
+
+  _topic({ colour, name, short }) {
+    const row = make('div', 'settings-topic')
+    const picker = make('input', '')
+    picker.type = 'color'
+    picker.value = colour
+    picker.title = t('Colour')
+    picker.setAttribute('aria-label', t('Colour'))
+    const shortInput = textInput(short, { 'aria-label': t('Short name'), 'maxlength': 12, 'placeholder': t('Short name') })
+    row.append(
+      picker, shortInput,
+      textInput(name, { 'aria-label': t('Meaning'), 'maxlength': 60, 'placeholder': t('Meaning') }),
+      iconButton('delete', t('Delete'), () => row.remove()),
+    )
+    this._topics.append(row)
+    return shortInput
+  }
+
+  _pattern(value) {
+    const row = make('div', 'settings-pattern')
+    const input = textInput(value, {
+      'aria-label': t('Text that marks a part'), 'maxlength': 80, 'placeholder': '#teil("{x}")', 'spellcheck': 'false',
+    })
+    row.append(input, iconButton('delete', t('Delete'), () => {
+      row.remove()
+      this._countPatterns()
+    }))
+    this._patterns.append(row)
+    this._countPatterns()
+  }
+
+  _countPatterns() {
+    const count = this._patterns.children.length
+    this._addPattern.hidden = count >= MAX_PATTERNS
+    this._patterns.querySelectorAll('.icon-btn').forEach(button => {
+      button.disabled = count === 1
+    })
+  }
+
+  /** What was entered; throws an error with an explanation if it is not valid. */
+
+  _read() {
+    const topics = [...this._topics.children].map(row => {
+      const [colour, short, name] = [...row.querySelectorAll('input')].map(input => input.value.trim())
+      return { colour, name, short }
+    })
+    const parts = [...this._patterns.querySelectorAll('input')].map(input => input.value.trim())
+    if (topics.some(({ name, short }) => !name || !/^[\p{L}\p{N}]+$/u.test(short)))
+      throw new Error(t('Each type needs a meaning and a short name of letters and digits.'))
+    if (new Set(topics.map(({ short }) => short.toLowerCase())).size < topics.length)
+      throw new Error(t('Every short name may be used only once.'))
+    if (parts.some(text => text.split('{x}').length !== 2 || text === '{x}'))
+      throw new Error(t('Each text needs {x} exactly once and something else around it.'))
+    return { parts, topics }
+  }
+
+  /** Show what would be found with these settings, without saving them. */
+
+  async _try() {
+    const settings = this._read()
+    const found = await this.app.api.checkSettings(settings)
+    const lines = [t('{tasks} tasks with {parts} parts found.', found)]
+    const names = settings.topics.map(({ short }) => short + ': ' + (found.topics[short] || 0))
+    if (found.topics[''])
+      names.push(t('without type') + ': ' + found.topics[''])
+    lines.push(names.join(' · '))
+    const without = found.without_parts
+    if (without.length)
+      lines.push(t('Without parts, they get one traffic light for the whole task:') + ' '
+        + without.slice(0, MAX_LISTED).join(', ') + (without.length > MAX_LISTED ? ' …' : ''))
+    this._message(false, ...lines)
+  }
+
+  async _save() {
+    const saved = await this.app.api.saveSettings(this._read())
+    await this.app.useSettings(saved)
+    this._fill(saved)
+    this._message(false, t('Saved for all users.'))
+  }
+
+  _message(isError, ...lines) {
+    this._result.classList.toggle('error', isError)
+    this._result.replaceChildren(...lines.map(line => make('p', '', line)))
+    this._result.scrollIntoView({ block: 'nearest' })
+  }
+
+}

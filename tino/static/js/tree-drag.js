@@ -1,5 +1,6 @@
 import { IMAGE_DIR } from './image-manager.js'
 import { BinaryPreview } from './editor-binary.js'
+import { t } from './i18n.js'
 
 /**
  * Handles drag-and-drop interactions in the file tree:
@@ -125,13 +126,14 @@ export class TreeDrag {
       return
     const usage = isImage ? await this.app.images.usageWarning(source, srcPath) : ''
     // eslint-disable-next-line no-alert
-    if (!confirm(`Move "${name}" to "${label}"?\n\nEveryone with access to "${label}" can then open it.${usage}`))
+    if (!confirm(t('Move "{name}" to "{bucket}"?', { bucket: label, name })
+      + '\n\n' + t('Everyone with access to "{bucket}" can then open it.', { bucket: label }) + usage))
       return
     try {
       await this.app.api.transfer(source, srcPath, target, folder ? `${folder}/${name}` : name)
     }
     catch (err) {
-      this.app.toast.error(`Move failed: ${err.message}`)
+      this.app.toast.error(t('Move failed: {error}', { error: err.message }))
       return
     }
     await this.app.progress.move(source, srcPath, target, (folder ? folder + '/' : '') + name)
@@ -151,7 +153,7 @@ export class TreeDrag {
     const unsaved = [...this.app.dirty]
       .some(path => path === srcPath || path.startsWith(`${srcPath}/`))
     if (unsaved)
-      this.app.toast.error('Save your changes before moving the file.')
+      this.app.toast.error(t('Save your changes before moving the file.'))
     return !unsaved
   }
 
@@ -181,7 +183,7 @@ export class TreeDrag {
         await this._dropMoveDir(srcPath, destPath)
     }
     catch (err) {
-      this.app.toast.error(`Move failed: ${err.message}`)
+      this.app.toast.error(t('Move failed: {error}', { error: err.message }))
     }
   }
 

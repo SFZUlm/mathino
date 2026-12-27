@@ -19,7 +19,6 @@ import {
   placeholder,
   searchKeymap,
   selectNextOccurrence,
-  vim,
 } from './vendor/codemirror.js'
 import { dispatchWithFreshHistory, undoHistory } from './codemirror-history.js'
 import { typst, typstKeymap } from './codemirror-typst.js'
@@ -57,7 +56,6 @@ export class CodeMirrorEditor {
     this._editable = new Compartment()
     this._placeholder = new Compartment()
     this._collab = new Compartment()
-    this._vim = new Compartment()
     this._wrap = new Compartment()
     this._view = new EditorView({
       parent,
@@ -68,21 +66,12 @@ export class CodeMirrorEditor {
   /**
    * Bind or unbind a collaborative-editing extension (yCollab). Undo stays with
    * the always-on CM history (yCollab is configured without its own undo
-   * manager), so Vim and Ctrl-Z share one consistent history.
+   * manager), so there is one consistent history.
    * @param {object|Array|null} ext - The collab extension(s), or null to clear.
    */
 
   setCollab(ext) {
     this._view.dispatch({ effects: this._collab.reconfigure(ext || []) })
-  }
-
-  /**
-   * Enable or disable Vim keybindings (with the mode/command status bar).
-   * @param {boolean} enabled - True to turn Vim mode on.
-   */
-
-  setVim(enabled) {
-    this._view.dispatch({ effects: this._vim.reconfigure(enabled ? vim({ status: true }) : []) })
   }
 
   /**
@@ -108,7 +97,6 @@ export class CodeMirrorEditor {
     return EditorState.create({
       doc,
       extensions: [
-        this._vim.of([]),
         this._wrap.of(EditorView.lineWrapping),
         lineNumbers(),
         drawSelection(),

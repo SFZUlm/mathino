@@ -16,7 +16,7 @@ import {
 
 const _compartment = new Compartment()
 
-/** Undo/redo history — always active, so Vim's `u`, Ctrl-r and Ctrl-Z agree. */
+/** Undo/redo history — always active. */
 
 const _historyExt = () => [history(), keymap.of(historyKeymap)]
 

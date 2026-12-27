@@ -1,4 +1,5 @@
 import { ISO_DATETIME_LEN, escapeHtml } from './constants.js'
+import { t } from './i18n.js'
 
 /**
  * Editor-adjacent UI: tab bar, cursor-position display,
@@ -45,7 +46,7 @@ export class EditorInput {
     const dirtyIcon =
       '<span class="material-symbols-outlined tab-icon-dirty">edit</span>'
     const closeBtn =
-      '<button class="tab-close" title="Close">&times;</button>'
+      `<button class="tab-close" title="${t('Close')}">&times;</button>`
     const icon = isDirty ? dirtyIcon : closeBtn
     div.innerHTML = `${icon}<span>${escapeHtml(tabPath)}</span>`
     bar.appendChild(div)
@@ -55,7 +56,7 @@ export class EditorInput {
 
   updateCursorPos() {
     const { col, line } = this.app.els.editor.getCursorPosition()
-    this.app.els.cursorPos.textContent = `Ln ${line}, Col ${col}`
+    this.app.els.cursorPos.textContent = t('Ln {line}, Col {col}', { col, line })
     if (this.app.currentFile)
       this.app.tabPositions[this.app.currentFile] = { col, line }
   }
@@ -71,7 +72,7 @@ export class EditorInput {
     }
     const date = new Date(mtime)
     el.textContent =
-      `Modified ${date.toISOString().slice(0, ISO_DATETIME_LEN).replace('T', ' ')}`
+      t('Modified {date}', { date: date.toISOString().slice(0, ISO_DATETIME_LEN).replace('T', ' ') })
   }
 
   // ── Internal ──

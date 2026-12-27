@@ -1,5 +1,6 @@
 import { IMAGE_DIR, ImageManager } from './image-manager.js'
 import { BinaryPreview } from './editor-binary.js'
+import { t } from './i18n.js'
 
 const icon = name => {
   const span = document.createElement('span')
@@ -73,7 +74,7 @@ export class ImageGallery {
     if (signature === this._shown)
       return
     this._shown = signature
-    this._title.textContent = `Bilder – ${this.app.bucketDisplayName(slug)} (${images.length})`
+    this._title.textContent = `${t('Images')} – ${this.app.bucketDisplayName(slug)} (${images.length})`
     this._grid.replaceChildren(...images.map(path => this._card(slug, path)))
     if (!images.length)
       this._grid.append(this._emptyHint(slug))
@@ -83,7 +84,7 @@ export class ImageGallery {
     const hint = document.createElement('p')
     hint.className = 'preview-empty'
     hint.textContent = this.app.fileTree.canEdit(slug)
-      ? 'No images yet. Drop some here.' : 'No images yet.'
+      ? t('No images yet. Drop some here.') : t('No images yet.')
     return hint
   }
 
@@ -113,18 +114,18 @@ export class ImageGallery {
   }
 
   _actions(slug, path) {
-    const actions = [iconButton('add_photo_alternate', 'Insert into document', () => {
+    const actions = [iconButton('add_photo_alternate', t('Insert into document'), () => {
       this.app.images.insert(slug, path, this.app.els.editor.selection.from)
     })]
     if (this.app.fileTree.canEdit(slug))
-      actions.push(iconButton('delete', 'Delete', () => this._delete(slug, path)))
+      actions.push(iconButton('delete', t('Delete'), () => this._delete(slug, path)))
     return actions
   }
 
   async _delete(slug, path) {
     const usage = await this.app.images.usageWarning(slug, path)
     // eslint-disable-next-line no-alert
-    if (!confirm(`Delete "${path}"?${usage}`))
+    if (!confirm(t('Delete "{name}"?', { name: path }) + usage))
       return
     if (slug === this.app.bucket)
       this.app.editor.closeTab(path)
@@ -193,7 +194,7 @@ export class ImageGallery {
   async _store(files) {
     const images = files.filter(file => BinaryPreview.isImage(file.name))
     if (images.length < files.length)
-      this.app.toast.error('Only PNG, JPG, GIF, SVG and WebP images can be stored here.')
+      this.app.toast.error(t('Only PNG, JPG, GIF, SVG and WebP images can be stored here.'))
     if (images.length)
       await this.app.images.store(this._slug, images)
   }

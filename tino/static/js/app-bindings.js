@@ -1,5 +1,7 @@
+import { t } from './i18n.js'
+
 /**
- * Toolbar, tab bar, theme toggle, and panel resize event bindings.
+ * Toolbar, tab bar and panel resize event bindings.
  * Extracted from TinoApp to keep app.js within the line limit.
  */
 
@@ -18,10 +20,6 @@ const bindFileButtons = app => {
   document.getElementById('btn-fonts')
     .addEventListener('click', () => {
       app.fontManager.open()
-    })
-  document.getElementById('btn-api-keys')
-    .addEventListener('click', () => {
-      app.apiKeyManager.open()
     })
 }
 
@@ -49,33 +47,6 @@ const bindDownloadButton = app => {
       link.download = ''
       link.click()
     })
-}
-
-const bindThemeToggle = () => {
-  const target = document.documentElement
-  const saved = localStorage.getItem('tino:theme')
-  if (saved)
-    target.setAttribute('data-theme', saved)
-  document.getElementById('btn-theme')
-    .addEventListener('click', () => {
-      const current = target.getAttribute('data-theme')
-      const next = current === 'dark' ? 'light' : 'dark'
-      target.setAttribute('data-theme', next)
-      localStorage.setItem('tino:theme', next)
-    })
-}
-
-const bindVimToggle = app => {
-  const btn = document.getElementById('btn-vim')
-  const enabled = localStorage.getItem('tino:vim') === 'on'
-  app.els.editor.setVim(enabled)
-  btn.classList.toggle('active', enabled)
-  btn.addEventListener('click', () => {
-    const next = !btn.classList.contains('active')
-    app.els.editor.setVim(next)
-    btn.classList.toggle('active', next)
-    localStorage.setItem('tino:vim', next ? 'on' : 'off')
-  })
 }
 
 /** Scroll the (scrollbar-less) tab bar sideways with a vertical mouse wheel. */
@@ -132,7 +103,7 @@ const bindExplorerToggle = () => {
   const key = 'mathino:explorer-collapsed'
   const render = isCollapsed => {
     document.querySelector('.workspace').classList.toggle('explorer-collapsed', isCollapsed)
-    button.title = isCollapsed ? 'Liste ausklappen' : 'Liste einklappen'
+    button.title = isCollapsed ? t('Unfold the list') : t('Fold the list')
     button.setAttribute('aria-label', button.title)
     button.setAttribute('aria-expanded', String(!isCollapsed))
     button.firstElementChild.textContent = isCollapsed ? 'left_panel_open' : 'left_panel_close'
@@ -150,15 +121,13 @@ const bindExplorerToggle = () => {
   render(localStorage.getItem(key) === 'yes')
 }
 
-/** Bind all toolbar buttons, tab bar, theme toggle, and panel resize. */
+/** Bind all toolbar buttons, tab bar and panel resize. */
 
 export const bindToolbar = app => {
   bindBucketSelect(app)
   bindSearch(app)
   bindFileButtons(app)
   bindDownloadButton(app)
-  bindThemeToggle()
-  bindVimToggle(app)
   bindTabBar(app)
   bindLogout()
   bindPanelResize(app)

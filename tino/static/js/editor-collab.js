@@ -1,4 +1,5 @@
 import { CollabSession } from './collab.js'
+import { t } from './i18n.js'
 
 /* Remote-cursor color: a hue hashed from the username, with fixed saturation
  * and lightness so every user gets a distinct but uniformly readable color. */
@@ -87,7 +88,7 @@ export class EditorCollab {
       this._rebuild()
     else if (event === 'synced' && this._reconnecting) {
       this._reconnecting = false
-      this.app.toast.success('Collaboration reconnected')
+      this.app.toast.success(t('Collaboration reconnected'))
     }
   }
 
@@ -106,7 +107,7 @@ export class EditorCollab {
      * pending reconnect no-ops.
      */
 
-    this.app.toast.error('Collaboration lost, reconnecting...')
+    this.app.toast.error(t('Collaboration lost, reconnecting...'))
     setTimeout(() => this.connect(this.app.currentFile, true), 0)
   }
 

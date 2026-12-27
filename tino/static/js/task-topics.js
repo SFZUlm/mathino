@@ -1,17 +1,13 @@
-import { TASK_SUFFIX, topicOf } from './task-parser.js'
+import { CONTENT, SOLUTION, TASK, kindOf, taskPathOf } from './task-kind.js'
 
-const SOLUTION = /-L\.typ$/u
+/** Icons of the topics that MATHINO starts with, by short name. */
 
-/** Colour class and icon of each topic, the same in tree and overview. */
-
-export const TOPICS = {
-  'Analysis': { cls: 'analysis', icon: 'show_chart' },
-  'Analytische Geometrie': { cls: 'geometrie', icon: 'deployed_code' },
-  'Stochastik': { cls: 'stochastik', icon: 'casino' },
-}
+const ICONS = { ana: 'show_chart', geom: 'deployed_code', sto: 'casino' }
+const TASK_ICON = 'assignment'
+const CONTENT_ICON = 'menu_book'
 
 /**
- * Knows the topic of every task. It is read once per task, a
+ * Knows the topics that the administrators set and the topic of every file. A
  * solution has the topic of its task.
  */
 
@@ -21,23 +17,49 @@ export class TaskTopics {
 
   constructor(app) {
     this.app = app
+    this._list = []
 
     /** Topic by `bucket/path`; undefined while it is not known. */
 
     this._topics = new Map()
   }
 
+  /** Use other topics; those of the files are read again. */
+
+  async set(list) {
+    this._list = list
+    this._topics.clear()
+    await this.app.fileTree.reloadTopics()
+  }
+
+  /** Name, icon and colour of a topic, for tasks without one the defaults. */
+
+  describe(short) {
+    const topic = this._list.find(item => item.short === short)
+    return topic
+      ? { ...topic, icon: ICONS[short.toLowerCase()] || TASK_ICON }
+      : { colour: '', icon: TASK_ICON, name: '', short: '' }
+  }
+
+  /** Give an element the colour of a topic. */
+
+  static colour(el, { colour }) {
+    el.classList.toggle('has-topic', Boolean(colour))
+    if (colour)
+      el.style.setProperty('--topic', colour)
+  }
+
   /** Read the missing topics of a bucket, then colour the tree. */
 
   async load(slug, paths) {
     const missing = [...paths]
-      .filter(path => path.endsWith(TASK_SUFFIX) && !this._topics.has(slug + '/' + path))
+      .filter(path => [CONTENT, TASK].includes(kindOf(path)) && !this._topics.has(slug + '/' + path))
     if (!missing.length)
       return
     missing.forEach(path => this._topics.set(slug + '/' + path, ''))
     try {
       const outlines = await this.app.progress.outlines(slug)
-      missing.forEach(path => this._topics.set(slug + '/' + path, topicOf(outlines[path] || '')))
+      missing.forEach(path => this._topics.set(slug + '/' + path, (outlines[path] || {}).topic || ''))
     }
     catch {
       missing.forEach(path => this._topics.delete(slug + '/' + path))
@@ -45,18 +67,18 @@ export class TaskTopics {
     this.app.fileTree.refreshDots()
   }
 
-  /** Colour a file of the tree. Tasks get its icon, solutions are indented. */
+  /** Icon and colour of a file in the tree. Solutions are indented. */
 
   mark(item, slug, path) {
-    const task = path.replace(SOLUTION, TASK_SUFFIX)
-    item.classList.toggle('solution-file', SOLUTION.test(path))
-    const topic = TOPICS[this._topics.get(slug + '/' + task)]
-    if (!topic)
+    const kind = kindOf(path)
+    if (!kind)
       return
-    item.classList.add('topic-' + topic.cls)
+    const topic = this.describe(this._topics.get(slug + '/' + taskPathOf(path)))
+    item.classList.toggle('solution-file', kind === SOLUTION)
+    TaskTopics.colour(item, topic)
     const icon = item.querySelector('.file-icon')
-    if (icon && path === task)
-      icon.textContent = topic.icon
+    if (icon && kind !== SOLUTION)
+      icon.textContent = kind === TASK ? topic.icon : CONTENT_ICON
   }
 
 }

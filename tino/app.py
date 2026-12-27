@@ -18,6 +18,7 @@ from .middleware import register_middleware
 from .routers import api_keys, buckets, collab
 from .routers import compile as compile_router
 from .routers import events, files, fonts, git, misc, search, templates
+from .settings import router as settings_router
 from .task_progress import router as progress_router
 
 logger = logging.getLogger(__name__)
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(misc.router)
     app.include_router(progress_router)
+    app.include_router(settings_router)
     app.include_router(api_keys.router)
     app.include_router(buckets.router)
     app.include_router(collab.router)

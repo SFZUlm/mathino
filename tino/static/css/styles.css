@@ -10,9 +10,10 @@
   --font-mono: "Roboto Mono", monospace;
   --font-sans: "Poppins", sans-serif;
   --font-serif: georgia, serif;
-  --toolbar-height: 44px;
-  --panel-header-height: 36px;
-  --status-bar-height: 24px;
+  --font-scale: 1;
+  --toolbar-height: calc(44px * var(--font-scale));
+  --panel-header-height: calc(36px * var(--font-scale));
+  --status-bar-height: calc(24px * var(--font-scale));
   --radius: 6px;
   --transition: 150ms ease;
   --accent-50: var(--cd-azure-50);
@@ -96,13 +97,18 @@
   --syntax-punctuation: var(--cd-cold-grey-40);
 }
 
+/* Nothing is shown before the texts are translated. */
+html.loading body {
+  visibility: hidden;
+}
+
 html, body {
   height: 100%;
   overflow: hidden;
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 /* Scrollbar */
@@ -151,7 +157,7 @@ html, body {
   flex-shrink: 0;
   margin-right: 8px;
   color: var(--logo-main-colour);
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -159,7 +165,7 @@ html, body {
 }
 
 .material-symbols-outlined {
-  font-size: 22px;
+  font-size: calc(22px * var(--font-scale));
   display: inline-block;
   width: 1em;
   height: 1em;
@@ -180,7 +186,7 @@ html, body {
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   cursor: pointer;
   transition: background var(--transition), color var(--transition);
   white-space: nowrap;
@@ -201,10 +207,8 @@ a.toolbar-btn {
 }
 
 /* Not enough room for the labels: icons only, the tooltips name them. */
-@media (width <= 1450px) {
-  .toolbar-btn {
-    font-size: 0;
-  }
+.toolbar.compact .toolbar-btn {
+  font-size: 0;
 }
 
 .toolbar-sep {
@@ -217,11 +221,16 @@ a.toolbar-btn {
   transform: translateZ(0);
 }
 
+/* Not in front of buttons that only administrators have. */
+.toolbar-sep:has(+ .toolbar-btn.hidden) {
+  display: none;
+}
+
 .toolbar-user {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -239,7 +248,7 @@ a.toolbar-btn {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   cursor: pointer;
   transition: background var(--transition), border-color var(--transition);
 }
@@ -250,15 +259,9 @@ a.toolbar-btn {
 }
 
 .bucket-btn .material-symbols-outlined {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   color: var(--text-secondary);
 }
-
-/* Theme toggle icon visibility */
-[data-theme="dark"] .icon-sun { display: inline-block; }
-[data-theme="dark"] .icon-moon { display: none; }
-[data-theme="light"] .icon-sun { display: none; }
-[data-theme="light"] .icon-moon { display: inline-block; }
 
 /* ── Workspace ── */
 
@@ -285,7 +288,7 @@ a.toolbar-btn {
   padding: 0 12px;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 500;
   color: var(--text-secondary);
   user-select: none;
@@ -307,7 +310,7 @@ a.toolbar-btn {
 }
 
 .icon-btn .material-symbols-outlined {
-  font-size: 20px;
+  font-size: calc(20px * var(--font-scale));
 }
 
 .icon-btn:hover {
@@ -343,7 +346,7 @@ a.toolbar-btn {
   flex: 1;
   min-width: 0;
   height: 24px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   padding: 0 8px;
   box-sizing: border-box;
 }
@@ -375,7 +378,7 @@ a.toolbar-btn {
   gap: 8px;
   padding: 6px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-secondary);
   cursor: pointer;
   transition: background var(--transition), color var(--transition);
@@ -387,7 +390,7 @@ a.toolbar-btn {
 }
 
 .tree-new-item .material-symbols-outlined {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
 }
 
 .file-tree {
@@ -404,7 +407,7 @@ a.toolbar-btn {
   padding: 5px 12px;
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   transition: background var(--transition), color var(--transition);
 }
 
@@ -425,7 +428,7 @@ a.toolbar-btn {
 
 .file-item .file-icon {
   flex-shrink: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   opacity: 0.6;
 }
 
@@ -441,7 +444,7 @@ a.toolbar-btn {
 
 /* Git status badges (commit dialog) */
 .git-badge {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   flex-shrink: 0;
 }
 
@@ -490,7 +493,7 @@ a.toolbar-btn {
   padding: 4px 8px;
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 500;
   transition: background var(--transition), color var(--transition);
 }
@@ -513,7 +516,7 @@ a.toolbar-btn {
 }
 
 .folder-toggle {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   flex-shrink: 0;
   transition: transform 0.15s ease;
 }
@@ -523,7 +526,7 @@ a.toolbar-btn {
 }
 
 .folder-icon {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   flex-shrink: 0;
   opacity: 0.7;
 }
@@ -555,7 +558,7 @@ a.toolbar-btn {
   padding: 6px 8px;
   cursor: pointer;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   transition: background var(--transition);
 }
@@ -585,7 +588,7 @@ a.toolbar-btn {
 }
 
 .bucket-icon {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   flex-shrink: 0;
   opacity: 0.7;
 }
@@ -615,7 +618,7 @@ a.toolbar-btn {
 
 .bucket-empty {
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-muted);
 }
 
@@ -734,7 +737,7 @@ a.toolbar-btn {
   padding: 0 12px;
   white-space: nowrap;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-muted);
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -751,7 +754,7 @@ a.toolbar-btn {
 }
 
 .tab-icon-dirty {
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   width: 16px;
   text-align: center;
   color: var(--accent);
@@ -767,7 +770,7 @@ a.toolbar-btn {
   border-radius: 3px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   line-height: 1;
   cursor: pointer;
   transition: color var(--transition), background var(--transition);
@@ -809,7 +812,7 @@ a.toolbar-btn {
 }
 
 .fmt-btn .material-symbols-outlined {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
 }
 
 .fmt-btn:hover {
@@ -851,7 +854,7 @@ a.toolbar-btn {
 .editor .cm-editor {
   height: 100%;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 .editor .cm-editor.cm-focused {
@@ -884,22 +887,6 @@ a.toolbar-btn {
 
 .editor .cm-cursor {
   border-left-color: var(--text-primary);
-}
-
-/* Vim block cursor: brand accent instead of the package's hardcoded pink. */
-.editor .cm-fat-cursor {
-  background: var(--accent) !important;
-}
-
-/* Vim status bar (mode / : command line). */
-.editor .cm-vim-panel {
-  font-family: var(--font-mono);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-.editor .cm-vim-panel input {
-  color: var(--text-primary);
 }
 
 /*
@@ -951,7 +938,7 @@ a.toolbar-btn {
 .editor .cm-panel.cm-search {
   padding: 6px 8px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 .editor .cm-panel.cm-search > input,
@@ -1006,14 +993,14 @@ a.toolbar-btn {
   border-radius: var(--radius);
   outline: none;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 /* Remote-collaborator cursor labels: app font, always visible. */
 .editor .cm-ySelectionInfo {
   padding: 1px 5px;
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 600;
   opacity: 1;
   border-radius: var(--radius) var(--radius) var(--radius) 0;
@@ -1100,7 +1087,7 @@ a.toolbar-btn {
 
 .binary-preview p {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
 }
 
 .btn-download {
@@ -1111,7 +1098,7 @@ a.toolbar-btn {
   border-radius: 6px;
   background: var(--accent);
   color: #ffffff;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 500;
   text-decoration: none;
   transition: opacity var(--transition);
@@ -1122,7 +1109,7 @@ a.toolbar-btn {
 }
 
 .btn-download .material-symbols-outlined {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
 }
 
 .status-bar {
@@ -1133,7 +1120,7 @@ a.toolbar-btn {
   padding: 0 12px;
   background: var(--bg-tertiary);
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   user-select: none;
   flex-shrink: 0;
@@ -1154,7 +1141,7 @@ a.toolbar-btn {
 }
 
 .status-btn .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
 }
 
 .status-btn:hover {
@@ -1207,7 +1194,7 @@ a.toolbar-btn {
   display: none;
   flex-shrink: 0;
   margin-left: -6px;
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   color: var(--text-muted);
 }
 
@@ -1361,7 +1348,7 @@ a.toolbar-btn {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -1373,7 +1360,7 @@ a.toolbar-btn {
   border-radius: var(--radius);
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   text-align: center;
   cursor: zoom-out;
 }
@@ -1421,7 +1408,7 @@ a.toolbar-btn {
   border-radius: 4px;
   background: var(--accent);
   color: #ffffff;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   cursor: pointer;
   transition: opacity var(--transition);
@@ -1434,7 +1421,7 @@ a.toolbar-btn {
 }
 
 .btn-pdf .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   flex-shrink: 0;
 }
 
@@ -1446,7 +1433,7 @@ a.toolbar-btn {
   border-radius: 4px;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   text-align: center;
   color: var(--text-muted);
   cursor: pointer;
@@ -1507,7 +1494,7 @@ a.toolbar-btn {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 600;
   color: var(--accent);
 }
@@ -1539,7 +1526,7 @@ a.toolbar-btn {
 
 .preview-empty {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   text-align: center;
   padding-top: 40px;
 }
@@ -1560,7 +1547,7 @@ a.toolbar-btn {
 .preview-error {
   color: var(--cd-red-50);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   white-space: pre-wrap;
   padding: 16px;
   margin: 0;
@@ -1583,7 +1570,7 @@ a.toolbar-btn {
   border-radius: var(--radius);
   background: var(--bg-secondary);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   text-align: left;
   color: var(--text-primary);
 }
@@ -1640,7 +1627,7 @@ button.preview-error-item:hover {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   font-weight: 600;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border);
@@ -1658,7 +1645,7 @@ button.preview-error-item:hover {
   align-items: center;
   gap: 6px;
   padding: 4px 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -1675,7 +1662,7 @@ button.preview-error-item:hover {
 
 .commit-empty {
   padding: 12px 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-muted);
 }
 
@@ -1688,7 +1675,7 @@ button.preview-error-item:hover {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   resize: none;
   outline: none;
 }
@@ -1708,7 +1695,7 @@ button.preview-error-item:hover {
 
 .btn {
   padding: 6px 14px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 500;
   border: none;
   border-radius: var(--radius);
@@ -1759,7 +1746,7 @@ button.preview-error-item:hover {
   align-items: center;
   gap: 8px;
   padding: 6px 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -1789,13 +1776,13 @@ button.preview-error-item:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 500;
   color: var(--text-primary);
 }
 
 .bucket-pick-header > .material-symbols-outlined {
-  font-size: 28px;
+  font-size: calc(28px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -1806,14 +1793,14 @@ button.preview-error-item:hover {
 .bucket-pick-desc {
   margin-top: 4px;
   padding-left: 34px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   line-height: 1.5;
 }
 
 .bucket-item-desc {
   flex: 1;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1858,7 +1845,7 @@ button.preview-error-item:hover {
 }
 
 .form-label {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -1872,7 +1859,7 @@ button.preview-error-item:hover {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   outline: none;
   resize: none;
 }
@@ -1895,7 +1882,7 @@ textarea.form-input {
 /* Read-only, server-wide MCP instructions shown collapsed in the bucket form. */
 .mcp-global {
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 .mcp-global summary {
@@ -1945,7 +1932,7 @@ textarea.form-input {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   outline: none;
   cursor: pointer;
 }
@@ -1956,14 +1943,14 @@ textarea.form-input {
 
 .btn-small {
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
 .btn-small .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
 }
 
 /* ── History dialog ── */
@@ -2018,7 +2005,7 @@ textarea.form-input {
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   cursor: pointer;
   color: var(--text-primary);
   transition: background var(--transition);
@@ -2034,7 +2021,7 @@ textarea.form-input {
 }
 
 .history-file-item .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   color: var(--text-muted);
 }
 
@@ -2063,7 +2050,7 @@ textarea.form-input {
 }
 
 .history-message {
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -2073,7 +2060,7 @@ textarea.form-input {
 .history-meta {
   display: flex;
   gap: 8px;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -2101,7 +2088,7 @@ textarea.form-input {
   margin: 0;
   padding: 12px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   line-height: 1.6;
   color: var(--text-primary);
   white-space: pre-wrap;
@@ -2110,7 +2097,7 @@ textarea.form-input {
 
 .history-empty {
   padding: 16px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-muted);
   list-style: none;
 }
@@ -2132,7 +2119,7 @@ textarea.form-input {
 
 .preview-toggle {
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
@@ -2156,7 +2143,7 @@ textarea.form-input {
 .diff-file-path {
   padding: 6px 12px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 600;
   color: var(--text-secondary);
   background: var(--bg-secondary);
@@ -2169,7 +2156,7 @@ textarea.form-input {
   margin: 0 0 8px;
   padding: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   line-height: 1.5;
   white-space: pre;
   overflow-x: auto;
@@ -2250,7 +2237,7 @@ textarea.form-input {
 .commit-select-btn {
   flex: 1;
   padding: 4px 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-secondary);
   background: var(--bg-tertiary);
   border: 1px solid var(--border);
@@ -2332,7 +2319,7 @@ textarea.form-input {
 }
 
 .template-name {
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 500;
   color: var(--text-primary);
 }
@@ -2350,7 +2337,7 @@ textarea.form-input {
   border-radius: 999px;
   background: var(--bg);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--text-secondary);
   cursor: pointer;
   transition: background var(--transition), color var(--transition),
@@ -2371,14 +2358,14 @@ textarea.form-input {
 }
 
 .template-desc {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-secondary);
   margin-top: 3px;
   line-height: 1.4;
 }
 
 .template-authors {
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -2395,7 +2382,7 @@ textarea.form-input {
   border-bottom: 2px solid transparent;
   background: none;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   font-weight: 500;
   color: var(--text-muted);
   cursor: pointer;
@@ -2415,7 +2402,7 @@ textarea.form-input {
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 /* ── Search modal ── */
@@ -2452,7 +2439,7 @@ textarea.form-input {
   border: none;
   background: var(--bg-tertiary);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   font-weight: 500;
   color: var(--text-muted);
   cursor: pointer;
@@ -2485,7 +2472,7 @@ textarea.form-input {
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 .search-result {
@@ -2497,7 +2484,7 @@ textarea.form-input {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   color: var(--text-primary);
   cursor: pointer;
 }
@@ -2507,7 +2494,7 @@ textarea.form-input {
 }
 
 .search-result-path .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   color: var(--text-muted);
 }
 
@@ -2517,7 +2504,7 @@ textarea.form-input {
   border-radius: 999px;
   background: var(--bg-tertiary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   color: var(--text-secondary);
 }
 
@@ -2528,7 +2515,7 @@ textarea.form-input {
   padding: 2px 6px;
   border-radius: var(--radius);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -2567,7 +2554,7 @@ textarea.form-input {
 }
 
 .font-toolbar .btn .material-symbols-outlined {
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   vertical-align: middle;
   margin-right: 2px;
 }
@@ -2586,7 +2573,7 @@ textarea.form-input {
   gap: 8px;
   padding: 8px 16px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 .font-item:last-child { border-bottom: none; }
@@ -2603,7 +2590,7 @@ textarea.form-input {
 }
 
 .font-size {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -2613,7 +2600,7 @@ textarea.form-input {
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
 }
 
 /* ── API Key manager ── */
@@ -2630,7 +2617,7 @@ textarea.form-input {
 .apikey-item {
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
 }
 
 .apikey-item:last-child { border-bottom: none; }
@@ -2653,14 +2640,14 @@ textarea.form-input {
 }
 
 .apikey-id {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   font-family: var(--font-mono);
   white-space: nowrap;
 }
 
 .apikey-created {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -2677,13 +2664,13 @@ textarea.form-input {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1px 8px;
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-secondary);
   font-family: var(--font-mono);
 }
 
 .apikey-no-access {
-  font-size: 11px;
+  font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
   font-style: italic;
 }
@@ -2696,7 +2683,7 @@ textarea.form-input {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   outline: none;
   cursor: pointer;
 }
@@ -2718,7 +2705,7 @@ textarea.form-input {
   background: color-mix(in srgb, var(--accent-70) 15%, transparent);
   border: 1px solid var(--accent-70);
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: calc(13px * var(--font-scale));
   font-weight: 500;
   color: var(--text-primary);
   margin: 0;
@@ -2726,7 +2713,7 @@ textarea.form-input {
 
 .apikey-warning-icon {
   color: var(--accent-70);
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
 }
 
 .apikey-token-box {
@@ -2742,7 +2729,7 @@ textarea.form-input {
 .apikey-token-value {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-primary);
   word-break: break-all;
   user-select: all;
@@ -2770,7 +2757,7 @@ textarea.form-input {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   color: var(--text-primary);
   pointer-events: auto;
   opacity: 0;
@@ -2785,7 +2772,7 @@ textarea.form-input {
 }
 
 .toast-icon {
-  font-size: 18px;
+  font-size: calc(18px * var(--font-scale));
   flex-shrink: 0;
 }
 
@@ -2808,7 +2795,7 @@ textarea.form-input {
   border-radius: 3px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale));
   cursor: pointer;
   flex-shrink: 0;
   transition: color var(--transition), background var(--transition);
@@ -2866,7 +2853,7 @@ textarea.form-input {
   background: var(--cd-yellow-90);
   box-shadow: var(--shadow);
   color: var(--cd-cold-grey-10);
-  font-size: 12px;
+  font-size: calc(12px * var(--font-scale));
   line-height: 1.5;
 }
 
@@ -2894,7 +2881,7 @@ textarea.form-input {
   border: none;
   background: none;
   color: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale));
   cursor: pointer;
 }
 

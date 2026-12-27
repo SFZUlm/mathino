@@ -13,7 +13,7 @@ URL = '/api/buckets/proj/progress'
 
 SOURCE = '''// 2023-A-AS1: Titel eins (Abi)
 #set text(red)
-Teil A #sym.dot.c Analysis geheim
+Teil A #sym.dot.c Analysis, geheim
 #teil("a")[GEHEIM]
 *Aufgabe 2* mehr
   #teil("b")[x]
@@ -57,6 +57,13 @@ def test_every_user_has_own_entries(tasks, login):  # pylint: disable=unused-arg
     assert client.get(URL).json() == {}
 
 
+def test_half_ratings(tasks, login):  # pylint: disable=unused-argument
+    client = login(VIEWER)
+    entry = ENTRY | {'ratings': {'a': 1.5, 'b': 2}}
+    assert save(client, entry=entry) == 200
+    assert client.get(URL).json() == {'T-A.typ': entry}
+
+
 def test_empty_entry_is_removed(tasks, login):  # pylint: disable=unused-argument
     client = login(VIEWER)
     save(client)
@@ -64,11 +71,12 @@ def test_empty_entry_is_removed(tasks, login):  # pylint: disable=unused-argumen
     assert client.get(URL).json() == {}
 
 
-def test_outline_hides_the_source(tasks, login):  # pylint: disable=unused-argument
-    outline = login(VIEWER).get(f'{URL}/tasks').json()['T-A.typ']
-    assert '#teil("a")' in outline and '*Aufgabe 2*' in outline and 'Analysis' in outline
-    for secret in ('GEHEIM', 'geheim', 'mehr', 'red'):
-        assert secret not in outline
+def test_description_hides_the_source(tasks, login):  # pylint: disable=unused-argument
+    tasks_ = login(VIEWER).get(f'{URL}/tasks').json()
+    assert tasks_['T-A.typ'] == {
+        'title': 'Titel eins', 'topic': 'Ana',
+        'sections': [{'name': '', 'parts': ['a']}, {'name': '2', 'parts': ['b']}],
+    }
 
 
 def test_access(tasks, login, client):  # pylint: disable=unused-argument
@@ -87,6 +95,7 @@ def test_access(tasks, login, client):  # pylint: disable=unused-argument
     {'dates': {str(number): '2026-01-01' for number in range(200)}},
     {'ratings': {'a': 0}},
     {'ratings': {'a': 4}},
+    {'ratings': {'a': 1.2}},
 ])
 def test_invalid_entries(tasks, login, change):  # pylint: disable=unused-argument
     assert save(login(VIEWER), entry=ENTRY | change) == 422

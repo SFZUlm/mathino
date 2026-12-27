@@ -1,30 +1,12 @@
-import { RATINGS, colourRating } from './task-rating.js'
+import { RATINGS, colourRating, isLit, nextRating, ratingLabel } from './task-rating.js'
 import { OverviewFilter, isWorked, partDate } from './overview-filter.js'
 import { downloadCsv, progressCsv } from './overview-export.js'
 import { OverviewReset } from './overview-reset.js'
-import { parseTask, taskPathOf, taskPaths } from './task-parser.js'
-import { TOPICS } from './task-topics.js'
-
-/** Characters of a German date without the year. */
-
-const SHORT_DATE_LEN = 6
-const OTHER_TOPIC = { cls: 'sonstiges', icon: 'description' }
-
-const make = (tag, className, text) => {
-  const el = document.createElement(tag)
-  el.className = className
-  if (text)
-    el.textContent = text
-  return el
-}
-
-/** `2027-01-12` as `12.01.2027`. */
-
-const germanDate = iso => iso.split('-').reverse().join('.')
-
-/** `2027-01-12` as `12.01.`, the tooltip has the year. */
-
-const shortDate = iso => germanDate(iso).slice(0, SHORT_DATE_LEN)
+import { TaskTopics } from './task-topics.js'
+import { buildTask, taskPaths } from './task-parser.js'
+import { taskPathOf } from './task-kind.js'
+import { formatDate, formatDay, t } from './i18n.js'
+import { make } from './dom.js'
 
 /** Today's date in the local time zone as YYYY-MM-DD. */
 
@@ -55,10 +37,10 @@ export class BucketOverview {
       this._sync()
     })
     this._reset = new OverviewReset()
-    this._showAll = make('button', 'btn btn-secondary btn-small', 'Alle Aufgaben zeigen')
+    this._showAll = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
     this._focusBar = make('div', 'overview-filter')
     this._focusBar.append(this._showAll)
-    this._none = make('p', 'preview-empty', 'Keine Aufgabenteile für diese Auswahl.')
+    this._none = make('p', 'preview-empty', t('No parts for this selection.'))
   }
 
   get isOpen() {
@@ -90,7 +72,7 @@ export class BucketOverview {
       this.app.viewPanes.enterOverview()
     this._slug = slug
     this._active = {}
-    this._title.textContent = 'Overview – ' + this.app.bucketDisplayName(slug)
+    this._title.textContent = t('Overview') + ' – ' + this.app.bucketDisplayName(slug)
     this._count.textContent = ''
     this._grid.replaceChildren()
     this._renderMode()
@@ -160,7 +142,7 @@ export class BucketOverview {
     this._cards = new Map(tasks.map(task => [task.path, this._card(task)]))
     this._grid.replaceChildren(...this._cards.values())
     if (!tasks.length)
-      this._grid.append(make('p', 'preview-empty', 'In diesem Bucket gibt es noch keine Aufgaben.'))
+      this._grid.append(make('p', 'preview-empty', t('There are no tasks in this bucket yet. The names of tasks end with -A, those of solutions with -L.')))
     this._grid.append(this._none)
     this._sync()
   }
@@ -170,16 +152,17 @@ export class BucketOverview {
   async _loadTasks(slug, paths) {
     try {
       const outlines = await this.app.progress.outlines(slug)
-      return paths.map(path => parseTask(path, outlines[path] || ''))
+      return paths.map(path => buildTask(path, outlines[path]))
     }
     catch {
-      return paths.map(path => ({ ...parseTask(path, ''), sections: [] }))
+      return paths.map(path => ({ ...buildTask(path), sections: [] }))
     }
   }
 
   _card(task) {
-    const topic = TOPICS[task.topic] || OTHER_TOPIC
-    const card = make('article', 'task-card topic-' + topic.cls)
+    const topic = this.app.topics.describe(task.topic)
+    const card = make('article', 'task-card')
+    TaskTopics.colour(card, topic)
     card.append(this._head(task, topic))
     if (task.sections.length) {
       const parts = make('div', 'task-parts')
@@ -191,13 +174,13 @@ export class BucketOverview {
 
   _head(task, topic) {
     const head = make('button', 'task-open')
-    head.title = 'Aufgabe öffnen'
+    head.title = t('Open task')
     const text = make('span', 'task-text')
     text.append(make('span', 'task-name', task.name))
     if (task.title)
       text.append(make('span', 'task-title', task.title))
     const icon = make('span', 'material-symbols-outlined task-icon', topic.icon)
-    icon.title = task.topic
+    icon.title = topic.name
     head.append(icon, text)
     head.addEventListener('click', () => this.app.editor.openFile(task.path))
     return head
@@ -205,8 +188,8 @@ export class BucketOverview {
 
   _resetButton(task) {
     const button = make('button', 'icon-btn task-reset')
-    button.title = 'Zurücksetzen'
-    button.setAttribute('aria-label', task.name + ' zurücksetzen')
+    button.title = t('Reset')
+    button.setAttribute('aria-label', t('Reset {name}', { name: task.name }))
     button.append(make('span', 'material-symbols-outlined', 'restart_alt'))
     button.addEventListener('click', () => {
       this._reset.open(task.name, what => this._forget(task, what === 'all'))
@@ -247,7 +230,7 @@ export class BucketOverview {
     light.append(...RATINGS.map(({ value }) => {
       const lamp = make('span', 'task-lamp')
       lamp.dataset.rate = value
-      lamp.classList.toggle('lit', value === lit)
+      lamp.classList.toggle('lit', isLit(value, lit))
       colourRating(lamp, value)
       return lamp
     }))
@@ -261,7 +244,7 @@ export class BucketOverview {
     RATINGS.forEach(({ label, value }) => {
       const button = make('button', 'rating-filter')
       button.dataset.rating = value
-      button.title = 'Nur Teile mit „' + label + '“ zeigen'
+      button.title = t('Show only parts with “{rating}”', { rating: label })
       button.setAttribute('aria-pressed', 'false')
       button.append(BucketOverview._light(value), label)
       button.addEventListener('click', () => this._filter.toggleRating(value))
@@ -276,8 +259,8 @@ export class BucketOverview {
     input.type = 'date'
     input.min = '2000-01-01'
     input.max = '2099-12-31'
-    input.title = 'Bearbeitet am'
-    input.setAttribute('aria-label', 'Bearbeitet am')
+    input.title = t('Done on')
+    input.setAttribute('aria-label', t('Done on'))
 
     /* While a date is being typed the year may still be 0002: don't save that. */
 
@@ -286,7 +269,7 @@ export class BucketOverview {
         this._setDate(task, input.value)
     })
     const hint = make('span', 'task-date-hint')
-    const button = make('button', 'btn btn-secondary btn-small', 'Heute')
+    const button = make('button', 'btn btn-secondary btn-small', t('Today'))
     button.addEventListener('click', () => this._setDate(task, today()))
     row.append(hint, input, button)
     return row
@@ -298,8 +281,9 @@ export class BucketOverview {
     const text = progressCsv(
       this.app.bucketDisplayName(this._slug), this._tasks,
       task => this.app.progress.entry(this._slug, task.path), this._filter,
+      short => this.app.topics.describe(short).name,
     )
-    const kind = this._filter.mode === 'open' ? 'offen-' : 'bearbeitet-'
+    const kind = this._filter.mode === 'open' ? t('open') + '-' : t('done') + '-'
     downloadCsv(kind + this._slug + '.csv', text)
   }
 
@@ -357,7 +341,7 @@ export class BucketOverview {
   }
 
   /**
-   * Switch a part to its next rating: open, 1, 2, 3 and open again. Another
+   * Switch a part to its next rating: open, 1, 1.5, 2, 2.5, 3 and open again. Another
    * rating keeps the date until a new one is chosen. With the date emptied a
    * finished part is open again at once, and its old date is forgotten.
    */
@@ -368,13 +352,13 @@ export class BucketOverview {
       BucketOverview._keepDates(entry)
       const isDone = entry.done.includes(key)
       session.last = session.clearing && isDone ? '' : key
-      const rating = isDone ? (entry.ratings[key] || 0) + 1 : 1
+      const rating = nextRating(isDone && entry.ratings[key])
       if (isDone && session.clearing) {
         BucketOverview._takeBack(session, entry, key)
         session.removed.delete(key)
         entry.date = ''
       }
-      else if (rating > RATINGS.length)
+      else if (!rating)
         BucketOverview._takeBack(session, entry, key)
       else {
         session.clearing = false
@@ -466,7 +450,8 @@ export class BucketOverview {
           input.value = isClearing ? '' : entry.date || Object.values(entry.dates).sort().pop() || ''
         const open = this._openParts(task.path)
         const hint = input.previousElementSibling
-        hint.textContent = isClearing ? 'Teil anklicken zum Löschen' : open.size ? 'Datum für ' + entry.done.filter(key => open.has(key)).join(', ') : ''
+        hint.textContent = isClearing ? t('Click a part to delete it') : open.size
+          ? t('Date for {parts}', { parts: entry.done.filter(key => open.has(key)).join(', ') }) : ''
         hint.hidden = !open.size && !isClearing
         input.nextElementSibling.classList.toggle('hidden', entry.date === today())
       }
@@ -479,7 +464,7 @@ export class BucketOverview {
     this._focusBar.hidden = !focused
     this._none.hidden = all || Boolean(focused) || count.tasks > 0
     this._count.textContent = all || focused
-      ? count.worked + ' von ' + this._tasks.length + ' bearbeitet' : this._filterText(count)
+      ? t('{done} of {all} done', { all: this._tasks.length, done: count.worked }) : this._filterText(count)
   }
 
   /** Update the parts of a card and return how many pass the filter. */
@@ -495,7 +480,7 @@ export class BucketOverview {
       label.classList.toggle('done', worked)
       const rating = worked ? entry.ratings[key] : 0
       label.querySelectorAll('.task-lamp').forEach(lamp => {
-        lamp.classList.toggle('lit', Number(lamp.dataset.rate) === rating)
+        lamp.classList.toggle('lit', isLit(Number(lamp.dataset.rate), rating))
       })
 
       /* Parts just clicked stay, to choose their date or the next rating. */
@@ -504,12 +489,12 @@ export class BucketOverview {
       label.hidden = path !== this._focused && !isLast && !open.has(key) && !this._filter.matches(entry, key)
       label.classList.toggle('open', open.has(key))
       label.title = [
-        rating ? RATINGS[rating - 1].label : worked ? 'noch nicht eingeschätzt' : 'noch offen',
-        date ? 'bearbeitet am ' + germanDate(date) : '',
+        rating ? ratingLabel(rating) : worked ? t('not rated yet') : t('still open'),
+        date ? t('done on {date}', { date: formatDate(date) }) : '',
       ].filter(Boolean).join(' · ')
       label.setAttribute('aria-label', key + ': ' + label.title)
       label.querySelector('.task-part-date').textContent =
-        date ? shortDate(date) : ''
+        date ? formatDay(date) : ''
       if (!label.hidden)
         shown += 1
       if (worked && !date)
@@ -523,10 +508,10 @@ export class BucketOverview {
   }
 
   _filterText({ parts, tasks, undated }) {
-    const text = tasks + (tasks === 1 ? ' Aufgabe, ' : ' Aufgaben, ')
-      + parts + (parts === 1 ? ' Teil' : ' Teile')
+    const text = tasks + ' ' + t(tasks === 1 ? 'task' : 'tasks') + ', '
+      + parts + ' ' + t(parts === 1 ? 'part' : 'parts')
     return this._filter.hasPeriod && undated
-      ? text + ' (' + undated + ' ohne Datum nicht dabei)' : text
+      ? text + ' ' + t('({count} without a date not included)', { count: undated }) : text
   }
 
 }

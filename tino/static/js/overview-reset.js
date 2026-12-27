@@ -1,9 +1,5 @@
-const make = (tag, className, text) => {
-  const el = document.createElement(tag)
-  el.className = className
-  el.textContent = text
-  return el
-}
+import { make } from './dom.js'
+import { t } from './i18n.js'
 
 /**
  * Warns before the dates or all own entries of a task are deleted.
@@ -15,20 +11,20 @@ export class OverviewReset {
     this._overlay = make('div', 'dialog-overlay', '')
     this._title = make('div', 'dialog-header', '')
     this._text = make('p', '', '')
-    this._cancel = this._button('btn btn-secondary', 'Abbrechen', () => this.close())
+    this._cancel = this._button('btn btn-secondary', t('Cancel'), () => this.close())
     const dialog = make('div', 'dialog reset-dialog', '')
     dialog.setAttribute('role', 'alertdialog')
     dialog.setAttribute('aria-modal', 'true')
-    dialog.setAttribute('aria-label', 'Zurücksetzen')
+    dialog.setAttribute('aria-label', t('Reset'))
     const actions = make('div', 'dialog-actions', '')
     actions.append(
       this._cancel,
-      this._button('btn btn-danger', 'Nur Datum löschen', () => this._choose('dates')),
-      this._button('btn btn-danger', 'Alles löschen', () => this._choose('all')),
+      this._button('btn btn-danger', t('Delete dates only'), () => this._choose('dates')),
+      this._button('btn btn-danger', t('Delete everything'), () => this._choose('all')),
     )
     dialog.append(
       this._title, this._text,
-      make('p', 'reset-warning', 'Das lässt sich nicht rückgängig machen.'),
+      make('p', 'reset-warning', t('This cannot be undone.')),
       actions,
     )
     this._overlay.append(dialog)
@@ -57,9 +53,8 @@ export class OverviewReset {
 
   open(name, onReset) {
     this._onReset = onReset
-    this._title.textContent = name + ' zurücksetzen?'
-    this._text.textContent = '„Nur Datum löschen“ behält deine Ampeln. „Alles löschen“ entfernt '
-      + 'auch die Ampeln, danach sind alle Teile dieser Aufgabe wieder offen.'
+    this._title.textContent = t('Reset {name}?', { name })
+    this._text.textContent = t('“Delete dates only” keeps your traffic lights. “Delete everything” removes them, too; then all parts of this task are open again.')
     this._overlay.classList.add('visible')
     this._cancel.focus()
   }
