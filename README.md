@@ -5,9 +5,9 @@
 **Mathematik-Aufgaben und Lösungen in [Typst](https://typst.app/), gemacht für die Schule.**
 Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und halten fest, was sie schon können. Lehrkräfte schreiben die Aufgaben direkt im Browser.
 
-> MATHINO ist eine veränderte Fassung von **[TINO](https://github.com/confirm/tino)** (Version 1.26.0) der [confirm IT](https://confirm.ch), einem gemeinsamen Typst-Editor im Browser. Ohne diese Arbeit gäbe es MATHINO nicht. MATHINO ist kein Angebot von confirm und wird von dort nicht betreut.
+> MATHINO basiert auf **[TINO](https://github.com/confirm/tino)** (Version 1.26.0) der [confirm IT](https://confirm.ch), einem gemeinsamen Typst-Editor im Browser, und wurde für den Einsatz in der Schule wesentlich verändert. Ohne diese Arbeit gäbe es MATHINO nicht. MATHINO ist kein Angebot von confirm und wird von dort nicht betreut.
 
-*English: MATHINO is a modified version of TINO, a collaborative Typst editor, adapted for math classes: a reader role without access to the source, two previews side by side, and a personal progress overview for every student. Licensed under the AGPL-3.0, like TINO.*
+*English: MATHINO is based on TINO, a collaborative Typst editor, and was changed substantially for use at school: a reader role without access to the source, two previews side by side, and a personal progress overview for every student. Licensed under the AGPL-3.0, like TINO.*
 
 ![Aufgabe und Lösung nebeneinander](bilder/vergleich.png)
 
