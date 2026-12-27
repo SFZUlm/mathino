@@ -6,6 +6,7 @@ import { EditorInput } from './editor-input.js'
 import { EditorToolbar } from './editor-toolbar.js'
 import { writeRoute } from './router.js'
 import { t } from './i18n.js'
+import { withExtension } from './task-kind.js'
 
 const PLACEHOLDER = t('Select a file to start editing...')
 
@@ -171,9 +172,10 @@ export class EditorManager {
 
   async createNewFile(prefix) {
     // eslint-disable-next-line no-alert
-    const name = prompt(t('File name:'), prefix || '')
-    if (!name || !this.app.bucket)
+    const input = prompt(t('File name:'), prefix || '')
+    if (!input || !input.trim() || input.trim().endsWith('/') || !this.app.bucket)
       return
+    const name = withExtension(input.trim())
     try {
       await this.app.api.createFile(this.app.bucket, name, '')
       await this.app.fileTree.loadFiles()

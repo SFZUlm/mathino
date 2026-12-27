@@ -24,7 +24,7 @@ import { TreeBuilder } from './tree-builder.js'
 import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
-import { TASK, kindOf } from './task-kind.js'
+import { TASK, canHaveKind, kindOf, shownName } from './task-kind.js'
 import { t } from './i18n.js'
 
 /** `detail` of the second click of a double click. */
@@ -416,8 +416,8 @@ export class FileTree {
   _fileItemHtml(node) {
     const icon = BinaryPreview.isImage(node.path)
       ? FILE_ICON.replace('description', 'image') : FILE_ICON
-    const actions = this._canEditCached ? FileTree._fileActionsHtml(kindOf(node.path)) : ''
-    return `${icon}<span>${escapeHtml(node.name)}</span>${actions}`
+    const actions = this._canEditCached ? FileTree._fileActionsHtml(canHaveKind(node.path)) : ''
+    return `${icon}<span title="${escapeHtml(node.name)}">${escapeHtml(shownName(node.name))}</span>${actions}`
   }
 
   static _btnHtml(cls, title, icon) {
@@ -425,9 +425,9 @@ export class FileTree {
       `<span class="material-symbols-outlined">${icon}</span></button>`
   }
 
-  static _fileActionsHtml(kind) {
+  static _fileActionsHtml(hasMenu) {
     return '<div class="file-actions">' +
-      `${FileTree._btnHtml('file-rename', kind ? t('Edit: name and kind') : t('Rename'), 'edit')}` +
+      `${FileTree._btnHtml('file-rename', hasMenu ? t('Edit: name and kind') : t('Rename'), 'edit')}` +
       `${FileTree._btnHtml('file-delete', t('Delete'), 'delete')}</div>`
   }
 
@@ -597,7 +597,7 @@ export class FileTree {
 
   _editFile(button, slug, filePath) {
     const onRename = () => this._runIn(slug, () => this.actions.renameFile(filePath))
-    if (!kindOf(filePath)) {
+    if (!canHaveKind(filePath)) {
       onRename()
       return
     }

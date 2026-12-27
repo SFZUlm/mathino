@@ -18,11 +18,26 @@ export const kindOf = path => {
   return [TASK, SOLUTION].find(kind => path.endsWith(SUFFIXES[kind])) || CONTENT
 }
 
+const hasExtension = path => /\.[a-z][a-z0-9]*$/iu.test(path.split('/').pop())
+
+/** A name without extension is meant to be a Typst file. */
+
+export const withExtension = path => hasExtension(path) ? path : path + TYPST
+
+/** Name to show: only other files than Typst files need their extension. */
+
+export const shownName = path => path.endsWith(TYPST) ? path.slice(0, -TYPST.length) : path
+
+/** Whether a file is a Typst file or gets one as soon as its kind is chosen. */
+
+export const canHaveKind = path => kindOf(path) !== null || !hasExtension(path)
+
 /** Path without the ending that belongs to its kind. */
 
 export const baseOf = path => {
-  const kind = kindOf(path)
-  return kind ? path.slice(0, -SUFFIXES[kind].length) : path
+  const full = withExtension(path)
+  const kind = kindOf(full)
+  return kind ? full.slice(0, -SUFFIXES[kind].length) : path
 }
 
 /** Path that a file has to get to be of another kind. */

@@ -1,4 +1,4 @@
-import { pathForKind } from './task-kind.js'
+import { kindOf, pathForKind, shownName, withExtension } from './task-kind.js'
 import { t } from './i18n.js'
 
 /**
@@ -42,11 +42,14 @@ export class TreeActions {
 
   async renameFile(filePath) {
     // eslint-disable-next-line no-alert
-    const name = prompt(t('Rename file:'), filePath)
-    if (!name || name.trim() === filePath)
+    const input = prompt(t('Rename file:'), shownName(filePath))
+    if (!input || !input.trim() || input.trim() === shownName(filePath))
       return
-    await this._moveFile(filePath, name.trim())
-    this.app.editor.openFile(name.trim())
+    const name = kindOf(filePath) ? withExtension(input.trim()) : input.trim()
+    if (name === filePath)
+      return
+    await this._moveFile(filePath, name)
+    this.app.editor.openFile(name)
   }
 
   /** Turn a file into a task, a solution or other content: its name gets the ending. */
@@ -54,14 +57,14 @@ export class TreeActions {
   async setKind(filePath, kind) {
     const target = pathForKind(filePath, kind)
     if (this.app.fileTree.filesOf(this.app.bucket).has(target)) {
-      this.app.toast.error(t('There is already a file “{name}”.', { name: target }))
+      this.app.toast.error(t('There is already a file “{name}”.', { name: shownName(target) }))
       return
     }
     const wasOpen = this.app.currentFile === filePath
     await this._moveFile(filePath, target)
     if (wasOpen)
       this.app.editor.openFile(target)
-    this.app.toast.success(t('The file is now called “{name}”.', { name: target }))
+    this.app.toast.success(t('The file is now called “{name}”.', { name: shownName(target) }))
   }
 
   /** Rename a file after saving it, its progress moves along. */

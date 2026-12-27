@@ -226,6 +226,7 @@ export class SettingsDialog {
     }
     add(t('Version'), version)
     add(t('Made by'), 'drei')
+    add(t('Place'), 'Robert-Bosch-Gymnasium Langenau')
     add(t('Based on'), SettingsDialog._link('TINO ' + tinoVersion, ORIGIN), ' ' + t('by confirm IT (Switzerland)'))
     add(t('Typesetting'), typstVersion && typstVersion.toLowerCase().includes('typst')
       ? typstVersion : 'Typst ' + (typstVersion || ''))
