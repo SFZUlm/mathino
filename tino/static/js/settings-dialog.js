@@ -1,5 +1,6 @@
 import { AdminSettings } from './admin-settings.js'
 import { CROPS, FONT_SIZES, personal } from './personal-settings.js'
+import { GroupSettings } from './group-settings.js'
 import { LANGUAGES, language, saveLanguage, t } from './i18n.js'
 import { make } from './dom.js'
 
@@ -21,6 +22,7 @@ export class SettingsDialog {
   constructor(app) {
     this.app = app
     this._admin = new AdminSettings(app)
+    this._groups = new GroupSettings(app)
     this._overlay = make('div', 'dialog-overlay settings-overlay')
     this._tabs = new Map()
     this._body = make('div', 'settings-body')
@@ -38,6 +40,7 @@ export class SettingsDialog {
     ;[
       ['personal', t('Personal')],
       ['admin', t('Administration')],
+      ['groups', t('Groups')],
       ['about', t('About')],
     ].forEach(([name, text]) => {
       const tab = make('button', 'template-tab', text)
@@ -68,15 +71,21 @@ export class SettingsDialog {
   }
 
   open() {
-    const admin = this._tabs.get('admin')
-    admin.disabled = !this.app.isAdmin
-    admin.title = this.app.isAdmin ? '' : t('Only for administrators')
-    admin.replaceChildren(t('Administration'))
-    if (!this.app.isAdmin)
-      admin.prepend(make('span', 'material-symbols-outlined', 'lock'))
+    this._lock(this._tabs.get('admin'), t('Administration'))
+    this._lock(this._tabs.get('groups'), t('Groups'))
     this._show('personal')
     this._overlay.classList.add('visible')
     this._tabs.get('personal').focus()
+  }
+
+  /** Only administrators can open some of the tabs; the server checks it, too. */
+
+  _lock(tab, text) {
+    tab.disabled = !this.app.isAdmin
+    tab.title = this.app.isAdmin ? '' : t('Only for administrators')
+    tab.replaceChildren(text)
+    if (!this.app.isAdmin)
+      tab.prepend(make('span', 'material-symbols-outlined', 'lock'))
   }
 
   /** Open the settings again after the language was changed in them. */
@@ -94,7 +103,12 @@ export class SettingsDialog {
 
   _show(name) {
     this._tabs.forEach((tab, key) => tab.classList.toggle('active', key === name))
-    const render = { about: () => this._about(), admin: () => this._admin.render(), personal: () => this._personal() }
+    const render = {
+      about: () => this._about(),
+      admin: () => this._admin.render(),
+      groups: () => this._groups.render(),
+      personal: () => this._personal(),
+    }
     this._body.replaceChildren(...render[name]())
     this._body.scrollTop = 0
   }

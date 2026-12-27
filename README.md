@@ -36,6 +36,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung; bei Bedarf eingeklappt
 - **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
 - **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
+- **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
@@ -89,13 +90,15 @@ Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` und einen An
 
 `TINO_AUTH_DISABLED` muss dann entfallen. Alles Weitere steht in der [Dokumentation von TINO](https://docs.tinotype.com/operations/deployment.html).
 
+Welche Gruppen es gibt und wer dazugehört, steht unter **Einstellungen → Gruppen**. Gruppen vom Anmeldedienst erscheinen dort, sobald sich jemand daraus angemeldet hat. Eigene Gruppen gelten zusätzlich und lassen sich wie die anderen in den Zugriffsrechten eines Buckets eintragen; Administrator wird man durch sie nicht.
+
 Die Einträge aus der Zeit ohne Anmeldung lassen sich einem Konto zuordnen:
 
 ```sh
 docker compose exec mathino python -m tino.task_progress uebernehmen tino BENUTZERNAME
 ```
 
-Wer wann welche Aufgabe bearbeitet hat, sind personenbezogene Daten. Bitte vor dem Einsatz in der Schule den Datenschutz klären.
+Wer wann welche Aufgabe bearbeitet hat, sind personenbezogene Daten, ebenso die Liste der Benutzer mit Gruppen und letzter Anmeldung. Bitte vor dem Einsatz in der Schule den Datenschutz klären.
 
 ## So sind Aufgaben aufgebaut
 
