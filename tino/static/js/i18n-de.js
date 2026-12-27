@@ -1,6 +1,8 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
+  'Find tasks …': 'Aufgaben suchen …',
+  'Only tasks of the type “{type}”': 'Nur Aufgaben vom Typ „{type}“',
   'Settled': 'Erledigt',
   'For example: part b, I do not understand the second step': 'Zum Beispiel: Teil b, den zweiten Schritt verstehe ich nicht',
   'Look at {task} more closely': '{task} genauer ansehen',
@@ -241,7 +243,7 @@ export const GERMAN = {
   'No images yet. Drop some here.': 'Noch keine Bilder. Ziehe welche hierher.',
   'No images yet.': 'Noch keine Bilder.',
   'No matches found.': 'Nichts gefunden.',
-  'No parts for this selection.': 'Keine Aufgabenteile für diese Auswahl.',
+  'No tasks for this selection.': 'Keine Aufgaben für diese Auswahl.',
   'No preview available for this file.': 'Für diese Datei gibt es keine Vorschau.',
   'No templates found.': 'Keine Vorlagen gefunden.',
   'No topic stands out as weak. Keep going!': 'Kein Thema fällt als schwach auf. Weiter so!',

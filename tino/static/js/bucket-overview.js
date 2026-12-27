@@ -1,6 +1,7 @@
 import { RATINGS, colourRating, isLit, nextRating, ratingLabel } from './task-rating.js'
 import { OverviewFilter, isWorked, partDate } from './overview-filter.js'
 import { downloadCsv, progressCsv } from './overview-export.js'
+import { OverviewFind } from './overview-find.js'
 import { OverviewReset } from './overview-reset.js'
 import { OverviewTags } from './overview-tags.js'
 import { TaskTopics } from './task-topics.js'
@@ -37,6 +38,10 @@ export class BucketOverview {
       this._active = {}
       this._sync()
     })
+    this._find = new OverviewFind(app, () => {
+      this._active = {}
+      this._sync()
+    })
     this._reset = new OverviewReset()
     this._tags = new OverviewTags(
       app, () => {
@@ -48,7 +53,7 @@ export class BucketOverview {
     this._showAll = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
     this._focusBar = make('div', 'overview-filter')
     this._focusBar.append(this._showAll)
-    this._none = make('p', 'preview-empty', t('No parts for this selection.'))
+    this._none = make('p', 'preview-empty', t('No tasks for this selection.'))
   }
 
   get isOpen() {
@@ -57,7 +62,8 @@ export class BucketOverview {
 
   bind() {
     this._filter.bind()
-    this._filter.bar.append(this._legend(), this._tags.bar)
+    this._filter.bar.prepend(this._find.search)
+    this._filter.bar.append(this._legend(), this._find.topics, this._tags.bar)
     this._filter.bar.after(this._focusBar)
     this._showAll.addEventListener('click', () => this.app.viewPanes.hideBeside())
     document.getElementById('btn-overview-export')
@@ -148,6 +154,7 @@ export class BucketOverview {
     if (slug !== this._slug || signature !== this._signature)
       return
     this._tasks = tasks
+    this._find.render(tasks)
     this._cards = new Map(tasks.map(task => [task.path, this._card(task)]))
     this._grid.replaceChildren(...this._cards.values())
     if (!tasks.length)
@@ -299,7 +306,7 @@ export class BucketOverview {
 
   _export() {
     const text = progressCsv(
-      this.app.bucketDisplayName(this._slug), this._tasks.filter(({ path }) => this._tags.matches(path)),
+      this.app.bucketDisplayName(this._slug), this._tasks.filter(task => this._isWanted(task)),
       task => this.app.progress.entry(this._slug, task.path), this._filter,
       short => this.app.topics.describe(short).name,
       path => this._tags.tagsOf(path).map(({ name }) => name).join(', '),
@@ -450,21 +457,27 @@ export class BucketOverview {
     return this._active.path === path ? this._active.open : new Set()
   }
 
+  /** Whether a task passes the search and the filters for whole tasks. */
+
+  _isWanted(task) {
+    return this._tags.matches(task.path) && this._find.matches(task)
+  }
+
   /** Put the saved entries into the cards without rebuilding them. */
 
   _sync() {
     const focused = this._focusPath()
     this._focused = focused
     const all = this._filter.mode === 'all'
-    const isUnfiltered = all && !this._tags.isActive
+    const isUnfiltered = all && !this._tags.isActive && !this._find.isActive
     const count = { parts: 0, tasks: 0, undated: 0, worked: 0 }
     this._tasks.forEach(task => {
       const card = this._cards.get(task.path)
       const entry = this.app.progress.entry(this._slug, task.path)
       const state = this.app.progress.state(this._slug, task.path)
-      const isTagged = this._tags.matches(task.path)
-      const shown = this._syncParts(task.path, entry, isTagged ? count : { ...count })
-      card.hidden = focused ? task.path !== focused : !isTagged || (!shown && !all)
+      const isWanted = this._isWanted(task)
+      const shown = this._syncParts(task.path, entry, isWanted ? count : { ...count })
+      card.hidden = focused ? task.path !== focused : !isWanted || (!shown && !all)
       card.querySelector('.task-tags').replaceChildren(...this._tags.labels(task.path))
       card.classList.toggle('complete', BucketOverview._isComplete(task, entry))
       const head = card.querySelector('.task-open')
@@ -489,7 +502,7 @@ export class BucketOverview {
       }
       if (state)
         count.worked += 1
-      if (isTagged && (shown || all))
+      if (isWanted && (shown || all))
         count.tasks += 1
     })
     this._filter.bar.hidden = Boolean(focused) || !this._tasks.some(task => task.sections.length)
