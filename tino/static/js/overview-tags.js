@@ -1,4 +1,5 @@
 import { Popup } from './popup.js'
+import { isBright } from './colours.js'
 import { make } from './dom.js'
 import { t } from './i18n.js'
 
@@ -7,14 +8,29 @@ const paint = (el, { colour }) => {
   return el
 }
 
-/** Coloured label with the name of a tag. */
+/**
+ * Coloured label with the name of a tag. Those of the administrators look like a
+ * stamp, filled and with a seal, so they can't be mistaken for own ones.
+ */
 
 const chip = (tag, name = 'span') => {
-  const el = paint(make(name, 'task-tag', tag.name), tag)
-  if (tag.is_admin_only)
-    el.title = t('Set by the administrators')
+  const el = paint(make(name, 'task-tag'), tag)
+  if (tag.is_admin_only) {
+    el.classList.add('official')
+    el.classList.toggle('bright', isBright(tag.colour))
+    el.title = t('Set by the teacher')
+    el.append(make('span', 'material-symbols-outlined', 'verified'))
+  }
+  el.append(tag.name)
   return el
 }
+
+/** Tags of the administrators and own ones, each with a name, if there are any. */
+
+const groups = tags => [
+  { name: t('From the teacher'), tags: tags.filter(tag => tag.is_admin_only) },
+  { name: t('My own'), tags: tags.filter(tag => !tag.is_admin_only) },
+].filter(group => group.tags.length)
 
 /** Menu of a card: which tags the task has. */
 
@@ -28,16 +44,16 @@ class TagMenu extends Popup {
   /** @param {Function} onToggle - Called with a tag and whether the task gets it. */
 
   open(button, tags, active, canSet, onToggle) {
-    this._menu.replaceChildren(...tags.map(tag => {
+    this._menu.replaceChildren(...groups(tags).flatMap(group => [make('div', 'file-menu-label', group.name), ...group.tags.map(tag => {
       const label = make('label', 'tree-new-item')
       const box = make('input', '')
       Object.assign(box, { checked: active.includes(tag), disabled: !canSet(tag), type: 'checkbox' })
       box.addEventListener('change', () => onToggle(tag, box.checked))
       label.append(box, chip(tag))
       if (!canSet(tag))
-        label.append(make('span', 'material-symbols-outlined', 'lock'))
+        label.append(make('span', 'material-symbols-outlined tag-lock', 'lock'))
       return label
-    }))
+    })]))
     this.show(button)
   }
 
@@ -78,12 +94,16 @@ export class OverviewTags {
   render() {
     this._chosen = new Set(this._all.map(({ id }) => id).filter(id => this._chosen.has(id)))
     this.bar.hidden = !this._all.length
-    this._reset = this._button('filter_alt_off', t('Clear tag filter'), () => {
+    this._reset = make('button', 'icon-btn')
+    this._reset.title = t('Clear tag filter')
+    this._reset.setAttribute('aria-label', this._reset.title)
+    this._reset.append(make('span', 'material-symbols-outlined', 'filter_alt_off'))
+    this._reset.addEventListener('click', () => {
       this._chosen.clear()
       this._changed()
     })
     this._takeOff = this._button('label_off', t('Take these tags off'), () => this._clear())
-    this._chips = this._all.map(tag => {
+    this._chips = groups(this._all).flatMap(group => group.tags).map(tag => {
       const button = chip(tag, 'button')
       button.dataset.tag = tag.id
       button.title = t('Only tasks with “{tag}”', { tag: tag.name })
@@ -94,7 +114,12 @@ export class OverviewTags {
       })
       return button
     })
-    this.bar.replaceChildren(make('span', '', t('Tags') + ':'), ...this._chips, this._reset, this._takeOff)
+    const bars = groups(this._all).map(group => {
+      const bar = make('div', 'tag-group')
+      bar.append(make('span', '', group.name + ':'), ...this._chips.filter(({ dataset }) => group.tags.some(({ id }) => id === dataset.tag)))
+      return bar
+    })
+    this.bar.replaceChildren(...bars, this._reset, this._takeOff)
     this._sync()
   }
 
@@ -147,7 +172,7 @@ export class OverviewTags {
   /** Labels for the card of a task. */
 
   labels(task) {
-    return this.tagsOf(task).map(tag => chip(tag))
+    return groups(this.tagsOf(task)).flatMap(group => group.tags).map(tag => chip(tag))
   }
 
   openMenu(button, task) {
