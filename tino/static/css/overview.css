@@ -1675,3 +1675,188 @@ button.task-tag.official:hover {
     align-items: center;
   }
 }
+
+/* ── Packages ── */
+
+.packages-dialog,
+.package-dialog {
+  width: 640px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 48px);
+}
+
+.package-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.settings-hint.late {
+  color: var(--cd-red-60);
+  font-weight: 600;
+}
+
+.package-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.package-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.package-bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--bg-hover);
+}
+
+.package-bar > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.package-bar > .done {
+  background: var(--cd-sea-green-50);
+}
+
+.package-tasks {
+  display: flex;
+  flex-direction: column;
+}
+
+.package-task {
+  --topic: var(--text-secondary);
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: calc(12px * var(--font-scale));
+  text-align: left;
+}
+
+button.package-task {
+  cursor: pointer;
+}
+
+button.package-task:hover {
+  background: var(--bg-hover);
+}
+
+.package-task .task-icon {
+  font-size: calc(18px * var(--font-scale));
+}
+
+.package-task-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Finished: still a link, but out of the way. */
+.package-task.done {
+  color: var(--text-muted);
+}
+
+.package-task.done strong {
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.package-task.done .task-icon {
+  color: var(--cd-sea-green-50);
+}
+
+.package-over {
+  font-size: calc(13px * var(--font-scale));
+  color: var(--text-secondary);
+}
+
+.package-over summary {
+  cursor: pointer;
+}
+
+.package-over .package-card {
+  margin-top: 10px;
+}
+
+.stat-package {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stat-package:hover {
+  background: var(--bg-hover);
+}
+
+.stat-package .package-bar {
+  flex: none;
+}
+
+/* Bar below the filters: choosing tasks, or the package that is shown. */
+.pick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-dim);
+  font-size: calc(12px * var(--font-scale));
+}
+
+.pick-bar > .material-symbols-outlined {
+  color: var(--accent);
+  font-size: calc(18px * var(--font-scale));
+}
+
+.pick-bar .settings-hint {
+  flex: 1;
+}
+
+.overview-filter .btn-small.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.task-pick {
+  display: none;
+  flex-shrink: 0;
+  font-size: calc(20px * var(--font-scale));
+  color: var(--text-muted);
+}
+
+.overview-grid.picking .task-pick {
+  display: block;
+}
+
+.overview-grid.picking .task-card.picked {
+  outline: 2px solid var(--accent);
+}
+
+.task-card.picked .task-pick {
+  color: var(--accent);
+}
