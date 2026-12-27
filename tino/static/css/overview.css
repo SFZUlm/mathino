@@ -89,7 +89,7 @@
 
 /* All parts are done and rated. The administrators choose the colour. */
 .task-card.complete {
-  box-shadow: 0 0 0 3px var(--frame);
+  box-shadow: 0 0 0 1.5px var(--frame);
 }
 
 .task-open {
@@ -549,6 +549,7 @@
 }
 
 .settings-colours input,
+.settings-tag-row input[type="color"],
 .settings-topic input[type="color"] {
   width: 36px;
   height: 28px;
@@ -816,4 +817,113 @@
 .settings-actions .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* ── Tags ── */
+
+.task-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--tag);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tag) 22%, transparent);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: calc(10px * var(--font-scale));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px 8px;
+}
+
+.task-tags:empty {
+  display: none;
+}
+
+/* The tag button is left of the reset button. */
+.task-tag-button {
+  position: absolute;
+  top: 7px;
+  right: 28px;
+  width: 20px;
+  height: 20px;
+  opacity: 0.6;
+}
+
+.task-tag-button:hover {
+  opacity: 1;
+}
+
+.task-tag-button .material-symbols-outlined {
+  font-size: calc(15px * var(--font-scale));
+}
+
+.task-card:has(.task-tag-button) .task-dot {
+  margin-right: 42px;
+}
+
+.task-card:has(.task-tag-button) .task-open:not(:has(.task-dot)) {
+  padding-right: 52px;
+}
+
+.tag-filter {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(12px * var(--font-scale));
+  color: var(--text-secondary);
+}
+
+button.task-tag {
+  padding: 3px 10px;
+  font-size: calc(11px * var(--font-scale));
+  cursor: pointer;
+}
+
+button.task-tag:hover {
+  background: color-mix(in srgb, var(--tag) 40%, transparent);
+}
+
+button.task-tag.active {
+  background: var(--tag);
+  color: #fff;
+  font-weight: 600;
+}
+
+.tag-menu {
+  position: fixed;
+  right: auto;
+}
+
+.tag-menu input {
+  accent-color: var(--accent);
+}
+
+.tag-menu .material-symbols-outlined {
+  margin-left: auto;
+  font-size: calc(14px * var(--font-scale));
+}
+
+.settings-tag-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto 28px 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(12px * var(--font-scale));
+}
+
+.settings-tag-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-tag-row .icon-btn:disabled {
+  visibility: hidden;
 }

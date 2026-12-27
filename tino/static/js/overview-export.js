@@ -5,7 +5,7 @@ import { formatDate, formatNumber, t } from './i18n.js'
 /** Sorts after every date, so parts without a date come last. */
 
 const NO_DATE = '9999'
-const HEADER = ['Date', 'Bucket', 'Task', 'Title', 'Topic', 'Parts', 'Rating', 'Average'].map(text => t(text))
+const HEADER = ['Date', 'Bucket', 'Task', 'Title', 'Topic', 'Tags', 'Parts', 'Rating', 'Average'].map(text => t(text))
 
 const csvLine = cells =>
   cells.map(cell => '"' + cell.replace(/"/gu, '""') + '"').join(';')
@@ -36,9 +36,9 @@ const rowsOf = (tasks, entryOf, filter) => tasks.flatMap(task => {
 
 /** The filtered parts as CSV that Excel and LibreOffice open. */
 
-export const progressCsv = (bucket, tasks, entryOf, filter, topicName) => {
+export const progressCsv = (bucket, tasks, entryOf, filter, topicName, tagNames) => {
   const lines = rowsOf(tasks, entryOf, filter).map(({ average, date, parts, ratings, task }) => csvLine([
-    date ? formatDate(date) : '', bucket, task.name, task.title, topicName(task.topic), parts.join(', '),
+    date ? formatDate(date) : '', bucket, task.name, task.title, topicName(task.topic), tagNames(task.path), parts.join(', '),
     ratings, average,
   ]))
   return '\uFEFF' + [csvLine(HEADER), ...lines].join('\r\n') + '\r\n'

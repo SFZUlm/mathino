@@ -1,13 +1,17 @@
 '''REST endpoints for bucket CRUD operations.'''
 
 import logging
+from typing import Annotated
+from zipfile import BadZipFile
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
+from pydantic import ValidationError
 
 from ..auth import can_read_source, get_current_user, resolve_role
-from ..dependencies import get_bucket_service, require_global_admin, require_viewer
+from ..dependencies import get_bucket_service, get_file_service, require_global_admin, require_viewer
 from ..models import BucketCreate, BucketInfo, BucketUpdate
 from ..services.bucket import BucketService
+from ..services.file import FileService
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +74,38 @@ async def create_bucket(
             body.slug, user.username,
         )
         raise HTTPException(409, 'Bucket already exists') from exc
+
+
+@router.post('/import', response_model=BucketInfo, status_code=201)
+def import_bucket(
+    file: UploadFile,
+    data: Annotated[str, Form()],
+    user=Depends(require_global_admin),
+    svc: BucketService = Depends(get_bucket_service),
+    files: FileService = Depends(get_file_service),
+):
+    '''Create a bucket from a ZIP archive, e.g. one that was downloaded before.
+
+    ``data`` is JSON as for creating a bucket.
+    '''
+    try:
+        body = BucketCreate.model_validate_json(data)
+    except ValidationError as exc:
+        raise HTTPException(422, 'Invalid bucket') from exc
+    try:
+        svc.create(body.slug, body.description, body.access, name=body.name, user=user)
+    except FileExistsError as exc:
+        raise HTTPException(409, 'Bucket already exists') from exc
+    try:
+        extracted = files.unzip(body.slug, file.file.read())
+        if not extracted:
+            raise ValueError('The ZIP archive has no files')
+    except (BadZipFile, ValueError, OSError, RuntimeError, NotImplementedError) as exc:
+        svc.delete(body.slug)
+        logger.warning('Import failed: %s (user: %s)', exc, user.username)
+        raise HTTPException(400, 'This is no ZIP archive that can be imported') from exc
+    logger.info('Bucket imported: %s, %d files (user: %s)', body.slug, len(extracted), user.username)
+    return svc.get(body.slug)
 
 
 @router.put('/{slug}', response_model=BucketInfo)

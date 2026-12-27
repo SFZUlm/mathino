@@ -1,6 +1,10 @@
 import { escapeHtml } from './constants.js'
 import { t } from './i18n.js'
 
+/** Longest short name of a bucket. */
+
+const MAX_SLUG = 45
+
 /**
  * Manages the bucket picker dialog and bucket CRUD form.
  */
@@ -19,8 +23,6 @@ export class BucketPicker {
   async open() {
     this._showListView()
     await this._renderList()
-    document.getElementById('btn-bucket-new')
-      .classList.toggle('hidden', !this.app.isAdmin)
     this.app.els.bucketPicker.classList.add('visible')
   }
 
@@ -114,16 +116,37 @@ export class BucketPicker {
       .classList.remove('hidden')
     document.getElementById('bucket-view-form')
       .classList.add('hidden')
-    document.getElementById('btn-bucket-new')
-      .classList.toggle('hidden', !this.app.isAdmin)
+    ;['btn-bucket-new', 'btn-bucket-import'].forEach(id => {
+      document.getElementById(id).classList.toggle('hidden', !this.app.isAdmin)
+    })
+    this._importFile = null
     this._editingSlug = null
+  }
+
+  /** Fill the form for a new bucket from the name of a downloaded ZIP archive. */
+
+  _startImport(file) {
+    this._importFile = file
+    this._showFormView(null)
+    const name = file.name.replace(/\.zip$/iu, '').replace(/ ?\(\d+\)$/u, '')
+    const slug = name.toLowerCase()
+      .replace(/ä/gu, 'ae').replace(/ö/gu, 'oe').replace(/ü/gu, 'ue').replace(/ß/gu, 'ss')
+      .replace(/[^a-z0-9]+/gu, '-').replace(/^-+|-+$/gu, '').slice(0, MAX_SLUG) || 'import'
+    const used = new Set(this._buckets.map(bkt => bkt.slug))
+    let free = slug
+    for (let number = 2; used.has(free); number += 1)
+      free = slug + '-' + number
+    this.app.els.bucketFormSlug.value = free
+    this.app.els.bucketFormName.value = name
   }
 
   _showFormView(bucket) {
     const isNew = !bucket
+    document.getElementById('bucket-import-info').textContent = this._importFile
+      ? t('The files come from {file}. Below you choose who may see them.', { file: this._importFile.name }) : ''
     this.app.els.bucketDialogTitle
       .querySelector('span').textContent =
-      isNew ? t('New Bucket') : t('Edit: {name}', { name: bucket.name || bucket.slug })
+      isNew ? t(this._importFile ? 'Import bucket' : 'New Bucket') : t('Edit: {name}', { name: bucket.name || bucket.slug })
     document.getElementById('bucket-view-list')
       .classList.add('hidden')
     document.getElementById('bucket-view-form')
@@ -138,8 +161,6 @@ export class BucketPicker {
     this.app.els.bucketFormName.value = isNew ? '' : bucket.name || ''
     this.app.els.bucketFormDesc.value =
       isNew ? '' : bucket.description || ''
-    this.app.els.bucketFormMcp.value =
-      isNew ? '' : bucket.mcp_instructions || ''
     this._editingSlug = isNew ? null : bucket.slug
     BucketPicker._renderAccessList(bucket ? bucket.access : [])
     this._suggestGroups()
@@ -216,7 +237,11 @@ export class BucketPicker {
     if (!this._validateSlug(slug))
       return
     const data = this._collectForm()
-    if (this._editingSlug)
+    if (this._importFile) {
+      if (!await this._import(slug, data))
+        return
+    }
+    else if (this._editingSlug)
       await this.app.api.updateBucket(this._editingSlug, data)
     else
       await this.app.api.createBucket(slug, data)
@@ -225,11 +250,29 @@ export class BucketPicker {
     await this._renderList()
   }
 
+  /** Create the bucket from the ZIP archive; false if that did not work. */
+
+  async _import(slug, data) {
+    const button = document.getElementById('btn-bucket-save')
+    button.disabled = true
+    try {
+      await this.app.api.importBucket(this._importFile, { slug, ...data })
+      this.app.toast.success(t('Bucket “{name}” imported', { name: data.name || slug }))
+      return true
+    }
+    catch (err) {
+      this.app.toast.error(t(err.message))
+      return false
+    }
+    finally {
+      button.disabled = false
+    }
+  }
+
   _collectForm() {
     return {
       access: BucketPicker._collectAccessEntries(),
       description: this.app.els.bucketFormDesc.value.trim(),
-      mcp_instructions: this.app.els.bucketFormMcp.value.trim(),
       name: this.app.els.bucketFormName.value.trim(),
     }
   }
@@ -255,6 +298,15 @@ export class BucketPicker {
       .addEventListener('click', () => {
         this._showFormView(null)
       })
+    const input = document.getElementById('bucket-import-file')
+    document.getElementById('btn-bucket-import')
+      .addEventListener('click', () => input.click())
+    input.addEventListener('change', () => {
+      const [file] = input.files
+      input.value = ''
+      if (file)
+        this._startImport(file)
+    })
     document.getElementById('btn-bucket-save')
       .addEventListener('click', () => {
         this._saveBucket()

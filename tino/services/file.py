@@ -15,6 +15,10 @@ logger = logging.getLogger(__name__)
 
 IGNORED = {'.git', '.meta.yml'}
 
+#: Limits for the contents of a ZIP archive.
+MAX_ZIP_FILES = 5000
+MAX_ZIP_BYTES = 500 * 1024 * 1024
+
 
 class FileService:
     '''CRUD operations for files within a bucket's working tree.'''
@@ -244,14 +248,20 @@ class FileService:
         return affected
 
     def unzip(self, slug: str, data: bytes, prefix: str = '') -> list[str]:
-        '''Extract a ZIP archive into the bucket. Returns list of extracted paths.'''
+        '''Extract a ZIP archive into the bucket. Returns list of extracted paths.
+
+        Hidden files are left out, as in :meth:`zip`; above all nothing may get
+        into the git repository of the bucket.
+        '''
         root = self._bucket_path(slug)
         extracted = []
 
         with zipfile.ZipFile(BytesIO(data)) as zf:
-            for info in zf.infolist():
-                if info.is_dir():
-                    continue
+            infos = [info for info in zf.infolist()
+                     if not info.is_dir() and not self._is_hidden(info.filename)]
+            if len(infos) > MAX_ZIP_FILES or sum(info.file_size for info in infos) > MAX_ZIP_BYTES:
+                raise ValueError('The ZIP archive is too large')
+            for info in infos:
 
                 file_path = f'{prefix}/{info.filename}' if prefix else info.filename
                 target = self._safe_path(root, file_path)
@@ -265,6 +275,11 @@ class FileService:
 
         logger.info('Extracted ZIP into %s (%d files)', slug, len(extracted))
         return extracted
+
+    @staticmethod
+    def _is_hidden(name: str) -> bool:
+        parts = name.replace('\\', '/').split('/')
+        return parts[0] == '__MACOSX' or any(part.startswith('.') for part in parts)
 
     def zip(self, slug: str) -> Path | None:
         '''Create a ZIP of all source files in the bucket. Returns the temp file path.'''

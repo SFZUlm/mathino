@@ -15,6 +15,8 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe einschätzen](bilder/einschaetzen.png)
 
+**Tags** ordnen Aufgaben zusätzlich, zum Beispiel für die nächste Prüfung. Administratoren legen sie mit Farbe fest. Manche setzen nur sie, dann gelten sie für alle; die übrigen, etwa „Wiederholen“, setzt jeder für sich.
+
 **Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen, und jede Angabe lässt sich wieder löschen, einzeln oder mit dem kleinen Knopf rechts oben auf der Karte für die ganze Aufgabe.
 
 **Schaltet man nur die Übersicht ein, sieht man alle Aufgaben als Kacheln** und kann sie filtern:
@@ -22,6 +24,7 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 - nach einem Zeitraum: Was wurde in den letzten Wochen gerechnet?
 - nach gut gelösten Aufgaben (grün) und nach solchen, die man eher wiederholen sollte (gelb und rot)
 - nach allem, was noch offen ist
+- nach Tags
 
 Jede Auswahl gibt es auch als CSV-Datei für die Tabellenkalkulation.
 
@@ -37,8 +40,9 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Vorschau 1 und Vorschau 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet
 - **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung; bei Bedarf eingeklappt
 - **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
-- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Farben, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
+- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Farben, Tags, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
+- **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 

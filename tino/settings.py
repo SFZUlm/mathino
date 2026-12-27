@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/settings', tags=['settings'])
 
 PLACEHOLDER = '{x}'
+MAX_TAGS = 30
 _MAX_PART_NAME = 40
 _lock = Lock()
 
@@ -59,12 +60,36 @@ class Colours(BaseModel):
     '''Around cards of tasks that are done and rated completely.'''
 
 
+class Tag(BaseModel):
+    '''A tag for tasks. The id stays when the name changes.'''
+    id: str = Field(pattern=r'^[a-z0-9-]{1,40}$')
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    colour: HexColour
+    is_admin_only: bool = False
+    '''Set by administrators for everybody, else by each user for themselves.'''
+
+
+DEFAULT_TAGS = [
+    Tag(id='pruefung', name='Prüfung', colour='#e5484d', is_admin_only=True),
+    Tag(id='wiederholen', name='Wiederholen', colour='#8e6cef'),
+]
+
+
 class Settings(BaseModel):
     '''Settings for all users.'''
     topics: list[Topic] = Field(max_length=20)
     parts: list[str] = Field(min_length=1, max_length=5)
     '''Texts that a part of a task starts with; ``{x}`` stands for its name.'''
     colours: Colours = Colours()
+    tags: list[Tag] = Field(DEFAULT_TAGS, max_length=MAX_TAGS)
+
+    @field_validator('tags')
+    @classmethod
+    def _check_tags(cls, value):
+        if len({tag.id for tag in value}) < len(value) \
+                or len({tag.name.casefold() for tag in value}) < len(value):
+            raise ValueError('Every tag may be used only once')
+        return value
 
     @field_validator('topics')
     @classmethod
