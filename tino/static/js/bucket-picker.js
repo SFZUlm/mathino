@@ -163,10 +163,22 @@ export class BucketPicker {
       isNew ? '' : bucket.mcp_instructions || ''
     this._editingSlug = isNew ? null : bucket.slug
     BucketPicker._renderAccessList(bucket ? bucket.access : [])
+    this._suggestGroups()
     if (isNew)
       slugInput.focus()
     else
       this.app.els.bucketFormDesc.focus()
+  }
+
+  /** Offer the known groups while a group is typed. */
+
+  async _suggestGroups() {
+    const { groups } = await this.app.api.groups().catch(() => ({ groups: [] }))
+    document.getElementById('known-groups').replaceChildren(...groups.map(({ name }) => {
+      const option = document.createElement('option')
+      option.value = name
+      return option
+    }))
   }
 
   static _renderAccessList(entries) {
@@ -183,7 +195,7 @@ export class BucketPicker {
     row.className = 'access-row'
     row.innerHTML =
       '<input class="form-input access-group" ' +
-      `type="text" placeholder="${t('Group')}" value="${group || ''}">` +
+      `type="text" list="known-groups" placeholder="${t('Group')}" value="${group || ''}">` +
       '<select class="access-role">' +
       `<option value="reader">${t('Reader (preview only)')}</option>` +
       '<option value="viewer">Viewer</option>' +

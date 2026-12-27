@@ -44,6 +44,26 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/settings/check', settings)
   }
 
+  // ── Groups (admin only) ──
+
+  groups() {
+    return this._fetch('api/groups')
+  }
+
+  /** Make or change a group: `{ includes, members, name, old_name }`. */
+
+  saveGroup(group) {
+    return this._json('PUT', 'api/groups', group)
+  }
+
+  deleteGroup(name) {
+    return this._fetch('api/groups?name=' + encodeURIComponent(name), { method: 'DELETE' })
+  }
+
+  forgetPerson(username) {
+    return this._fetch('api/groups/people?username=' + encodeURIComponent(username), { method: 'DELETE' })
+  }
+
   me() {
     return this._fetch('api/me')
   }

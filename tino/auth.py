@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSo
 from fastapi.responses import FileResponse, RedirectResponse
 from starlette.requests import HTTPConnection
 
-from . import config
+from . import config, membership
 from .models import AccessEntry, User
 from .services.api_keys import ApiKeyService
 
@@ -81,7 +81,7 @@ def get_current_user(request: HTTPConnection) -> User:
     if not user_data:
         logger.debug('No session user for %s', request.url.path)
         raise HTTPException(401, 'Not authenticated')
-    return User(**user_data)
+    return membership.with_groups(User(**user_data))
 
 
 def get_current_user_for_websocket(websocket: WebSocket) -> User:
@@ -189,6 +189,9 @@ async def callback(request: Request):
         'email': userinfo.get('email', ''),
         'groups': userinfo.get(groups_claim, []),
     }
+
+    user = request.session['user']
+    membership.remember_login(user['username'], userinfo.get('name') or '', user['groups'])
 
     if token.get('id_token'):
         request.session['id_token'] = token['id_token']

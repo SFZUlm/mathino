@@ -1,0 +1,111 @@
+'''Groups and their members, only for administrators.'''
+
+import logging
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, StringConstraints
+
+from .. import config, membership
+from ..dependencies import get_bucket_service, require_global_admin
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix='/api/groups', tags=['groups'])
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class Group(BaseModel):
+    '''A group as it is entered.'''
+    name: Name
+    old_name: str | None = None
+    members: list[Name] = Field([], max_length=2000)
+    includes: list[Name] = Field([], max_length=200)
+
+
+def _overview(buckets) -> dict:
+    '''All groups with their members, and everybody who logged in so far.'''
+    own = membership.own_groups()
+    people = {
+        name: {**person, 'all_groups': membership.all_groups(name, person['groups'])}
+        for name, person in membership.people().items()
+    }
+    for name in {name for group in own.values() for name in group['members']} - set(people):
+        people[name] = {'name': '', 'groups': [], 'last_login': '',
+                        'all_groups': membership.all_groups(name, [])}
+    used = {}
+    for bucket in buckets.list():
+        for entry in bucket.access:
+            used.setdefault(entry.group, []).append(
+                {'bucket': bucket.name or bucket.slug, 'role': entry.role})
+    names = {*own, *used, *config.TINO_ADMIN_GROUPS,
+             *(group for person in people.values() for group in person['groups']),
+             *(group for item in own.values() for group in item['includes'])}
+    return {
+        'login_disabled': config.TINO_AUTH_DISABLED,
+        'groups': [{
+            'name': name,
+            'is_own': name in own,
+            'is_admin': name in config.TINO_ADMIN_GROUPS,
+            'members': own.get(name, {}).get('members', []),
+            'includes': own.get(name, {}).get('includes', []),
+            'people': sorted(key for key, person in people.items() if name in person['all_groups']),
+            'buckets': used.get(name, []),
+        } for name in sorted(names, key=str.casefold)],
+        'people': [{'username': key, **people[key]} for key in sorted(people, key=str.casefold)],
+    }
+
+
+@router.get('')
+def read_groups(_user=Depends(require_global_admin), buckets=Depends(get_bucket_service)):
+    '''All groups with their members, and everybody who logged in so far.'''
+    return _overview(buckets)
+
+
+@router.put('')
+def save_group(body: Group, user=Depends(require_global_admin),
+               buckets=Depends(get_bucket_service)):
+    '''Make or change a group. With another name the buckets know it by that one, too.'''
+    own = membership.own_groups()
+    if body.old_name is not None and body.old_name not in own:
+        raise HTTPException(404, 'Group not found')
+    if body.name in config.TINO_ADMIN_GROUPS:
+        raise HTTPException(409, 'Groups of administrators only come from the login service')
+    if body.name != body.old_name and body.name in own:
+        raise HTTPException(409, 'There is already a group with this name')
+    includes = [item for item in dict.fromkeys(body.includes) if item not in (body.name, body.old_name)]
+    membership.save_group(body.name, list(dict.fromkeys(body.members)), includes, body.old_name)
+    if body.old_name not in (None, body.name):
+        _rename_in_buckets(buckets, body.old_name, body.name, user)
+    logger.info('Group saved: %s (user: %s)', body.name, user.username)
+    return _overview(buckets)
+
+
+def _rename_in_buckets(buckets, old: str, new: str, user) -> None:
+    for bucket in buckets.list():
+        if any(entry.group == old for entry in bucket.access):
+            buckets.update(bucket.slug, access=[
+                entry.model_copy(update={'group': new}) if entry.group == old else entry
+                for entry in bucket.access
+            ], user=user)
+
+
+@router.delete('')
+def delete_group(name: str, user=Depends(require_global_admin),
+                 buckets=Depends(get_bucket_service)):
+    '''Delete a group made in MATHINO. Buckets keep its name, so none gets open to all.'''
+    if name not in membership.own_groups():
+        raise HTTPException(404, 'Group not found')
+    membership.delete_group(name)
+    logger.info('Group deleted: %s (user: %s)', name, user.username)
+    return _overview(buckets)
+
+
+@router.delete('/people')
+def forget_person(username: str, user=Depends(require_global_admin),
+                  buckets=Depends(get_bucket_service)):
+    '''Take somebody off the list of those who logged in.'''
+    membership.forget_person(username)
+    logger.info('Person removed from the list (user: %s)', user.username)
+    return _overview(buckets)
