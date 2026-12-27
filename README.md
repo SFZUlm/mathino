@@ -32,6 +32,10 @@ Sind alle Teile einer Aufgabe bearbeitet und eingeschätzt, bekommt ihre Kachel 
 
 Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
 
+**Die Statistik zeigt, wo noch Lücken sind:** Für jedes Thema steht dort, wie viele Teile bearbeitet sind und wie gut sie gelungen sind, dazu eine Liste zum Wiederholen. Auch sie sieht nur der Schüler selbst.
+
+![Statistik](bilder/statistik.png)
+
 ## Was MATHINO anders macht als TINO
 
 - **Übersicht:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export; neben einer Vorschau nur die Kachel der offenen Aufgabe
@@ -89,6 +93,8 @@ Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` (über einen
 2. Der Administrator des Schulservers legt einen Zugang an (in IServ: Verwaltung → System → Single-Sign-On) und trägt dort die angezeigte Weiterleitungs-URI ein. Client-ID und Client-Geheimnis kommen in die Einstellungen.
 3. Den eigenen Benutzernamen als Administrator eintragen, **Speichern und prüfen**, dann **Probeanmeldung**. Sie zeigt, mit welchem Namen und welchen Gruppen man ankommt, und ändert noch nichts.
 4. **Anmeldung einschalten** geht erst, wenn die Probeanmeldung als Administrator geklappt hat. MATHINO startet dabei neu.
+
+**Mehrere Schulserver:** Ist der erste eingeschaltet, kommen unter **Weiterer Server** beliebig viele dazu, jeder mit eigenem Knopf auf der Anmeldeseite. Personen und Gruppen der weiteren Server bekommen eine Endung, zum Beispiel `mia@sfz`. So wird niemand mit jemandem verwechselt, der anderswo genauso heißt.
 
 Ausschalten lässt sich die Anmeldung aus Sicherheitsgründen nur auf dem Server, auch falls man sich einmal ausgesperrt hat:
 

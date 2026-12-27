@@ -1,0 +1,250 @@
+import { RATINGS, colourRating, isLit, ratingLabel, ratingText } from './task-rating.js'
+import { buildTask, taskPaths } from './task-parser.js'
+import { byTopic, collectParts, neglected, summarize, toRepeat, weakest } from './statistics.js'
+import { formatDate, t } from './i18n.js'
+import { TaskTopics } from './task-topics.js'
+import { make } from './dom.js'
+
+const STEPS = [1, 1.5, 2, 2.5, 3]
+const PERCENT = 100
+
+/** Longest list of parts to repeat. */
+
+const MAX_REPEAT = 12
+
+/** Share of a bar from which on there is space for a number in it. */
+
+const LABEL_SHARE = 0.06
+
+const percent = (count, total) => total ? Math.round(PERCENT * count / total) : 0
+
+/**
+ * Statistics of the user: how much is done and how well it went, by topic. Only
+ * the own entries are used.
+ */
+
+export class StatisticsDialog {
+
+  /** @param {TinoApp} app - Main application instance. */
+
+  constructor(app) {
+    this.app = app
+    this._overlay = make('div', 'dialog-overlay')
+    this._body = make('div', 'settings-body statistics')
+    this._select = make('select', 'form-input')
+    this._select.setAttribute('aria-label', t('Buckets'))
+    this._select.addEventListener('change', () => this._render())
+  }
+
+  bind() {
+    const close = make('button', 'icon-btn')
+    close.title = t('Close')
+    close.append(make('span', 'material-symbols-outlined', 'close'))
+    close.addEventListener('click', () => this.close())
+    const title = make('div', 'dialog-header')
+    title.append(make('span', '', t('Statistics')), this._select, close)
+    const dialog = make('div', 'dialog statistics-dialog')
+    dialog.setAttribute('role', 'dialog')
+    dialog.setAttribute('aria-modal', 'true')
+    dialog.setAttribute('aria-label', t('Statistics'))
+    dialog.append(title, this._body)
+    this._overlay.append(dialog)
+    this._overlay.addEventListener('click', evt => {
+      if (evt.target === this._overlay)
+        this.close()
+    })
+    document.addEventListener('keydown', evt => {
+      if (evt.key === 'Escape')
+        this.close()
+    })
+    document.body.append(this._overlay)
+    document.getElementById('btn-statistics').addEventListener('click', () => this.open())
+  }
+
+  async open() {
+    this._parts = []
+    this._select.replaceChildren()
+    this._body.replaceChildren(make('p', 'settings-hint', t('Loading…')))
+    this._overlay.classList.add('visible')
+    try {
+      const buckets = await this.app.fileTree.allBuckets()
+      this._parts = (await Promise.all(buckets.map(({ slug }) => this._load(slug)))).flat()
+      const used = buckets.filter(({ slug }) => this._parts.some(part => part.slug === slug))
+      const option = (value, text) => {
+        const el = make('option', '', text)
+        el.value = value
+        return el
+      }
+      this._select.replaceChildren(
+        option('', t('All buckets')), ...used.map(({ name, slug }) => option(slug, name || slug)),
+      )
+      this._render()
+    }
+    catch (err) {
+      this._body.replaceChildren(make('p', 'settings-hint', err.message))
+    }
+  }
+
+  close() {
+    this._overlay.classList.remove('visible')
+  }
+
+  async _load(slug) {
+    const outlines = await this.app.progress.outlines(slug)
+    const tasks = taskPaths(this.app.fileTree.orderedFiles(slug)).map(path => buildTask(path, outlines[path]))
+    return collectParts(slug, tasks, task => this.app.progress.entry(slug, task.path))
+  }
+
+  _render() {
+    const parts = this._parts.filter(({ slug }) => !this._select.value || slug === this._select.value)
+    if (!parts.length) {
+      this._body.replaceChildren(make('p', 'settings-hint', t('There are no tasks yet.')))
+      return
+    }
+    const all = summarize(parts)
+    const topics = byTopic(parts, this.app.settings.topics)
+    this._body.replaceChildren(
+      StatisticsDialog._tiles(parts, all),
+      ...this._advice(all, topics),
+      make('h3', 'form-label', t('By topic')),
+      StatisticsDialog._legend(),
+      ...topics.map(topic => this._topic(topic)),
+      ...this._repeat(parts),
+      make('p', 'settings-hint', t('Only you see these statistics. They come from your own ratings.')),
+    )
+    this._body.scrollTop = 0
+  }
+
+  // ── Numbers ──
+
+  static _tiles(parts, all) {
+    const tasks = new Map()
+    parts.forEach(({ done, path, slug }) => {
+      const key = slug + '/' + path
+      tasks.set(key, tasks.get(key) !== false && done)
+    })
+    const finished = [...tasks.values()].filter(Boolean).length
+    const row = make('div', 'stat-tiles')
+    const add = (value, label, detail) => {
+      const tile = make('div', 'stat-tile')
+      tile.append(make('div', 'stat-value', value), make('div', '', label), make('div', 'settings-hint', detail))
+      row.append(tile)
+    }
+    add(percent(all.done, all.total) + ' %', t('worked on'), t('{done} of {all} parts', { all: all.total, done: all.done }))
+    add(String(finished), t('tasks finished'), t('of {all} tasks', { all: tasks.size }))
+    add(all.average ? ratingText(all.average) : '–', t('own rating on average'), t('1 is mastered, 3 is difficult'))
+    return row
+  }
+
+  /** One or two sentences on what to do next. */
+
+  _advice(all, topics) {
+    const name = ({ short }) => this.app.topics.describe(short).name || t('without type')
+    const weak = weakest(topics)
+    const missing = neglected(topics)
+    const lines = []
+    if (!all.rated)
+      lines.push(t('Rate some parts with the traffic lights in the overview, then you see here where you need practice.'))
+    else if (weak)
+      lines.push(t('You need most practice in {topic}: {average} on average.', { average: ratingText(weak.average), topic: name(weak) }))
+    if (all.rated && missing)
+      lines.push(t('Hardly worked on so far: {topic}, {done} of {all} parts.', { all: missing.total, done: missing.done, topic: name(missing) }))
+    if (all.rated && !lines.length)
+      lines.push(t('No topic stands out as weak. Keep going!'))
+    const box = make('div', 'settings-result')
+    box.append(...lines.map(line => make('p', '', line)))
+    return [box]
+  }
+
+  // ── Topics ──
+
+  static _legend() {
+    const legend = make('div', 'stat-legend')
+    const add = (className, label, rating) => {
+      const item = make('span', '')
+      const swatch = make('span', 'stat-swatch ' + className)
+      if (rating)
+        colourRating(swatch, rating)
+      item.append(swatch, label)
+      legend.append(item)
+    }
+    RATINGS.forEach(({ label, value }) => add('rated', label, value))
+    add('unrated', t('done, not rated'))
+    add('open', t('still open'))
+    return legend
+  }
+
+  _topic(topic) {
+    const { colour, icon, name } = this.app.topics.describe(topic.short)
+    const row = make('div', 'stat-topic')
+    TaskTopics.colour(row, { colour })
+    const head = make('div', 'stat-topic-head')
+    head.append(
+      make('span', 'material-symbols-outlined task-icon', icon),
+      make('span', 'stat-topic-name', name || t('without type')),
+      make('span', 'settings-hint', t('{done} of {all} parts', { all: topic.total, done: topic.done })
+        + ' · ' + percent(topic.done, topic.total) + ' %'),
+      make('span', 'stat-average', topic.average ? 'Ø ' + ratingText(topic.average) : t('not rated yet')),
+    )
+    const bar = make('div', 'stat-bar')
+    const add = (className, count, label, rating) => {
+      if (!count)
+        return
+      const segment = make('span', 'stat-segment ' + className)
+      segment.style.flexGrow = count
+      segment.title = label + ': ' + count
+      segment.setAttribute('role', 'img')
+      segment.setAttribute('aria-label', segment.title)
+      if (rating)
+        colourRating(segment, rating)
+      if (count / topic.total >= LABEL_SHARE)
+        segment.textContent = count
+      bar.append(segment)
+    }
+    STEPS.forEach(step => add('rated', topic.counts.get(step), ratingLabel(step), step))
+    add('unrated', topic.counts.get(0), t('done, not rated'))
+    add('open', topic.open, t('still open'))
+    row.append(head, bar)
+    return row
+  }
+
+  // ── What to repeat ──
+
+  _repeat(parts) {
+    const weak = toRepeat(parts)
+    if (!weak.length)
+      return []
+    const list = make('div', 'stat-repeat')
+    list.append(...weak.slice(0, MAX_REPEAT).map(part => this._repeatRow(part)))
+    return [
+      make('h3', 'form-label', t('Worth repeating')), list,
+      ...(weak.length > MAX_REPEAT
+        ? [make('p', 'settings-hint', t('and {count} more', { count: weak.length - MAX_REPEAT }))] : []),
+    ]
+  }
+
+  _repeatRow({ date, key, path, rating, slug, task, topic }) {
+    const row = make('button', 'stat-repeat-row')
+    row.title = t('Open task')
+    TaskTopics.colour(row, this.app.topics.describe(topic))
+    const light = make('span', 'task-light')
+    light.title = ratingLabel(rating)
+    light.append(...RATINGS.map(({ value }) => {
+      const lamp = make('span', 'task-lamp')
+      lamp.classList.toggle('lit', isLit(value, rating))
+      colourRating(lamp, value)
+      return lamp
+    }))
+    row.append(
+      light, make('span', 'stat-topic-name', task + ' ' + key),
+      make('span', 'settings-hint', this.app.topics.describe(topic).name),
+      make('span', 'stat-average settings-hint', date ? formatDate(date) : ''),
+    )
+    row.addEventListener('click', () => {
+      this.close()
+      this.app.fileTree.openIn(slug, path)
+    })
+    return row
+  }
+
+}

@@ -34,6 +34,7 @@ export class CollabSession {
     this._onStatusCb = onStatusCb || null
     this._preserveLocal = opts.preserveLocal || false
     this._user = opts.user || null
+    this._stopWatching = () => null
     this._resetState()
   }
 
@@ -46,8 +47,33 @@ export class CollabSession {
     this._provider = new WebsocketProvider(serverUrl, this._path, this._doc)
     if (this._user)
       this._provider.awareness.setLocalStateField('user', this._user)
+    this._watchFocus()
     this._provider.on('sync', synced => this._onSync(synced))
     this._provider.on('status', evt => this._onProviderStatus(evt.status))
+  }
+
+  /**
+   * yCollab never takes back the own cursor. Do that when the user leaves the
+   * editor or the browser, so the others don't see a name where nobody works.
+   * With the focus back in the editor yCollab sets it again.
+   */
+
+  _watchFocus() {
+    const hide = () => {
+      if (this._provider && this._provider.awareness.getLocalState())
+        this._provider.awareness.setLocalStateField('cursor', null)
+    }
+    const leave = () => {
+      if (this._provider)
+        this._provider.awareness.setLocalState(null)
+    }
+    const { contentDOM } = this._editor.view
+    const events = [[contentDOM, 'blur', hide], [window, 'blur', hide], [window, 'pagehide', leave]]
+    events.forEach(([target, name, listener]) => target.addEventListener(name, listener))
+    this._stopWatching = () => {
+      events.forEach(([target, name, listener]) => target.removeEventListener(name, listener))
+      this._stopWatching = () => null
+    }
   }
 
   /** @returns {boolean} True if connected and initial sync is done. */
@@ -60,9 +86,15 @@ export class CollabSession {
 
   disconnect() {
     this._closing = true
+    this._stopWatching()
     this._editor.setCollab(null)
-    if (this._provider)
+    if (this._provider) {
+
+      /* Tells the others that this cursor is gone, as long as the socket is open. */
+
+      this._provider.awareness.setLocalState(null)
       this._provider.destroy()
+    }
     if (this._doc)
       this._doc.destroy()
     this._resetState()

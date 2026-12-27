@@ -4,7 +4,6 @@ from logging import getLogger
 from pathlib import Path
 from urllib.parse import urlparse
 
-import httpx
 from authlib.integrations.starlette_client import OAuth
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketException
 from fastapi.responses import FileResponse, RedirectResponse
@@ -37,22 +36,41 @@ def get_api_key_service() -> ApiKeyService:
 # ── Authentication ──
 
 
+def client_name(server: str) -> str:
+    '''Name under which the client of a login service is registered.'''
+    return 'oidc' if server == login_config.MAIN else f'oidc_{server}'
+
+
+def oidc_client(server: str):
+    '''The client of a login service, 404 if there is none with this id.'''
+    if server != login_config.MAIN and server not in config.OIDC_SERVERS:
+        raise HTTPException(404, 'Unknown login service')
+    return getattr(oauth, client_name(server))
+
+
 async def setup_oauth():
-    '''Register the OIDC provider with authlib and pre-fetch discovery metadata.'''
-    logger.info('Registering OIDC provider: %s', config.TINO_OIDC_ISSUER_URL)
-    oauth.register(
-        name='oidc',
-        client_id=config.TINO_OIDC_CLIENT_ID,
-        client_secret=config.TINO_OIDC_CLIENT_SECRET,
-        server_metadata_url=config.TINO_OIDC_DISCOVERY_URL,
-        client_kwargs={'scope': config.TINO_OIDC_SCOPES},
-    )
-    try:
-        await oauth.oidc.load_server_metadata()
-    except httpx.HTTPError:
-        logger.warning('OIDC provider does not answer, it is asked again at the first login')
-        return
-    logger.info('OIDC provider ready (client_id=%s)', config.TINO_OIDC_CLIENT_ID)
+    '''Register the OIDC providers with authlib and pre-fetch discovery metadata.'''
+    servers = {
+        login_config.MAIN: (config.TINO_OIDC_CLIENT_ID, config.TINO_OIDC_CLIENT_SECRET,
+                            config.TINO_OIDC_DISCOVERY_URL, config.TINO_OIDC_SCOPES),
+        **{server: (item['client_id'], item['client_secret'],
+                    item['issuer'] + login_config.DISCOVERY, item['chosen_scopes'])
+           for server, item in config.OIDC_SERVERS.items()},
+    }
+    for server, (client_id, secret, discovery, scopes) in servers.items():
+        logger.info('Registering OIDC provider: %s', discovery)
+        oauth.register(
+            name=client_name(server), client_id=client_id, client_secret=secret,
+            server_metadata_url=discovery, client_kwargs={'scope': scopes},
+        )
+        try:
+            await oidc_client(server).load_server_metadata()
+        except Exception:  # pylint: disable=broad-exception-caught
+            # Whatever is wrong there, MATHINO and all other login services have to start.
+            logger.warning('OIDC provider %s does not answer, it is asked again at the first login',
+                           discovery)
+        else:
+            logger.info('OIDC provider ready (client_id=%s)', client_id)
 
 
 _NOAUTH_USER = User(
@@ -84,6 +102,10 @@ def get_current_user(request: HTTPConnection) -> User:
         )
 
     user_data = request.session.get('user')
+    server = request.session.get('server', login_config.MAIN)
+    if user_data and server != login_config.MAIN and server not in config.OIDC_SERVERS:
+        logger.info('Session of a login service that was removed (user: %s)', user_data['username'])
+        user_data = None
     if not user_data:
         logger.debug('No session user for %s', request.url.path)
         raise HTTPException(401, 'Not authenticated')
@@ -161,16 +183,23 @@ async def login_page():
     return FileResponse(_LOGIN_HTML)
 
 
+def callback_url(base: str, server: str) -> str:
+    '''Every login service has its own address to return to, so they cannot be mixed up.'''
+    return f'{base}/oidc/callback' + ('' if server == login_config.MAIN else f'/{server}')
+
+
 @router.get('/oidc/login', include_in_schema=False)
-async def login(request: Request):
+@router.get('/oidc/login/{server}', include_in_schema=False)
+async def login(request: Request, server: str = login_config.MAIN):
     '''Redirect the user to the OIDC provider for authentication.'''
     base = urlparse(config.TINO_BASE_URL)
     if base.scheme == 'https' and request.url.hostname != base.hostname \
             and 'moved' not in request.query_params:
         # The session cookie has to belong to the public address, where the user returns to.
-        return RedirectResponse(f'{config.TINO_BASE_URL}/oidc/login?moved')
-    redirect_uri = f'{config.TINO_BASE_URL}/oidc/callback'
-    return await oauth.oidc.authorize_redirect(request, redirect_uri)
+        path = '' if server == login_config.MAIN else f'/{server}'
+        return RedirectResponse(f'{config.TINO_BASE_URL}/oidc/login{path}?moved')
+    return await oidc_client(server).authorize_redirect(
+        request, callback_url(config.TINO_BASE_URL, server))
 
 
 async def _read_userinfo(client, request: Request) -> tuple[dict, dict]:
@@ -198,24 +227,38 @@ async def _read_userinfo(client, request: Request) -> tuple[dict, dict]:
 
 
 @router.get('/oidc/callback', include_in_schema=False)
-async def callback(request: Request):
+@router.get('/oidc/callback/{server}', include_in_schema=False)
+async def callback(request: Request, server: str = login_config.MAIN):
     '''Handle the OIDC callback, exchange code for tokens, and create a session.'''
     from .routers import login as trial_login  # pylint: disable=import-outside-toplevel,cyclic-import
 
-    if trial_login.is_trial(request):
-        return await trial_login.finish_trial(request, _read_userinfo)
+    if trial_login.is_trial(request, server):
+        return await trial_login.finish_trial(request, _read_userinfo, server)
 
-    token, userinfo = await _read_userinfo(oauth.oidc, request)
+    token, userinfo = await _read_userinfo(oidc_client(server), request)
+    username = userinfo.get('preferred_username', userinfo.get('sub', ''))
+    if server == login_config.MAIN:
+        claims = config.TINO_OIDC_GROUPS_CLAIM
+        if any(username.endswith(f'@{other}') for other in config.OIDC_SERVERS):
+            # Else this could be mistaken for somebody of another login service.
+            raise HTTPException(403, 'This user name cannot be used here')
+    else:
+        claims = config.OIDC_SERVERS[server]['groups_claim'] or ','.join(login_config.GROUP_SCOPES)
+    groups = [login_config.qualified(name, server)
+              for name in login_config.group_names(userinfo, claims)]
+
+    request.session['server'] = server
 
     request.session['user'] = {
-        'username': userinfo.get('preferred_username', userinfo.get('sub', '')),
+        'username': login_config.qualified(username, server),
         'email': userinfo.get('email', ''),
-        'groups': login_config.group_names(userinfo, config.TINO_OIDC_GROUPS_CLAIM),
+        'groups': groups,
     }
 
     user = request.session['user']
     membership.remember_login(user['username'], userinfo.get('name') or '', user['groups'])
 
+    request.session.pop('id_token', None)
     if token.get('id_token'):
         request.session['id_token'] = token['id_token']
 
@@ -227,14 +270,15 @@ async def callback(request: Request):
 async def logout(request: Request):
     '''Clear the session and redirect to the OIDC provider's logout endpoint.'''
     id_token = request.session.get('id_token')
+    server = request.session.get('server', login_config.MAIN)
     request.session.clear()
     login_url = f'{config.TINO_BASE_URL}/login'
 
     end_session_url = None
     try:
-        metadata = await oauth.oidc.load_server_metadata()
+        metadata = await oidc_client(server).load_server_metadata()
         end_session_url = metadata.get('end_session_endpoint')
-    except (OSError, KeyError, ValueError):
+    except Exception:  # pylint: disable=broad-exception-caught
         logger.warning('Could not load OIDC metadata for logout')
 
     if end_session_url:

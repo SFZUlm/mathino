@@ -273,6 +273,18 @@ if _login.get('active'):
     TINO_SECRET_KEY = environ.get('TINO_SECRET_KEY') or _login['secret_key']
 
 
+#: Further login services from the settings by their id, see :mod:`tino.login_config`.
+OIDC_SERVERS: dict[str, dict] = {}
+if not TINO_AUTH_DISABLED:
+    for _id, _other in _login.get('others', {}).items():
+        if _other.get('active'):
+            OIDC_SERVERS[_id] = _other['active']
+            TINO_ADMIN_USERS |= {login_config.qualified(_name, _id)
+                                 for _name in _other['active']['admin_users']}
+            TINO_ADMIN_GROUPS |= {login_config.qualified(_name, _id)
+                                  for _name in _other['active']['admin_groups']}
+
+
 # ----- Sanity checks -----
 
 def sanity_checks():  # pylint: disable=too-complex,too-many-branches

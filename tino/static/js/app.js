@@ -13,6 +13,7 @@ import { PanelResize } from './panel-resize.js'
 import { PreviewManager } from './preview-manager.js'
 import { SearchModal } from './search-modal.js'
 import { SettingsDialog } from './settings-dialog.js'
+import { StatisticsDialog } from './statistics-dialog.js'
 import { TaskProgress } from './task-progress.js'
 import { TaskTopics } from './task-topics.js'
 import { TemplatePicker } from './template-picker.js'
@@ -94,6 +95,7 @@ class TinoApp {
     this.searchModal = new SearchModal(this)
     this.clippy = new Clippy(this)
     this.settingsDialog = new SettingsDialog(this)
+    this.statistics = new StatisticsDialog(this)
   }
 
   /** Initialize the app: bind events and load buckets. */
@@ -165,6 +167,7 @@ class TinoApp {
     this.gallery.bind()
     this.overview.bind()
     this.settingsDialog.bind()
+    this.statistics.bind()
   }
 
   _bindFileTree() {

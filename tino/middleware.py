@@ -23,7 +23,10 @@ _PUBLIC_PATHS = {
     '/oidc/login',
     '/oidc/callback',
     '/logout',
+    '/api/login/servers',
 }
+
+_PUBLIC_PREFIXES = ('/oidc/login/', '/oidc/callback/')
 
 _STATIC_PREFIXES = (
     '/css/',
@@ -47,7 +50,7 @@ class AuthMiddleware(BaseHTTPMiddleware):  # pylint: disable=too-few-public-meth
 
         # Public, static, MCP, and OAuth-discovery paths bypass the session gate.
         # MCP endpoints validate their own OAuth bearer tokens downstream.
-        is_public = path in _PUBLIC_PATHS
+        is_public = path in _PUBLIC_PATHS or path.startswith(_PUBLIC_PREFIXES)
         is_static = path.startswith(_STATIC_PREFIXES)
         is_mcp = path.startswith('/mcp')
         is_well_known = path.startswith('/.well-known/')

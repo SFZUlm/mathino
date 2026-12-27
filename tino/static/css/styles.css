@@ -1004,6 +1004,12 @@ a.toolbar-btn {
   font-weight: 600;
   opacity: 1;
   border-radius: var(--radius) var(--radius) var(--radius) 0;
+  pointer-events: none;
+
+  /* A layer of its own: Safari else leaves parts of the moved label behind. */
+  transition: none;
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 /* stylelint-enable selector-class-pattern, no-descending-specificity */

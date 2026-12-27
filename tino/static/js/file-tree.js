@@ -129,6 +129,13 @@ export class FileTree {
     ))
   }
 
+  /** All buckets with their files, those not opened so far are loaded first. */
+
+  async allBuckets() {
+    await this._loadMissingTrees(this._buckets.map(({ slug }) => slug))
+    return this._buckets.filter(({ slug }) => this._trees.has(slug))
+  }
+
   /** Entries or tags changed in all buckets. */
 
   async reloadProgress() {

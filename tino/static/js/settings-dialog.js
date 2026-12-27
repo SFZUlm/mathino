@@ -99,7 +99,9 @@ export class SettingsDialog {
   reopen() {
     const url = new URL(window.location.href)
     if (url.searchParams.get('settings') === 'login') {
+      this._login.openFirst(url.searchParams.get('server'))
       url.searchParams.delete('settings')
+      url.searchParams.delete('server')
       window.history.replaceState(null, '', url)
       if (this.app.isAdmin)
         this.open('login')
