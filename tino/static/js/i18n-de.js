@@ -171,6 +171,7 @@ export const GERMAN = {
   'Preview 1': 'Vorschau 1',
   'Preview 2': 'Vorschau 2',
   'Preview pinned to {name} — click to unpin': 'Vorschau an {name} geheftet, zum Lösen klicken',
+  'Place': 'Ort',
   'Preview': 'Vorschau',
   'Progress not saved: {error}': 'Bearbeitungsstand nicht gespeichert: {error}',
   'Rating': 'Einschätzung',

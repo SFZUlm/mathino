@@ -6,7 +6,7 @@ const CROP = 'mathino:crop'
 const CROP_ON = 'mathino:crop-on'
 
 export const FONT_SIZES = { max: 140, min: 80, normal: 100, step: 10 }
-export const CROPS = { max: 20, min: 5, normal: 10, step: 1 }
+export const CROPS = { max: 10, min: 1, normal: 5, step: 1 }
 
 const PERCENT = 100
 
@@ -16,7 +16,7 @@ const FULL_TOOLBAR_PX = 1450
 
 const readNumber = (key, { max, min, normal }) => {
   const value = Number(localStorage.getItem(key))
-  return value >= min && value <= max ? value : normal
+  return value ? Math.min(max, Math.max(min, value)) : normal
 }
 
 const fitToolbar = scale => {
