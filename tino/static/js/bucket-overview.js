@@ -484,7 +484,7 @@ export class BucketOverview {
       ].filter(Boolean).join(' · ')
       label.setAttribute('aria-label', key + ': ' + label.title)
       label.querySelector('.task-part-date').textContent =
-        date && date !== entry.date ? shortDate(date) : ''
+        date ? shortDate(date) : ''
       if (!label.hidden)
         shown += 1
       if (worked && !date)
