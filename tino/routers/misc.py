@@ -2,12 +2,13 @@
 
 import logging
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, Request
 from starlette.responses import JSONResponse, Response
 
-from .. import config
+from .. import config, settings
 from ..dependencies import require_global_admin
 from ..mcp.instructions import server_instructions
 from ..services.compiler import CompilerService
@@ -15,6 +16,8 @@ from ..services.compiler import CompilerService
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=['misc'])
+
+_STATIC_DIR = Path(__file__).resolve().parent.parent / 'static'
 
 
 #: Version of TINO that MATHINO is based on.
@@ -86,18 +89,37 @@ async def mcp_instructions(user=Depends(require_global_admin)):
 
 @router.get('/api/theme.css')
 async def theme_css():
-    '''Return CSS custom properties for the configured accent colour family.'''
-    colour = config.TINO_ACCENT_COLOUR
+    '''Return CSS custom properties for the colours of the interface.'''
+    family = config.TINO_ACCENT_COLOUR
+    colours = settings.load().colours
+    shades = {step: f'var(--cd-{family}-{step})' for step in (50, 60, 70)}
+    if colours.accent:
+        shades = {
+            50: f'color-mix(in srgb, {colours.accent} 82%, black)',
+            60: colours.accent,
+            70: f'color-mix(in srgb, {colours.accent} 82%, white)',
+        }
     css = (
         ':root{'
-        f'--accent-50:var(--cd-{colour}-50);'
-        f'--accent-60:var(--cd-{colour}-60);'
-        f'--accent-70:var(--cd-{colour}-70);'
-        f'--logo-main-colour:var(--cd-{colour}-60);'
-        f'--logo-accent-colour:var(--cd-{colour}-80)'
+        f'--accent-50:{shades[50]};'
+        f'--accent-60:{shades[60]};'
+        f'--accent-70:{shades[70]};'
+        f'--default-accent:var(--cd-{family}-60);'
+        f'--logo-main-colour:{colours.logo or "var(--accent-60)"};'
+        f'--frame:{colours.frame}'
         '}\n'
     )
-    return Response(content=css, media_type='text/css')
+    return Response(content=css, media_type='text/css', headers={'Cache-Control': 'no-cache'})
+
+
+@router.get('/api/icon.svg')
+async def icon():
+    '''Icon of the browser tab in the colour of the logo.'''
+    colours = settings.load().colours
+    svg = (_STATIC_DIR / 'img' / 'icon.svg').read_text(encoding='utf-8')
+    if colour := colours.logo or colours.accent:
+        svg = svg.replace('#006be1', colour)
+    return Response(content=svg, media_type='image/svg+xml', headers={'Cache-Control': 'no-cache'})
 
 
 @router.get('/.well-known/oauth-protected-resource')

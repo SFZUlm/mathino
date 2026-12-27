@@ -2,9 +2,14 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # ── Auth ──
+
+
+def current_role(role):
+    '''The former role ``committer`` is an ``editor`` today.'''
+    return 'editor' if role == 'committer' else role
 
 
 class User(BaseModel):
@@ -22,7 +27,12 @@ class User(BaseModel):
 class AccessEntry(BaseModel):
     '''Maps a Keycloak group to a role within a bucket.'''
     group: str
-    role: str  # reader | viewer | editor | committer
+    role: str  # reader | viewer | editor
+
+    @field_validator('role', mode='before')
+    @classmethod
+    def _current(cls, value):
+        return current_role(value)
 
 
 Slug = Annotated[str, Field(pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$', min_length=1, max_length=50)]

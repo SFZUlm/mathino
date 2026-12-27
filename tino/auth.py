@@ -22,7 +22,7 @@ oauth = OAuth()
 
 #: ``reader`` may only see compiled output (preview, PDF); every role from
 #: ``viewer`` upwards may also read the Typst source.
-ROLE_HIERARCHY = {'reader': 0, 'viewer': 1, 'editor': 2, 'committer': 3}
+ROLE_HIERARCHY = {'reader': 0, 'viewer': 1, 'editor': 2}
 
 _api_key_service = ApiKeyService(config.TINO_DATA_DIR / 'api_keys.yml')
 
@@ -110,7 +110,7 @@ def resolve_role(user: User, access: list[AccessEntry], slug: str | None = None)
         return user.api_key_access.get(slug) if slug else None
 
     if is_global_admin(user):
-        return 'committer'
+        return 'editor'
 
     if not access:
         default = config.TINO_DEFAULT_ROLE

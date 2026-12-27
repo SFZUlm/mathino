@@ -11,9 +11,10 @@ import re
 import tempfile
 from functools import lru_cache
 from threading import Lock
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from . import config
 from .auth import get_current_user
@@ -45,11 +46,25 @@ class Topic(BaseModel):
         return value.lower() if isinstance(value, str) else value
 
 
+HexColour = Annotated[str, StringConstraints(pattern=r'^#[0-9a-fA-F]{6}$', to_lower=True)]
+
+
+class Colours(BaseModel):
+    '''Colours of the interface, the same for everybody.'''
+    accent: HexColour | None = None
+    '''Colour of buttons and links; without one that of :attr:`~tino.config.TINO_ACCENT_COLOUR`.'''
+    logo: HexColour | None = None
+    '''Without one the logo has the accent colour.'''
+    frame: HexColour = '#ffd400'
+    '''Around cards of tasks that are done and rated completely.'''
+
+
 class Settings(BaseModel):
     '''Settings for all users.'''
     topics: list[Topic] = Field(max_length=20)
     parts: list[str] = Field(min_length=1, max_length=5)
     '''Texts that a part of a task starts with; ``{x}`` stands for its name.'''
+    colours: Colours = Colours()
 
     @field_validator('topics')
     @classmethod

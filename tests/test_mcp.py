@@ -455,7 +455,7 @@ async def test_directory_tools(as_user, proj):
 
 @pytest.mark.anyio
 async def test_commit(as_user, proj):
-    as_user(EDITOR)
+    as_user(VIEWER)
     with pytest.raises(PermissionError):
         await mcp.commit(proj, 'msg')
 

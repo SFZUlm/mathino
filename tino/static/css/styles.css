@@ -20,7 +20,7 @@
   --accent-60: var(--cd-azure-60);
   --accent-70: var(--cd-azure-70);
   --logo-main-colour: var(--accent-60);
-  --logo-accent-colour: var(--cd-azure-80);
+  --frame: #ffd400;
 }
 
 /* Dark theme */
@@ -1880,39 +1880,6 @@ textarea.form-input {
 }
 
 /* Read-only, server-wide MCP instructions shown collapsed in the bucket form. */
-.mcp-global {
-  margin-bottom: 8px;
-  font-size: calc(12px * var(--font-scale));
-}
-
-.mcp-global summary {
-  cursor: pointer;
-  color: var(--text-secondary);
-}
-
-.mcp-global summary:hover {
-  color: var(--text-primary);
-}
-
-.mcp-global-note {
-  margin: 6px 0 4px;
-  color: var(--text-secondary);
-  font-style: italic;
-}
-
-.mcp-global-text {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  background: var(--bg-hover);
-  color: var(--text-secondary);
-  font-family: var(--font-sans);
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  max-height: 160px;
-  overflow-y: auto;
-}
-
 
 .access-row {
   display: flex;

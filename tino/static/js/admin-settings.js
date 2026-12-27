@@ -8,6 +8,17 @@ const MAX_PATTERNS = 5
 
 const MAX_LISTED = 8
 
+/** A colour variable of the page as `#rrggbb`. */
+
+const colourOf = name => {
+  const probe = make('span', '')
+  probe.style.color = 'var(' + name + ')'
+  document.body.append(probe)
+  const parts = getComputedStyle(probe).color.match(/\d+/gu).slice(0, 3)
+  probe.remove()
+  return '#' + parts.map(part => Number(part).toString(16).padStart(2, '0')).join('')
+}
+
 const iconButton = (icon, title, onClick) => {
   const button = make('button', 'icon-btn')
   button.title = title
@@ -42,6 +53,7 @@ export class AdminSettings {
 
   render() {
     this._topics = make('div', 'settings-topics')
+    this._colours = this._colourRows()
     this._patterns = make('div', 'settings-patterns')
     this._addPattern = AdminSettings._iconTextButton('add', t('Add another text'), () => this._pattern(''))
     this._result = make('div', 'settings-result')
@@ -55,6 +67,8 @@ export class AdminSettings {
       make('p', 'settings-hint', t('This text at the start of a line marks a part that gets its own traffic light. {x} stands for its name, for example #teil("{x}") or *{x})*.')),
       this._patterns,
       this._addPattern,
+      make('h3', 'form-label', t('Colours')),
+      this._colours,
       make('h3', 'form-label', t('API Keys')),
       make('p', 'settings-hint', t('With an API key other programs, for example Claude, can work with the files.')),
       AdminSettings._iconTextButton('key', t('Manage API keys'), () => {
@@ -98,7 +112,38 @@ export class AdminSettings {
     return button
   }
 
-  _fill({ parts, topics }) {
+  _colourRows() {
+    const rows = make('div', 'settings-colours')
+    const add = text => {
+      const label = make('label', '')
+      const input = make('input', '')
+      input.type = 'color'
+      label.append(input, text)
+      rows.append(label)
+      return input
+    }
+    this._accent = add(t('Buttons and links'))
+    this._logo = add(t('Logo'))
+    this._frame = add(t('Frame around finished tasks'))
+
+    /* As long as both are the same, the logo changes along. */
+
+    let before = ''
+    this._accent.addEventListener('focus', () => {
+      before = this._accent.value
+    })
+    this._accent.addEventListener('input', () => {
+      if (this._logo.value === before)
+        this._logo.value = this._accent.value
+      before = this._accent.value
+    })
+    return rows
+  }
+
+  _fill({ colours, parts, topics }) {
+    this._accent.value = colours.accent || colourOf('--default-accent')
+    this._logo.value = colours.logo || this._accent.value
+    this._frame.value = colours.frame
     this._topics.replaceChildren()
     this._patterns.replaceChildren()
     topics.forEach(topic => this._topic(topic))
@@ -157,7 +202,13 @@ export class AdminSettings {
       throw new Error(t('Every short name may be used only once.'))
     if (parts.some(text => text.split('{x}').length !== 2 || text === '{x}'))
       throw new Error(t('Each text needs {x} exactly once and something else around it.'))
-    return { parts, topics }
+    const [accent, logo, frame] = [this._accent, this._logo, this._frame].map(({ value }) => value)
+    const colours = {
+      accent: accent === colourOf('--default-accent') ? null : accent,
+      frame,
+      logo: logo === accent ? null : logo,
+    }
+    return { colours, parts, topics }
   }
 
   /** Show what would be found with these settings, without saving them. */

@@ -1,4 +1,4 @@
-/** Settings that belong to this browser: theme, font size, cut margins and colours. */
+/** Settings that belong to this browser: theme, font size and cut margins. */
 
 const THEME = 'tino:theme'
 const FONT_SIZE = 'mathino:font-size'
@@ -8,8 +8,6 @@ const CROP_ON = 'mathino:crop-on'
 export const FONT_SIZES = { max: 140, min: 80, normal: 100, step: 10 }
 export const CROPS = { max: 10, min: 1, normal: 5, step: 1 }
 
-const FRAME = 'mathino:frame-colour'
-const YELLOW = '#ffd400'
 const PERCENT = 100
 
 /** On narrower pages the toolbar has only icons; larger texts need more space. */
@@ -66,18 +64,6 @@ export const personal = {
     localStorage.setItem(CROP_ON, value ? 'yes' : '')
   },
 
-  /** Colour of the frame around tasks that are done and rated completely. */
-
-  get frameColour() {
-    const saved = localStorage.getItem(FRAME) || ''
-    return /^#[0-9a-f]{6}$/iu.test(saved) ? saved : YELLOW
-  },
-
-  set frameColour(value) {
-    localStorage.setItem(FRAME, value)
-    this.apply()
-  },
-
   /** What to cut as a fraction, 0 for whole pages. */
 
   get cropFraction() {
@@ -89,12 +75,11 @@ export const personal = {
     window.addEventListener('resize', () => fitToolbar(this.fontSize / PERCENT))
   },
 
-  /** Use the saved theme, font size and colour. */
+  /** Use the saved theme and font size. */
 
   apply() {
     document.documentElement.dataset.theme = localStorage.getItem(THEME) || this.theme
     document.documentElement.style.setProperty('--font-scale', this.fontSize / PERCENT)
-    document.documentElement.style.setProperty('--frame', this.frameColour)
     fitToolbar(this.fontSize / PERCENT)
     window.dispatchEvent(new Event('resize'))
   },

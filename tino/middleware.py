@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 _PUBLIC_PATHS = {
     '/api/config',
     '/api/theme.css',
+    '/api/icon.svg',
     '/health',
     '/login',
     '/oidc/login',

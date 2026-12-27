@@ -127,10 +127,20 @@ class TinoApp {
   /** Use other settings of the administrators at once. */
 
   async useSettings(settings) {
+    if (this.settings)
+      TinoApp._reloadColours()
     this.settings = settings
     await this.topics.set(settings.topics)
     if (this.overview.isOpen)
       await this.overview.open(this.bucket)
+  }
+
+  /** The colours are in a file of their own, which the login page uses, too. */
+
+  static _reloadColours() {
+    const version = '?' + Date.now()
+    document.getElementById('theme-colours').href = 'api/theme.css' + version
+    document.getElementById('icon').href = 'api/icon.svg' + version
   }
 
   /** Show the app version on hover over the header logo. */
@@ -318,8 +328,7 @@ class TinoApp {
 
   _applyRoleVisibility() {
     const canView = Boolean(this.bucketRole) && this.bucketRole !== 'reader'
-    const canEdit =
-      this.bucketRole === 'editor' || this.bucketRole === 'committer'
+    const canEdit = this.bucketRole === 'editor'
     for (const [id, visible] of Object.entries({
       'btn-download': canView,
       'btn-overview': Boolean(this.bucket),

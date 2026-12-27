@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+from ..models import current_role
+
 logger = getLogger(__name__)
 
 _TOKEN_PREFIX = 'tino_'
@@ -60,6 +62,8 @@ class ApiKeyService:
             with open(self._path, encoding='utf-8') as f:
                 data = yaml.safe_load(f) or {}
             self._keys = data.get('keys', [])
+            for key in self._keys:
+                key['access'] = {slug: current_role(role) for slug, role in key.get('access', {}).items()}
             self._by_hash = {k['hash']: k for k in self._keys if 'hash' in k}
             self._cache_mtime = mtime
 
@@ -90,7 +94,7 @@ class ApiKeyService:
             'hash': _hash(raw),
             'label': label,
             'created': str(date.today()),
-            'access': access,
+            'access': {slug: current_role(role) for slug, role in access.items()},
         }
         keys = [*self._load(), record]
         self._save(keys)
@@ -130,7 +134,7 @@ class ApiKeyService:
                 if label is not None:
                     key['label'] = label
                 if access is not None:
-                    key['access'] = access
+                    key['access'] = {slug: current_role(role) for slug, role in access.items()}
                 self._save(keys)
                 logger.info('API key updated: %s', key_id)
                 return self._strip_hash(key)

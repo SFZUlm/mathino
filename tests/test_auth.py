@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from tino import config
 from tino.auth import check_access, is_global_admin, resolve_role
 from tino.models import AccessEntry, User
+from tino.services.api_keys import ApiKeyService
 
 
 def _user(*groups, api_key_access=None):
@@ -26,7 +27,7 @@ def test_non_admin_group_is_not_admin():
 # ── resolve_role (OIDC users) ──
 
 def test_admin_resolves_to_committer():
-    assert resolve_role(_user('admins'), []) == 'committer'
+    assert resolve_role(_user('admins'), []) == 'editor'
 
 
 def test_no_access_with_default_none_returns_none():
@@ -48,7 +49,7 @@ def test_highest_role_of_multiple_groups_wins():
         AccessEntry(group='a', role='viewer'),
         AccessEntry(group='b', role='committer'),
     ]
-    assert resolve_role(_user('a', 'b'), access) == 'committer'
+    assert resolve_role(_user('a', 'b'), access) == 'editor'
 
 
 def test_no_matching_group_returns_none():
@@ -74,12 +75,12 @@ def test_api_key_user_without_slug_returns_none():
 # ── check_access ──
 
 def test_check_access_admin_passes():
-    check_access(_user('admins'), [], 'committer')  # no raise
+    check_access(_user('admins'), [], 'editor')  # no raise
 
 
 def test_check_access_sufficient_role_passes():
     access = [AccessEntry(group='team', role='committer')]
-    check_access(_user('team'), access, 'editor')  # committer >= editor
+    check_access(_user('team'), access, 'editor')  # the former committer is an editor
 
 
 def test_check_access_insufficient_role_raises_403():
@@ -93,3 +94,10 @@ def test_check_access_no_access_raises_403():
     with pytest.raises(HTTPException) as exc:
         check_access(_user('outsider'), [], 'viewer')
     assert exc.value.status_code == 403
+
+
+def test_former_committers_are_editors(tmp_path):
+    assert AccessEntry(group='a', role='committer').role == 'editor'
+    path = tmp_path / 'keys.yml'
+    path.write_text('keys: [{id: a, hash: x, access: {proj: committer}}]')
+    assert ApiKeyService(path).list_keys()[0]['access'] == {'proj': 'editor'}

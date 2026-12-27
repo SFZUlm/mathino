@@ -83,7 +83,7 @@ export class BucketVisibility extends Popup {
 
   _onlyAdmins() {
     const { admin_groups: admins, default_role: defaultRole } = this._known
-    return defaultRole === NO_ROLE ? [] : admins.map(group => ({ group, role: 'committer' }))
+    return defaultRole === NO_ROLE ? [] : admins.map(group => ({ group, role: 'editor' }))
   }
 
   async _save(access) {

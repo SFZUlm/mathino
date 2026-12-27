@@ -40,7 +40,7 @@ export class EditorCollab {
     this.disconnect()
     this._reconnecting = reconnect
     const role = this.app.bucketRole
-    const canEdit = role === 'editor' || role === 'committer'
+    const canEdit = role === 'editor'
     const isText = !this.app.els.editor.hidden
     if (!path || !canEdit || !isText)
       return
