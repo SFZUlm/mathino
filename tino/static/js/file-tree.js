@@ -25,6 +25,7 @@ import { TreeBuilder } from './tree-builder.js'
 import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
+import { bindLongPress } from './long-press.js'
 import { make } from './dom.js'
 import { SIMULATION_DIR, isSimulation, simulationName } from './simulation.js'
 import { TASK, canHaveKind, kindOf, shownName } from './task-kind.js'
@@ -421,7 +422,7 @@ export class FileTree {
     li.classList.toggle('collapsed', !open)
     li.innerHTML =
       `<div class="bucket-header" role="button" tabindex="0" aria-expanded="${open}" ` +
-      `title="${t('Double-click to make this the active bucket, Ctrl+click to choose several for the overview')}">` +
+      `title="${t('Double-click to make this the active bucket, Ctrl+click or a long press to choose several for the overview')}">` +
       `${this.app.isAdmin && !query ? BucketSort.gripHtml() : ''}` +
       `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
       `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
@@ -620,6 +621,8 @@ export class FileTree {
     document.getElementById('btn-tree-fold').addEventListener('click', () => this._foldAll())
     const tree = this.app.els.fileTree
     new BucketSort(tree, (slug, before) => this._moveBucket(slug, before)).bind()
+    bindLongPress(tree, { ignore: '.file-actions, .bucket-grip, .bucket-grip ~ .bucket-icon', selector: '.bucket-header' },
+      header => this.app.overview.toggleBucket(header.closest('.bucket-root').dataset.bucket))
     tree.addEventListener('click', evt => {
       const root = evt.target.closest('.bucket-root')
       if (!root || evt.target.closest('.bucket-grip'))
