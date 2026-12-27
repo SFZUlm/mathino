@@ -166,6 +166,7 @@ export class TaskProgress {
       }
       this.app.fileTree.refreshDots()
       slugs.forEach(slug => this.app.overview.refresh(slug))
+      this.app.packages.list.render()
     })
   }
 

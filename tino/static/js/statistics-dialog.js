@@ -252,7 +252,7 @@ export class StatisticsDialog {
     if (!this._packages.length)
       return []
     const finished = this._packages.filter(({ isDone }) => isDone).length
-    const open = Packages.sort(this._packages.filter(({ isDone }) => !isDone))
+    const open = Packages.sorted(this._packages.filter(({ isDone }) => !isDone))
     return [
       make('h3', 'form-label', t('Work packages')),
       make('p', 'settings-hint', open.length

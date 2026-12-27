@@ -1,6 +1,7 @@
 import { buildTask, taskId } from './task-parser.js'
 import { formatDate, t } from './i18n.js'
 import { PackageDialog } from './package-dialog.js'
+import { PackageList } from './package-list.js'
 import { TaskTopics } from './task-topics.js'
 import { make } from './dom.js'
 
@@ -31,7 +32,9 @@ export class Packages {
   constructor(app) {
     this.app = app
     this._data = { can_edit: false, packages: [] }
+    this._outlines = new Map()
     this._dialog = new PackageDialog(app, this)
+    this.list = new PackageList(app, this)
     this._overlay = make('div', 'dialog-overlay')
     this._body = make('div', 'settings-body')
   }
@@ -86,6 +89,7 @@ export class Packages {
     button.classList.toggle('has-news', !data.can_edit && news > 0)
     button.title = news && !data.can_edit ? t('There is a new package for you') : t('Tasks to work on until a day')
     this.app.overview.showPicking(data.can_edit)
+    this._prepare().then(() => this.list.render())
   }
 
   _seen() {
@@ -105,15 +109,29 @@ export class Packages {
    */
 
   async details() {
+    this._outlines.clear()
     await this._load()
+    await this._prepare()
+    return this.current()
+  }
+
+  /** Load what is missing about the buckets of the packages. */
+
+  async _prepare() {
     const slugs = [...new Set(this._data.packages.flatMap(({ tasks }) => tasks.map(({ bucket }) => bucket)))]
-    if (slugs.length)
-      await this.app.fileTree.allBuckets()
-    const outlines = new Map(await Promise.all(slugs.map(
-      async slug => [slug, await this.app.progress.outlines(slug).catch(() => ({}))],
-    )))
+    await this.app.fileTree.ensure(slugs)
+    await Promise.all(slugs.filter(slug => !this._outlines.has(slug)).map(async slug => {
+      const outline = await this.app.progress.outlines(slug).catch(() => null)
+      if (outline)
+        this._outlines.set(slug, outline)
+    }))
+  }
+
+  /** The same as `details`, from what is known already. */
+
+  current() {
     return this._data.packages.map(item => {
-      const tasks = item.tasks.map(({ bucket, path }) => this._task(bucket, path, outlines.get(bucket)[path]))
+      const tasks = item.tasks.map(({ bucket, path }) => this._task(bucket, path, (this._outlines.get(bucket) || {})[path]))
       const finished = tasks.filter(({ isDone }) => isDone).length
       return { ...item, finished, isDone: tasks.length > 0 && finished === tasks.length, tasks }
     })
@@ -129,7 +147,7 @@ export class Packages {
 
   /** Open ones first, by their last day; those without one come last. */
 
-  static sort(packages) {
+  static sorted(packages) {
     const last = ({ due }) => due || '9999'
     return [...packages].sort((one, other) => last(one).localeCompare(last(other)))
   }
@@ -146,6 +164,12 @@ export class Packages {
     if (days < 0)
       return until + ' · ' + t('time is up')
     return until + ' · ' + (days === 0 ? t('today is the last day') : days === 1 ? t('1 day left') : t('{count} days left', { count: days }))
+  }
+
+  /** Whether it needs no attention any more: finished, or for others and over. */
+
+  isOver(item) {
+    return this.canEdit && !item.is_mine ? Boolean(item.due) && item.due < today() : item.isDone
   }
 
   static isLate({ due, isDone }) {
@@ -180,9 +204,9 @@ export class Packages {
   }
 
   _render(packages) {
-    const isOver = item => this.canEdit && !item.is_mine ? Boolean(item.due) && item.due < today() : item.isDone
-    const open = Packages.sort(packages.filter(item => !isOver(item)))
-    const over = Packages.sort(packages.filter(isOver)).reverse()
+    const isOver = item => this.isOver(item)
+    const open = Packages.sorted(packages.filter(item => !isOver(item)))
+    const over = Packages.sorted(packages.filter(isOver)).reverse()
     const parts = []
     if (this.canEdit) {
       parts.push(

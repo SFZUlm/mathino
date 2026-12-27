@@ -135,6 +135,12 @@ export class FileTree {
     ))
   }
 
+  /** Load the files and the progress of some buckets, unless that was done before. */
+
+  ensure(slugs) {
+    return this._loadMissingTrees(slugs)
+  }
+
   /** All buckets with their files, those not opened so far are loaded first. */
 
   async allBuckets() {
@@ -327,6 +333,7 @@ export class FileTree {
   /** Mark the files shown in the preview windows. */
 
   highlight() {
+    this.app.packages.list.highlight()
     this.app.els.fileTree.querySelectorAll('.file-item')
       .forEach(el => this._mark(el, el.closest('.bucket-root').dataset.bucket))
   }
