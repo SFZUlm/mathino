@@ -134,7 +134,7 @@ export class BucketOverview {
     this._choose(slugs.length > 1 ? slugs : null)
   }
 
-  /** Add a bucket of the list or take it away (click with the Ctrl key). */
+  /** Add a bucket of the list or take it away (click with the Ctrl key, or a long press). */
 
   async toggleBucket(slug) {
     if (!this.isOpen) {

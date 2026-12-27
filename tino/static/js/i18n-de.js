@@ -187,7 +187,7 @@ export const GERMAN = {
   'Do not show this note any more': 'Diesen Hinweis nicht mehr zeigen',
   'Done on': 'Bearbeitet am',
   'Done': 'Bearbeitet',
-  'Double-click to make this the active bucket, Ctrl+click to choose several for the overview': 'Doppelklick macht diesen Bucket zum aktiven, Strg+Klick wählt mehrere für die Übersicht',
+  'Double-click to make this the active bucket, Ctrl+click or a long press to choose several for the overview': 'Doppelklick macht diesen Bucket zum aktiven, Strg+Klick oder langes Drücken wählt mehrere für die Übersicht',
   'Download PDF': 'PDF herunterladen',
   'Download bucket as ZIP': 'Bucket als ZIP-Datei herunterladen',
   'Download': 'Herunterladen',

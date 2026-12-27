@@ -585,6 +585,8 @@ a.toolbar-btn {
 }
 
 .bucket-header {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   user-select: none;
   display: flex;
   align-items: center;
