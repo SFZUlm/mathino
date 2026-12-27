@@ -1860,3 +1860,109 @@ button.package-task:hover {
 .task-card.picked .task-pick {
   color: var(--accent);
 }
+
+/* Below the buckets, always visible however long their list is. */
+.package-list {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: 45%;
+  padding-bottom: 6px;
+  border-top: 2px solid var(--border-light);
+}
+
+.package-list[hidden],
+.workspace.explorer-collapsed .package-list {
+  display: none;
+}
+
+.package-list ul {
+  overflow-y: auto;
+  list-style: none;
+}
+
+.package-list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: calc(12px * var(--font-scale));
+  text-align: left;
+  cursor: pointer;
+}
+
+.package-list button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.package-list .package-list-head {
+  padding: 8px 12px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.package-list-head .material-symbols-outlined {
+  font-size: calc(16px * var(--font-scale));
+  color: var(--accent);
+}
+
+.package-list .package-item-head {
+  padding: 5px 12px;
+  color: var(--text-primary);
+}
+
+.package-item.collapsed .folder-toggle {
+  transform: rotate(-90deg);
+}
+
+.package-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: calc(11px * var(--font-scale));
+  color: var(--text-muted);
+}
+
+.package-item-due {
+  padding: 0 12px 2px 36px;
+  font-size: calc(10px * var(--font-scale));
+  color: var(--text-muted);
+}
+
+.package-count.late,
+.package-item-due.late {
+  color: var(--cd-red-60);
+}
+
+.package-list .package-link {
+  --topic: var(--text-secondary);
+
+  padding: 4px 12px 4px 36px;
+}
+
+.package-link .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: calc(16px * var(--font-scale));
+  color: var(--topic);
+}
+
+.package-list .package-link.done {
+  color: var(--text-muted);
+}
+
+.package-link.done .package-task-text {
+  text-decoration: line-through;
+}
+
+.package-link.done .material-symbols-outlined {
+  color: var(--cd-sea-green-50);
+}
+
+.package-list .package-link.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}

@@ -1,6 +1,8 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
+  'No open packages': 'Keine offenen Pakete',
+  'Show all packages': 'Alle Pakete zeigen',
   'Work packages': 'Arbeitspakete',
   'Packages': 'Pakete',
   'There is a new package for you': 'Es gibt ein neues Paket für dich',
