@@ -27,6 +27,8 @@ class ShownFile(BaseModel):
     '''A file in one of the windows.'''
     slug: Slug
     path: str = Field(min_length=1, max_length=500)
+    query: str = Field('', max_length=300)
+    '''Values for a simulation, for example ``?n=50``.'''
 
 
 class Place(BaseModel):

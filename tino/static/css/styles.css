@@ -1652,6 +1652,31 @@ a.toolbar-btn {
   flex-shrink: 0;
 }
 
+/* ── Simulation instead of a page ── */
+
+.simulation {
+  flex: 1;
+  width: 100%;
+  background: var(--bg-primary);
+  border: 0;
+}
+
+.has-simulation .preview-viewport {
+  padding: 0;
+  overflow: hidden;
+}
+
+.has-simulation .preview-page,
+.has-simulation .preview-controls {
+  display: none;
+}
+
+/* A frame would swallow the pointer while a window is moved or resized. */
+.window-dragging .simulation,
+.panel-resizing .simulation {
+  pointer-events: none;
+}
+
 /* ── Preview empty state ── */
 
 .preview-empty {

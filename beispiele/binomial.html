@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binomialverteilung</title>
+<!--
+  Simulation für MATHINO. Aufruf aus einer Typst-Datei, auch mit Startwerten:
+  #link("binomial.html?n=50&p=0.3")[Simulation öffnen]
+  Möglich sind n, p und s (Sigma-Umgebung: 0, 1, 2 oder 3).
+-->
+<style>
+:root { --bg: #f4f6fa; --card: #ffffff; --text: #1f2430; --soft: #5b6475; --line: #d5dae4; --in: #2f7fe0; --out: #aeb8c8; --mark: #e08a00; }
+:root.dark { --bg: #1b1d22; --card: #23262c; --text: #dfe3ea; --soft: #a0a8b6; --line: #3b4049; --in: #4598ff; --out: #565e6c; --mark: #ffd43b; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+h1 { margin: 0 0 12px; font-size: 20px; }
+.regler { display: grid; grid-template-columns: auto 1fr 4.2em; gap: 6px 12px; align-items: center; }
+label { font-weight: 600; font-style: italic; }
+input[type=range] { width: 100%; height: 32px; accent-color: var(--in); touch-action: pan-y; }
+input[type=number] { width: 100%; padding: 5px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.wahl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+button { min-height: 36px; padding: 4px 14px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 18px; font: inherit; cursor: pointer; }
+button[aria-pressed=true] { color: #fff; background: #2f7fe0; border-color: #2f7fe0; }
+svg { display: block; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; touch-action: pan-y; }
+svg text { fill: var(--soft); font-size: 13px; }
+.werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.werte div { padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.werte small { display: block; color: var(--soft); }
+.werte b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1>Binomialverteilung</h1>
+<div class="regler">
+  <label for="n">n</label><input type="range" id="n" min="1" max="200"><input type="number" id="nz" min="1" max="200" aria-label="n als Zahl">
+  <label for="p">p</label><input type="range" id="p" min="0" max="1" step="0.01"><input type="number" id="pz" min="0" max="1" step="0.01" aria-label="p als Zahl">
+</div>
+<div class="wahl" id="wahl"><span>Umgebung:</span></div>
+<svg id="bild" role="img" height="300"></svg>
+<div class="werte" id="werte" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id)
+const frage = new URLSearchParams(location.search)
+const zahl = (name, sonst, min, max) => {
+  const wert = Number((frage.get(name) ?? '').replace(',', '.') || sonst)
+  return Number.isFinite(wert) ? Math.min(max, Math.max(min, wert)) : sonst
+}
+let n = Math.round(zahl('n', 20, 1, 200)), p = zahl('p', 0.5, 0, 1), s = Math.round(zahl('s', 1, 0, 3))
+let nah = false, k = null
+
+const komma = (x, stellen) => x.toFixed(stellen).replace('.', ',')
+const design = name => document.documentElement.classList.toggle('dark', name === 'dark')
+design(location.hash.slice(1))
+addEventListener('message', ereignis => ereignis.data?.design && design(ereignis.data.design))
+
+/* Mit Logarithmen, damit auch n = 200 genau bleibt. */
+const verteilung = () => {
+  if (p === 0 || p === 1)
+    return Array.from({ length: n + 1 }, (_, i) => Number(i === p * n))
+  const werte = []
+  let log = n * Math.log(1 - p)
+  for (let i = 0; i <= n; i++) {
+    werte.push(Math.exp(log))
+    log += Math.log((n - i) / (i + 1)) + Math.log(p / (1 - p))
+  }
+  return werte
+}
+
+const schritt = spanne => [1, 2, 5, 10, 20, 25, 50].find(x => spanne / x <= 10) || 50
+
+function zeichne() {
+  $('n').value = n; $('p').value = p
+  for (const [id, wert] of [['nz', n], ['pz', p]])
+    if (document.activeElement !== $(id)) $(id).value = wert
+  const P = verteilung(), mu = n * p, sigma = Math.sqrt(n * p * (1 - p))
+  const summe = (a, b) => P.slice(Math.max(0, a), b + 1).reduce((x, y) => x + y, 0)
+  const links = Math.max(0, Math.ceil(mu - s * sigma - 1e-9)), rechts = Math.min(n, Math.floor(mu + s * sigma + 1e-9))
+  const von = nah ? Math.max(0, Math.floor(mu - 4 * sigma - 1)) : 0
+  const bis = nah ? Math.min(n, Math.ceil(mu + 4 * sigma + 1)) : n
+  if (k !== null && (k < von || k > bis)) k = null
+
+  const B = Math.max(280, $('bild').clientWidth), H = 300, l = 48, r = 12, o = 16, u = 34
+  const breite = (B - l - r) / (bis - von + 1), hoch = Math.max(...P)
+  const x = i => l + (i - von) * breite, y = w => H - u - w / hoch * (H - o - u)
+  const mitte = i => x(i) + breite / 2
+  let bild = ''
+  if (s && sigma)
+    bild += `<rect x="${mitte(Math.max(von - .5, mu - s * sigma))}" y="${o}" width="${mitte(Math.min(bis + .5, mu + s * sigma)) - mitte(Math.max(von - .5, mu - s * sigma))}" height="${H - o - u}" fill="var(--in)" opacity=".1"/>`
+  for (const teil of [.25, .5, .75, 1])
+    bild += `<line x1="${l}" x2="${B - r}" y1="${y(teil * hoch)}" y2="${y(teil * hoch)}" stroke="var(--line)"/><text x="${l - 6}" y="${y(teil * hoch) + 4}" text-anchor="end">${komma(teil * hoch, 3)}</text>`
+  for (let i = von; i <= bis; i++) {
+    const innen = !s || (i >= links && i <= rechts)
+    bild += `<rect x="${x(i) + breite * .08}" y="${y(P[i])}" width="${breite * .84}" height="${H - u - y(P[i])}" fill="var(--${i === k ? 'mark' : innen ? 'in' : 'out'})"/>`
+  }
+  const d = schritt(bis - von)
+  for (let i = Math.ceil(von / d) * d; i <= bis; i += d)
+    bild += `<text x="${mitte(i)}" y="${H - u + 17}" text-anchor="middle">${i}</text>`
+  bild += `<line x1="${l}" x2="${B - r}" y1="${H - u}" y2="${H - u}" stroke="var(--soft)"/>`
+    + `<line x1="${mitte(mu)}" x2="${mitte(mu)}" y1="${o}" y2="${H - u}" stroke="var(--mark)" stroke-width="2" stroke-dasharray="5 4"/>`
+    + `<text x="${mitte(mu) + (mitte(mu) > B - 30 ? -8 : 6)}" y="${o + 10}" text-anchor="${mitte(mu) > B - 30 ? 'end' : 'start'}">μ</text><text x="${B - r}" y="${H - 3}" text-anchor="end">Treffer k</text>`
+  $('bild').setAttribute('viewBox', `0 0 ${B} ${H}`)
+  $('bild').setAttribute('aria-label', `Säulendiagramm für n = ${n} und p = ${komma(p, 2)}`)
+  $('bild').innerHTML = bild
+  $('bild').onclick = ereignis => {
+    const i = von + Math.floor((ereignis.offsetX * B / $('bild').clientWidth - l) / breite)
+    k = i < von || i > bis || i === k ? null : i
+    zeichne()
+  }
+
+  const kasten = (was, wert) => `<div><small>${was}</small><b>${wert}</b></div>`
+  $('werte').innerHTML = kasten('Erwartungswert μ = n · p', komma(mu, 2))
+    + kasten('Standardabweichung σ', komma(sigma, 2) + (sigma > 3 ? ' (> 3)' : ''))
+    + (s ? kasten(`P(${links} ≤ X ≤ ${rechts})`, komma(summe(links, rechts), 4)) : '')
+    + (k === null ? kasten('Einzelne Säule', 'antippen') : kasten(`P(X = ${k})`, komma(P[k], 4)) + kasten(`P(X ≤ ${k})`, komma(Math.min(1, summe(0, k)), 4)))
+  document.querySelectorAll('#wahl button').forEach(knopf =>
+    knopf.setAttribute('aria-pressed', knopf.dataset.s ? Number(knopf.dataset.s) === s : nah))
+}
+
+for (const [wert, text] of [[0, 'keine'], [1, '1σ'], [2, '2σ'], [3, '3σ'], ['', 'Vergrößern']]) {
+  const knopf = document.createElement('button')
+  knopf.textContent = text
+  knopf.dataset.s = wert
+  knopf.onclick = () => { if (wert === '') nah = !nah; else s = wert; zeichne() }
+  $('wahl').append(knopf)
+}
+const lies = (id, setze) => $(id).addEventListener('input', () => {
+  const feld = $(id), wert = Number(feld.value)
+  if (feld.value !== '' && wert >= Number(feld.min) && wert <= Number(feld.max)) { setze(wert); zeichne() }
+})
+for (const id of ['n', 'nz']) lies(id, wert => { n = Math.round(wert) })
+for (const id of ['p', 'pz']) lies(id, wert => { p = wert })
+for (const id of ['nz', 'pz']) $(id).addEventListener('blur', zeichne)
+new ResizeObserver(zeichne).observe(document.body)
+</script>
+</body>
+</html>

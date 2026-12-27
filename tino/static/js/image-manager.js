@@ -1,5 +1,6 @@
 import { BinaryPreview } from './editor-binary.js'
 import { bucketPath } from './git-api.js'
+import { isSimulation } from './simulation.js'
 import { t } from './i18n.js'
 
 /** Folder inside every bucket that holds its images. */
@@ -37,7 +38,7 @@ export class ImageManager {
 
   /** Names must survive URLs and file systems alike. */
 
-  static _cleanFile(file) {
+  static cleanFile(file) {
     const name = file.name.normalize('NFC').replace(/[\\/#?%:*"<>|]/gu, '-')
     return new File([file], name, { type: file.type })
   }
@@ -49,7 +50,7 @@ export class ImageManager {
    */
 
   async store(slug, files) {
-    const clean = files.map(ImageManager._cleanFile)
+    const clean = files.map(ImageManager.cleanFile)
     const { uploaded } = await this.app.api.uploadFiles(slug, clean, IMAGE_DIR, true)
     await this.app.fileTree.reloadBuckets([slug])
     return uploaded
@@ -99,7 +100,8 @@ export class ImageManager {
     try {
       const paths = await getPaths()
       if (bucket === this.app.bucket && currentFile === this.app.currentFile)
-        this._write(paths, pos)
+        this._write(paths
+          .map(path => `#image("/${path.replace(/["\\]/gu, '\\$&')}")`).join('\n'), pos)
     }
     catch (err) {
       this.app.toast.error(t('Could not insert image: {error}', { error: err.message }))
@@ -108,7 +110,7 @@ export class ImageManager {
 
   /* Paths start at the bucket root, so they stay valid when a document moves. */
 
-  _write(paths, pos) {
+  _write(text, pos) {
     const { view } = this.app.els.editor
     const near = Math.min(pos, view.state.doc.length)
 
@@ -121,8 +123,7 @@ export class ImageManager {
     /* Dropped behind a text, start a new line, else a heading would swallow it. */
 
     const lead = at === line.to && line.text.trim() ? '\n' : ''
-    const insert = lead + paths
-      .map(path => `#image("/${path.replace(/["\\]/gu, '\\$&')}")`).join('\n')
+    const insert = lead + text
     view.dispatch({
       changes: { from: at, insert },
       scrollIntoView: true,
@@ -172,6 +173,17 @@ export class ImageManager {
       this._insertStored(pos, () => this.store(this.app.bucket, images))
     else if (BinaryPreview.isImage(path))
       this.insert(this.app.fileTree.drag.dragBucket, path, pos)
+    else if (isSimulation(path))
+      this._linkSimulation(this.app.fileTree.drag.dragBucket, path, pos)
+  }
+
+  /** Write a link to a simulation of the same bucket into the document. */
+
+  _linkSimulation(slug, path, pos) {
+    if (slug !== this.app.bucket)
+      this.app.toast.error(t('Only simulations of the same bucket can be linked.'))
+    else if (this.canInsert())
+      this._write(`#underline(link("${path.split('/').pop()}")[Simulation öffnen])`, pos)
   }
 
   /** A file dropped next to a target would otherwise replace the whole app. */

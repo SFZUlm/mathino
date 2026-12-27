@@ -54,6 +54,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
 - **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren, nur für Administratoren
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
+- **Simulationen:** HTML-Dateien liegen in einem eigenen Ordner je Bucket und öffnen sich neben der Aufgabe, aus der Liste oder über einen Link in der Typst-Datei wie `#link("binomial.html?n=50&p=0.3")[Simulation öffnen]`. Sie laufen abgeschottet: ohne Zugriff auf MATHINO, die Anmeldung oder das Internet, deshalb muss alles in der einen Datei stehen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
 ![Übersicht](bilder/overview.png)

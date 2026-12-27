@@ -1,5 +1,6 @@
 import { PreviewZoom } from './preview-zoom.js'
 import { SINGLE_ITEM } from './constants.js'
+import { followLink, isSimulation, simulationFrame } from './simulation.js'
 import { cropPage } from './page-crop.js'
 import { personal } from './personal-settings.js'
 import { t } from './i18n.js'
@@ -35,6 +36,7 @@ export class PreviewPane {
 
   bind() {
     this._zoom.bind()
+    this._page.addEventListener('click', evt => followLink(this.app, this._file, evt))
     this._pdf.addEventListener('click', () => this._downloadPdf())
     this._wish.addEventListener('click', () => this.app.wishes.openDialog(this._file.slug, this._file.path))
   }
@@ -54,19 +56,23 @@ export class PreviewPane {
   async show(file, force) {
     const isSame = file && this._file && !this._isEmpty
       && file.slug === this._file.slug && file.path === this._file.path
+      && (file.query || '') === (this._file.query || '')
     if (isSame && !force)
       return
     this._file = file
     this._isEmpty = false
     this._renderGen = (this._renderGen || 0) + SINGLE_ITEM
     const isTyp = Boolean(file && file.path.endsWith(TYPST))
+    this._showSimulation(file && isSimulation(file.path) ? file : null)
     this._pdf.classList.toggle('hidden', !isTyp)
     this._wish.classList.toggle('hidden', !isTyp)
     this.markWish()
-    this._name.textContent = file ? file.path.split('/').pop().replace(/\.typ$/u, '') : ''
+    this._name.textContent = file ? file.path.split('/').pop().replace(/\.(?:typ|html)$/u, '') : ''
     this._name.title = file ? this.app.bucketDisplayName(file.slug) + ': ' + file.path : ''
     if (isTyp)
       await this._compile(!isSame)
+    else if (this._frame)
+      this._page.replaceChildren()
     else
       this._message(file
         ? t('No preview available for this file.') : t('Click a file on the left to see it here.'))
@@ -83,6 +89,17 @@ export class PreviewPane {
     this._renderGen += SINGLE_ITEM
     this._isEmpty = true
     this._page.replaceChildren()
+    this._showSimulation(null)
+  }
+
+  /** A simulation fills the whole window instead of a page; null for none. */
+
+  _showSimulation(file) {
+    this._frame?.remove()
+    this._frame = file ? simulationFrame(file) : null
+    this.root.classList.toggle('has-simulation', Boolean(file))
+    if (file)
+      this._page.parentElement.append(this._frame)
   }
 
   _message(text) {

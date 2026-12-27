@@ -17,6 +17,8 @@ from ..services.file import FileService
 
 logger = logging.getLogger(__name__)
 
+_ACTIVE_SUFFIXES = {'.htm', '.html', '.svg', '.xhtml', '.xml'}
+
 router = APIRouter(prefix='/api/buckets/{slug}/files', tags=['files'])
 
 
@@ -29,12 +31,12 @@ async def list_files(
 ):
     '''List all files and directories in a bucket (excludes .git and .meta.yml).
 
-    Readers only get the ``.typ`` files, the only ones they can open.
+    Readers only get the documents and simulations, the only files they can open.
     '''
     logger.debug('Listing files for %s (user: %s)', slug, user.username)
     files = svc.list(slug)
     return files if source else [
-        entry for entry in files if entry.type == 'file' and entry.path.endswith('.typ')
+        entry for entry in files if entry.type == 'file' and entry.path.endswith(('.typ', '.html'))
     ]
 
 
@@ -72,7 +74,9 @@ async def raw_file(
     if target is None:
         raise HTTPException(404, 'File not found')
 
-    return FileResponse(target)
+    # Files with scripts must not run with the session of the user.
+    is_active = target.suffix.lower() in _ACTIVE_SUFFIXES
+    return FileResponse(target, headers={'Content-Security-Policy': 'sandbox'} if is_active else None)
 
 
 @router.get('/{path:path}')

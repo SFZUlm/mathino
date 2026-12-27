@@ -209,6 +209,23 @@ export class ViewPanes {
     this.app.preview.focusActive()
   }
 
+  /** Open a file in the other window, which leaves the current one as it is. */
+
+  openBeside(file) {
+    const other = PREVIEWS.find(number => number !== this._active)
+    this.app.preview.assign(other, file)
+    if (this.app.overview.isOpen) {
+      this._before = new Set(PREVIEWS)
+      this.app.overview.leave()
+    }
+    if (NARROW.matches)
+      this._show(other)
+    else {
+      this._shown.add(other)
+      this.render()
+    }
+  }
+
   _hide(number) {
     const other = PREVIEWS.find(item => item !== number)
     if (this._shown.has(other)) {
