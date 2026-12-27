@@ -24,7 +24,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from . import config, settings
+from . import config, settings, wishes
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_editor
 
@@ -198,6 +198,7 @@ def move_entries(slug: str, body: Move, user=Depends(require_editor),
             known = json.loads(other.read_text(encoding='utf-8')) if other.exists() else {}
             store(file.parent, body.target, known | moved)
             store(file.parent, slug, data)
+    wishes.move(slug, body.old_path, body.target, body.new_path)
     return {'ok': True}
 
 

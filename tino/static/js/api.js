@@ -76,6 +76,30 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/feedback/' + id + '/withdraw', { token })
   }
 
+  // ── Wishes to look at a task more closely, with the name ──
+
+  /** Those for the user and those the user sent. */
+
+  wishes() {
+    return this._fetch('api/wishes')
+  }
+
+  wishRecipients(slug) {
+    return this._fetch('api/wishes/recipients/' + encodeURIComponent(slug))
+  }
+
+  sendWish(wish) {
+    return this._json('POST', 'api/wishes', wish)
+  }
+
+  seeWishes() {
+    return this._fetch('api/wishes/seen', { method: 'POST' })
+  }
+
+  deleteWish(id) {
+    return this._fetch('api/wishes/' + id, { method: 'DELETE' })
+  }
+
   /** Take a tag of the administrators off all tasks of all buckets (admin only). */
 
   clearTagEverywhere(id) {

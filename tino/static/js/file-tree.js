@@ -465,6 +465,9 @@ export class FileTree {
     const dot = kindOf(node.path) === TASK && this.app.progress.dot(this._renderSlug, node.path)
     if (dot)
       li.querySelector('.file-icon').nextElementSibling.after(dot)
+    const wish = this.app.wishes.badge(this._renderSlug, node.path)
+    if (wish)
+      li.querySelector('.file-icon').nextElementSibling.after(wish)
     this._mark(li, this._renderSlug)
     parent.appendChild(li)
   }

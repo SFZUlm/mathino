@@ -41,6 +41,7 @@ export class SettingsDialog {
     const tabs = make('div', 'template-tabs')
     ;[
       ['personal', t('Personal')],
+      ['wishes', t('Wishes')],
       ['admin', t('Administration')],
       ['groups', t('Groups')],
       ['login', t('Login')],
@@ -75,7 +76,7 @@ export class SettingsDialog {
 
   /** @param {string} [name] - Tab to show first. */
 
-  open(name = 'personal') {
+  open(name = this.app.wishes.hasNews ? 'wishes' : 'personal') {
     this._lock(this._tabs.get('admin'), t('Administration'))
     this._lock(this._tabs.get('groups'), t('Groups'))
     this._lock(this._tabs.get('login'), t('Login'))
@@ -117,6 +118,15 @@ export class SettingsDialog {
     this._overlay.classList.remove('visible')
   }
 
+  /** The wishes changed: draw their tab again if it is open. */
+
+  showWishes() {
+    const tab = this._tabs.get('wishes')
+    tab.classList.toggle('has-news', this.app.wishes.hasNews)
+    if (tab.classList.contains('active') && this._overlay.classList.contains('visible'))
+      this._body.replaceChildren(...this.app.wishes.render())
+  }
+
   _show(name) {
     this._tabs.forEach((tab, key) => tab.classList.toggle('active', key === name))
     const render = {
@@ -125,9 +135,12 @@ export class SettingsDialog {
       groups: () => this._groups.render(),
       login: () => this._login.render(),
       personal: () => this._personal(),
+      wishes: () => this.app.wishes.render(),
     }
     this._body.replaceChildren(...render[name]())
     this._body.scrollTop = 0
+    if (name === 'wishes')
+      this.app.wishes.see()
   }
 
   // ── Personal ──

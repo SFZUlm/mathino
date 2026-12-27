@@ -198,6 +198,10 @@ export class PreviewManager {
 
   /** Show the pages again after other margins were chosen. */
 
+  markWishes() {
+    this._panes.forEach(pane => pane.markWish())
+  }
+
   recrop() {
     this._panes.forEach(pane => pane.recrop())
   }
