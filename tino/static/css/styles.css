@@ -160,6 +160,9 @@ body {
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
   flex-shrink: 0;
   margin-right: 8px;
   color: var(--logo-main-colour);
@@ -168,6 +171,24 @@ body {
   letter-spacing: 0.04em;
   line-height: 1;
   user-select: none;
+}
+
+/* The first letter is the symbol of MATHINO, with the traffic light. */
+.logo-m {
+  height: 1.08em;
+}
+
+.logo-m path {
+  fill: none;
+  stroke: var(--logo-main-colour);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 28;
+}
+
+.logo-m circle {
+  stroke: var(--bg-secondary);
+  stroke-width: 6;
 }
 
 .material-symbols-outlined {
