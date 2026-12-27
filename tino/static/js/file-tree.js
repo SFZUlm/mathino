@@ -272,6 +272,8 @@ export class FileTree {
 
   _storeTree(slug, files) {
     const nodes = TreeBuilder.build(files)
+    if (slug === this.app.simulations.slug)
+      this.app.simulations.load()
     this._trees.set(slug, {
       collapsed: pruneCollapsedPaths(nodes, loadCollapsedPaths(slug)),
       filePaths: new Set(files.map(fl => fl.path)),
@@ -375,7 +377,7 @@ export class FileTree {
   _renderBucket(parent, bkt, query) {
     const tree = this._trees.get(bkt.slug)
     const nodes = tree
-      ? filterNodes(FileTree._withOwnFolders(tree.nodes, this.canEdit(bkt.slug)), query) : []
+      ? filterNodes(FileTree._withOwnFolders(tree.nodes, this._offeredFolders(bkt.slug)), query) : []
     if (query && !nodes.length)
       return
 
@@ -391,12 +393,21 @@ export class FileTree {
     parent.appendChild(li)
   }
 
-  /** Put the folders for images and simulations first and offer them even before they exist. */
+  /** Folders that are shown before they exist, so that files can be dropped on them. */
 
-  static _withOwnFolders(nodes, canEdit) {
+  _offeredFolders(slug) {
+    if (!this.canEdit(slug))
+      return []
+    const { slug: shared } = this.app.simulations
+    return !shared || shared === slug ? OWN_FOLDERS : [IMAGE_DIR]
+  }
+
+  /** Put the folders for images and simulations first. */
+
+  static _withOwnFolders(nodes, offered) {
     const isOwn = node => OWN_FOLDERS.includes(node.path) && node.type === 'directory'
     const folders = OWN_FOLDERS.map(path => nodes.find(node => isOwn(node) && node.path === path)
-      || (canEdit && { children: [], name: path, path, type: 'directory' })).filter(Boolean)
+      || (offered.includes(path) && { children: [], name: path, path, type: 'directory' })).filter(Boolean)
     return [...folders, ...nodes.filter(node => !isOwn(node))]
   }
 

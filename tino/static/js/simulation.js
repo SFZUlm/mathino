@@ -63,18 +63,54 @@ const numbered = (path, files) => {
     .sort((nameA, nameB) => numberOf(nameB) - numberOf(nameA))[0] || null
 }
 
+/** Simulations in the bucket with the Typst packages, which all buckets can use. */
+
+export class SharedSimulations {
+
+  /** @param {TinoApp} app - Main application instance. */
+
+  constructor(app) {
+    this.app = app
+    this.slug = null
+    this.paths = new Set()
+  }
+
+  async load() {
+    const { bucket, paths } = await this.app.api.simulations().catch(() => ({ bucket: null, paths: [] }))
+    this.slug = bucket
+    this.paths = new Set(paths)
+  }
+
+  /** Whether everybody may see this file, whatever their role in its bucket is. */
+
+  has(file) {
+    return Boolean(file) && file.slug === this.slug && this.paths.has(file.path)
+  }
+
+  /** The bucket for a new simulation: the shared one if the user may write there. */
+
+  homeFor(slug) {
+    return this.slug && this.app.fileTree.canEdit(this.slug) ? this.slug : slug
+  }
+
+}
+
 /**
- * The simulation that a link in a file means, seen from the folder of that file.
- * The folder for simulations need not be named.
+ * The simulation that a link in a file means, seen from the folder of that file:
+ * one of the same bucket, else one for all buckets. The folder for simulations
+ * need not be named.
  */
 
-const target = (file, href, files) => {
-  const url = new URL(href, new URL(file.path.split('/').map(encodeURIComponent).join('/'), 'http://bucket/'))
+const target = (app, file, href) => {
+  const folder = 'http://bucket/' + file.path.split('/').map(encodeURIComponent).join('/')
+  const url = new URL(href, folder)
   const named = decodeURIComponent(url.pathname.slice(1))
   const inFolder = `${SIMULATION_DIR}/${decodeURIComponent(new URL(href, 'http://bucket/').pathname.slice(1))}`
-  const path = [named, inFolder].find(name => files.has(name))
-    || numbered(named, files) || numbered(inFolder, files) || named
-  return { path, query: url.search, slug: file.slug }
+  const find = files => [named, inFolder].find(name => files.has(name))
+    || numbered(named, files) || numbered(inFolder, files)
+  const own = find(app.fileTree.filesOf(file.slug))
+  const shared = own ? null : find(app.simulations.paths)
+  return { isFound: Boolean(own || shared), path: own || shared || named, query: url.search, slug: shared ? app.simulations.slug : file.slug }
 }
 
 /**
@@ -93,10 +129,9 @@ export const followLink = (app, file, evt) => {
   }
   else if (RELATIVE.test(href)) {
     evt.preventDefault()
-    const files = app.fileTree.filesOf(file.slug)
-    const simulation = target(file, href, files)
-    if (!files.has(simulation.path))
-      app.toast.error(t('There is no simulation “{name}” in this bucket. Is the file named differently?', { name: simulation.path }))
+    const { isFound, ...simulation } = target(app, file, href)
+    if (!isFound)
+      app.toast.error(t('There is no simulation “{name}”. Is the file named differently?', { name: simulation.path }))
     else if (app.viewPanes.isEditorMode)
       window.open(urlOf(simulation), '_blank', 'noopener')
     else

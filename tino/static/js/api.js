@@ -185,6 +185,12 @@ export class TinoAPI extends GitAPI {
     return this._fetch('api/groups')
   }
 
+  /** Simulations for all buckets: `{ bucket, paths }`. */
+
+  simulations() {
+    return this._fetch('api/simulations')
+  }
+
   /** Groups that can be picked above the buckets: `{ buckets, groups, name }`. */
 
   classes() {

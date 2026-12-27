@@ -2,7 +2,7 @@
 
 import pytest
 
-from tino import dependencies
+from tino import config, dependencies
 from tino.models import AccessEntry
 
 from .conftest import NOBODY, VIEWER
@@ -47,6 +47,23 @@ def test_only_html_files(reader, path):
 
 def test_outsider_sees_nothing(login, seeded):  # pylint: disable=unused-argument
     assert login(NOBODY).get(f'{URL}/sim/coin.html').status_code == 403
+
+
+def test_everybody_uses_the_shared_ones(login, app_buckets, seeded, monkeypatch):  # pylint: disable=unused-argument
+    monkeypatch.setattr(config, 'TINO_PACKAGE_DIR', config.TINO_BUCKET_DIR / 'packages')
+    client = login(NOBODY)
+    assert client.get('/api/simulations').json() == {'bucket': None, 'paths': []}
+    app_buckets.create('packages', access=[AccessEntry(group='x', role='editor')])
+    svc = dependencies.get_file_service()
+    for path in ('simulationen/coin.html', 'other.html', 'local/a/lib.typ'):
+        svc.write('packages', path, 'x')
+    assert client.get('/api/simulations').json() == {
+        'bucket': 'packages', 'paths': ['simulationen/coin.html']}
+    base = '/api/buckets/packages/simulation'
+    assert client.get(f'{base}/simulationen/coin.html').status_code == 200
+    assert client.get(f'{base}/other.html').status_code == 403
+    assert client.get(f'{base}/simulationen/..%2Fother.html').status_code == 403
+    assert client.get('/api/buckets/packages/files').status_code == 403
 
 
 def test_raw_html_runs_no_script(login, seeded):  # pylint: disable=unused-argument

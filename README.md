@@ -55,7 +55,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Klassen:** Jede Gruppe lässt sich als Klasse kennzeichnen. Über der Bucket-Liste wählen Administratoren dann eine Klasse aus und sehen nur deren Buckets und Arbeitspakete. An den Zugriffsrechten ändert das nichts, und Schüler sehen davon nichts
 - **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren, nur für Administratoren
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
-- **Simulationen:** HTML-Dateien liegen in einem eigenen Ordner je Bucket und öffnen sich neben der Aufgabe, aus der Liste oder über einen Link in der Typst-Datei wie `#link("binomial.html?n=50&p=0.3")[Simulation öffnen]`. Sie laufen abgeschottet: ohne Zugriff auf MATHINO, die Anmeldung oder das Internet, deshalb muss alles in der einen Datei stehen
+- **Simulationen:** HTML-Dateien liegen für alle Buckets gemeinsam im Ordner „Simulationen“ des Buckets `packages`, neben den eigenen Typst-Paketen, und öffnen sich neben der Aufgabe, aus der Liste oder über einen Link in der Typst-Datei wie `#link("binomial.html?n=50&p=0.3")[Simulation öffnen]`. Alle Angemeldeten dürfen sie öffnen, auch ohne Zugriff auf `packages`. Sie laufen abgeschottet: ohne Zugriff auf MATHINO, die Anmeldung oder das Internet, deshalb muss alles in der einen Datei stehen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
 ![Übersicht](bilder/overview.png)
