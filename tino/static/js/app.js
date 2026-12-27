@@ -9,6 +9,7 @@ import { FileTree } from './file-tree.js'
 import { FontManager } from './font-manager.js'
 import { ImageGallery } from './image-gallery.js'
 import { ImageManager } from './image-manager.js'
+import { Packages } from './packages.js'
 import { PanelResize } from './panel-resize.js'
 import { Place } from './place.js'
 import { PreviewManager } from './preview-manager.js'
@@ -99,6 +100,7 @@ class TinoApp {
     this.clippy = new Clippy(this)
     this.settingsDialog = new SettingsDialog(this)
     this.statistics = new StatisticsDialog(this)
+    this.packages = new Packages(this)
     this.wishes = new Wishes(this)
   }
 
@@ -114,6 +116,7 @@ class TinoApp {
     await this._loadUser()
     await Promise.all([this.api.settings().then(settings => this.useSettings(settings)), this.place.load()])
     this.statistics.watchFeedback()
+    this.packages.watch()
     this.wishes.watch()
     this.settingsDialog.reopen()
     await this.fileTree.loadBuckets()
@@ -174,6 +177,7 @@ class TinoApp {
     this.gallery.bind()
     this.overview.bind()
     this.settingsDialog.bind()
+    this.packages.bind()
     this.statistics.bind()
   }
 

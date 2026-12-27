@@ -14,6 +14,7 @@ from .feedback import router as feedback_router
 from .mcp.server import mcp as mcp_server
 from .mcp.server import mcp_asgi_app
 from .middleware import register_middleware
+from .packages import router as packages_router
 from .pages import STATIC_DIR, BuildFiles, FreshFiles
 from .pages import router as pages_router
 from .place import router as place_router
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(pages_router)
     app.include_router(misc.router)
+    app.include_router(packages_router)
     app.include_router(place_router)
     app.include_router(progress_router)
     app.include_router(feedback_router)

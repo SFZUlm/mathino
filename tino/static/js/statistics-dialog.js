@@ -4,6 +4,7 @@ import { activity, byTopic, collectParts, neglected, summarize, toRepeat, weakes
 import { MIN_WEEKS, regularity } from './regularity.js'
 import { formatDate, formatDay, formatNumber, t } from './i18n.js'
 import { RATING_STEPS, ratingBar, ratingLegend } from './rating-bar.js'
+import { Packages } from './packages.js'
 import { FeedbackPanel } from './feedback-panel.js'
 import { TaskTopics } from './task-topics.js'
 import { make } from './dom.js'
@@ -131,6 +132,7 @@ export class StatisticsDialog {
     try {
       const buckets = await this.app.fileTree.allBuckets()
       this._parts = (await Promise.all(buckets.map(({ slug }) => this._load(slug)))).flat()
+      this._packages = (await this.app.packages.details()).filter(item => item.is_mine)
       await this._feedback.load()
       const used = buckets.filter(({ slug }) => this._parts.some(part => part.slug === slug))
       const option = (value, text) => {
@@ -181,6 +183,7 @@ export class StatisticsDialog {
     this._body.replaceChildren(
       StatisticsDialog._tiles(parts, all, regular),
       ...this._advice(all, topics),
+      ...this._workPackages(),
       make('h3', 'form-label', t('By topic')),
       ratingLegend([
         { className: 'unrated', label: t('done, not rated') },
@@ -239,6 +242,37 @@ export class StatisticsDialog {
     const box = make('div', 'settings-result')
     box.append(...lines.map(line => make('p', '', line)))
     return [box]
+  }
+
+  // ── Packages ──
+
+  /** Which packages are finished and which are still open. */
+
+  _workPackages() {
+    if (!this._packages.length)
+      return []
+    const finished = this._packages.filter(({ isDone }) => isDone).length
+    const open = Packages.sort(this._packages.filter(({ isDone }) => !isDone))
+    return [
+      make('h3', 'form-label', t('Work packages')),
+      make('p', 'settings-hint', open.length
+        ? t('{done} of {all} packages finished. Still open:', { all: this._packages.length, done: finished })
+        : t('All {all} packages finished. Well done!', { all: this._packages.length })),
+      ...open.map(item => {
+        const row = make('button', 'stat-package')
+        row.title = t('Show the packages')
+        row.addEventListener('click', () => {
+          this.close()
+          this.app.packages.open()
+        })
+        const due = make('span', 'settings-hint', Packages.dueText(item))
+        due.classList.toggle('late', Packages.isLate(item))
+        const head = make('span', 'stat-topic-head')
+        head.append(make('span', 'stat-topic-name', item.title), due, make('span', 'stat-average', Packages.countText(item)))
+        row.append(head, Packages.bar(item))
+        return row
+      }),
+    ]
   }
 
   // ── Topics ──

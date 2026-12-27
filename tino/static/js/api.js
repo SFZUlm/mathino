@@ -76,6 +76,28 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/feedback/' + id + '/withdraw', { token })
   }
 
+  // ── Packages of tasks ──
+
+  packages() {
+    return this._fetch('api/packages')
+  }
+
+  /** Names of the groups that can get one (admin only). */
+
+  packageGroups() {
+    return this._fetch('api/packages/groups')
+  }
+
+  /** Change a package, or make a new one without an id (admin only). */
+
+  savePackage(id, data) {
+    return this._json(id ? 'PUT' : 'POST', 'api/packages' + (id ? '/' + id : ''), data)
+  }
+
+  deletePackage(id) {
+    return this._fetch('api/packages/' + id, { method: 'DELETE' })
+  }
+
   /** Where the user stopped the last time. */
 
   place() {

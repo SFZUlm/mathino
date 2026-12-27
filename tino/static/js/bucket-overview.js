@@ -2,6 +2,7 @@ import { RATINGS, colourRating, isLit, nextRating, ratingLabel } from './task-ra
 import { OverviewFilter, isWorked, partDate } from './overview-filter.js'
 import { downloadCsv, progressCsv } from './overview-export.js'
 import { OverviewFind } from './overview-find.js'
+import { OverviewPick } from './overview-pick.js'
 import { OverviewReset } from './overview-reset.js'
 import { OverviewTags } from './overview-tags.js'
 import { TaskTopics } from './task-topics.js'
@@ -35,6 +36,10 @@ export class BucketOverview {
     /** Slugs of the chosen buckets, or null for the current one. */
 
     this._chosen = null
+
+    /** Shown package: its title and the ids of its tasks, or null. */
+
+    this._package = null
     this._active = {}
     this._tasks = []
 
@@ -64,6 +69,8 @@ export class BucketOverview {
       },
       () => this._tasks.filter(({ id }) => !this._cards.get(id).hidden),
     )
+    this.pick = new OverviewPick(app, () => this._sync(), () => this._tasks.filter(({ id }) => !this._cards.get(id).hidden))
+    this._packageBar = make('div', 'pick-bar')
     this._showAll = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
     this._focusBar = make('div', 'overview-filter')
     this._focusBar.append(this._showAll)
@@ -79,11 +86,12 @@ export class BucketOverview {
     document.getElementById('btn-overview-bucket')
       .addEventListener('click', () => this._choose(this._chosen ? null : this.app.fileTree.slugs))
     const right = make('div', 'overview-right')
-    right.append(document.getElementById('btn-overview-export'), this._legend())
+    right.append(this.pick.button, document.getElementById('btn-overview-export'), this._legend())
     const row = make('div', 'overview-find')
     row.append(this._find.search, this._tags.bar, this._find.topics)
     this._filter.bar.append(right, row)
-    this._filter.bar.after(this._focusBar)
+    this._filter.bar.after(this.pick.bar, this._packageBar, this._focusBar)
+    this._packageBar.hidden = true
     this._showAll.addEventListener('click', () => this.app.viewPanes.hideBeside())
     document.getElementById('btn-overview-export')
       .addEventListener('click', () => this._export())
@@ -133,6 +141,33 @@ export class BucketOverview {
 
   isChosen(slug) {
     return this.isOpen && this._chosen !== null && this._chosen.has(slug)
+  }
+
+  /** Only administrators make packages. */
+
+  showPicking(canEdit) {
+    this.pick.button.classList.toggle('hidden', !canEdit)
+  }
+
+  /** Show only the tasks of a package, to work on them one after the other. */
+
+  async showPackage({ tasks, title }) {
+    const slugs = [...new Set(tasks.map(({ slug }) => slug))]
+    if (!slugs.includes(this.app.bucket) && !await this.app.activateBucket(slugs[0]))
+      return
+    if (!this.isOpen)
+      await this.open(this.app.bucket)
+    this.app.viewPanes.hideBeside()
+    this._package = { ids: new Set(tasks.map(({ id }) => id)), title }
+    const all = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
+    all.addEventListener('click', () => this._leavePackage())
+    this._packageBar.replaceChildren(make('span', 'material-symbols-outlined', 'inventory_2'), make('strong', '', title), all)
+    this._choose(slugs.length > 1 ? slugs : null)
+  }
+
+  _leavePackage() {
+    this._package = null
+    this._choose(null)
   }
 
   /** Slugs of the buckets that are shown, the current one first. */
@@ -235,7 +270,7 @@ export class BucketOverview {
   /** Whether anything is chosen or searched. */
 
   get _isFiltered() {
-    return this._filter.mode !== 'all' || this._tags.isActive || this._find.isActive
+    return Boolean(this._package) || this._filter.mode !== 'all' || this._tags.isActive || this._find.isActive
   }
 
   /** Load the shown bucket again, and all others if they are wanted. */
@@ -343,7 +378,15 @@ export class BucketOverview {
     const icon = make('span', 'material-symbols-outlined task-icon', topic.icon)
     icon.title = topic.name
     head.append(icon, text)
-    head.addEventListener('click', () => this.app.fileTree.openIn(task.slug, task.path))
+    const check = make('span', 'material-symbols-outlined task-pick')
+    check.setAttribute('aria-hidden', 'true')
+    head.prepend(check)
+    head.addEventListener('click', () => {
+      if (this.pick.isActive)
+        this.pick.toggle(task)
+      else
+        this.app.fileTree.openIn(task.slug, task.path)
+    })
     return head
   }
 
@@ -603,7 +646,8 @@ export class BucketOverview {
   /** Whether a task passes the search and the filters for whole tasks. */
 
   _isWanted(task) {
-    return this._scope.includes(task.slug) && this._tags.matches(task) && this._find.matches(task)
+    return this._scope.includes(task.slug)
+      && (!this._package || this._package.ids.has(task.id)) && this._tags.matches(task) && this._find.matches(task)
   }
 
   /** Put the saved entries into the cards without rebuilding them. */
@@ -627,6 +671,10 @@ export class BucketOverview {
       card.hidden = focused ? task.id !== focused : !isWanted || (!shown && !all)
       if (!card.hidden)
         visible.add(task.slug)
+      const isPicked = this.pick.isActive && this.pick.has(task.id)
+      card.classList.toggle('picked', isPicked)
+      card.querySelector('.task-pick').textContent = isPicked ? 'check_box' : 'check_box_outline_blank'
+      card.querySelector('.task-open').title = this.pick.isActive ? t('Choose this task') : t('Open task')
       card.querySelector('.task-tags').replaceChildren(...this._tags.labels(task))
       card.classList.toggle('complete', BucketOverview._isComplete(task, entry))
       const head = card.querySelector('.task-open')
@@ -656,6 +704,8 @@ export class BucketOverview {
     })
     this._filter.bar.hidden = Boolean(focused) || (!this._chosen && this.app.fileTree.slugs.length < 2 && !this._tasks.some(task => task.sections.length))
     this._focusBar.hidden = !focused
+    this._packageBar.hidden = !this._package || Boolean(focused)
+    this._grid.classList.toggle('picking', this.pick.isActive)
     this._headings.forEach((heading, slug) => {
       heading.hidden = !this._chosen || Boolean(focused) || !visible.has(slug)
     })
