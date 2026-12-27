@@ -73,6 +73,15 @@
   grid-column: 1 / -1;
 }
 
+/* Name of a bucket above its tasks, if several are shown. */
+.overview-bucket {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  font-size: calc(13px * var(--font-scale));
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .task-card {
   --topic: var(--text-secondary);
 

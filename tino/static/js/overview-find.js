@@ -1,4 +1,5 @@
 import { TaskTopics } from './task-topics.js'
+import { taskId } from './task-parser.js'
 import { make } from './dom.js'
 import { t } from './i18n.js'
 
@@ -41,7 +42,7 @@ export class OverviewFind {
     this._chosen = new Set()
     this.topics = make('div', 'topic-filter')
     this.search = make('input', 'form-input overview-search')
-    Object.assign(this.search, { placeholder: t('Search tasks'), maxLength: 100, type: 'search' })
+    Object.assign(this.search, { placeholder: t('Search tasks'), title: t('Search the tasks and solutions of all buckets'), maxLength: 100, type: 'search' })
     this.search.setAttribute('aria-label', t('Search tasks'))
     this.search.addEventListener('input', () => {
       this._words = plain(this.search.value).split(/\s+/u).filter(Boolean)
@@ -50,9 +51,15 @@ export class OverviewFind {
     })
     this._words = []
 
-    /** Paths of the tasks that the server found by their text. */
+    /** Ids of the tasks that the server found by their text. */
 
     this._found = new Set()
+  }
+
+  /** Whether words are searched, not only types. */
+
+  get isSearching() {
+    return this._words.length > 0
   }
 
   get isActive() {
@@ -61,8 +68,8 @@ export class OverviewFind {
 
   /** Show a button for each type; tasks without one only get theirs if there are any. */
 
-  render(tasks, slug) {
-    this._slug = slug
+  render(tasks) {
+    this._slugs = [...new Set(tasks.map(({ slug }) => slug))]
     this._ask()
     const all = this.app.settings ? this.app.settings.topics : []
     const list = tasks.some(task => this._shortOf(task) === NO_TOPIC)
@@ -110,11 +117,14 @@ export class OverviewFind {
       return
     }
     this._timer = setTimeout(async () => {
-      const slug = this._slug
-      const paths = await this.app.progress.find(slug, words).catch(() => [])
-      if (slug !== this._slug || words !== this._words.join(' '))
+      const slugs = this._slugs
+      const found = await Promise.all(slugs.map(async slug => {
+        const paths = await this.app.progress.find(slug, words).catch(() => [])
+        return paths.map(path => taskId(slug, path))
+      }))
+      if (slugs !== this._slugs || words !== this._words.join(' '))
         return
-      this._found = new Set(paths)
+      this._found = new Set(found.flat())
       this._onChange()
     }, DELAY_MS)
   }
@@ -124,7 +134,7 @@ export class OverviewFind {
   matches(task) {
     if (this._chosen.size && !this._chosen.has(this._shortOf(task)))
       return false
-    if (this._found.has(task.path))
+    if (this._found.has(task.id))
       return true
     const { name, short } = this.app.topics.describe(task.topic)
     const text = plain([task.name, task.title, name, short].join(' '))

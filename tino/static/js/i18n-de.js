@@ -1,11 +1,13 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
+  'all buckets': 'alle-buckets',
   'last {date}': 'zuletzt {date}',
   'not worked on': 'nichts bearbeitet',
   'Close all buckets': 'Alle Buckets zuklappen',
   'Open the buckets again': 'Buckets wieder aufklappen',
   'Search tasks': 'Aufgaben durchsuchen',
+  'Search the tasks and solutions of all buckets': 'Durchsucht Aufgaben und Lösungen aller Buckets',
   'Only tasks of the type “{type}”': 'Nur Aufgaben vom Typ „{type}“',
   'Settled': 'Erledigt',
   'For example: part b, I do not understand the second step': 'Zum Beispiel: Teil b, den zweiten Schritt verstehe ich nicht',

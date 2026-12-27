@@ -7,6 +7,10 @@ const WHOLE_TASK = 'ganze Aufgabe'
 
 export const taskPaths = paths => [...paths].filter(path => kindOf(path) === TASK)
 
+/** Paths are only unique within a bucket. */
+
+export const taskId = (slug, path) => slug + '/' + path
+
 /** Name, title, topic and parts of a task, from what the server read in it. */
 
 export const buildTask = (path, { sections = [], title = '', topic = '' } = {}) => ({

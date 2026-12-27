@@ -152,6 +152,12 @@ export class FileTree {
     this._renderTree()
   }
 
+  /** Slugs of all buckets in the order of the list. */
+
+  get slugs() {
+    return this._buckets.map(({ slug }) => slug)
+  }
+
   bucketOf(slug) {
     return this._buckets.find(item => item.slug === slug) || null
   }

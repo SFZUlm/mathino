@@ -36,9 +36,9 @@ const rowsOf = (tasks, entryOf, filter) => tasks.flatMap(task => {
 
 /** The filtered parts as CSV that Excel and LibreOffice open. */
 
-export const progressCsv = (bucket, tasks, entryOf, filter, topicName, tagNames) => {
+export const progressCsv = (bucketName, tasks, entryOf, filter, topicName, tagNames) => {
   const lines = rowsOf(tasks, entryOf, filter).map(({ average, date, parts, ratings, task }) => csvLine([
-    date ? formatDate(date) : '', bucket, task.name, task.title, topicName(task.topic), tagNames(task.path), parts.join(', '),
+    date ? formatDate(date) : '', bucketName(task.slug), task.name, task.title, topicName(task.topic), tagNames(task), parts.join(', '),
     ratings, average,
   ]))
   return '\uFEFF' + [csvLine(HEADER), ...lines].join('\r\n') + '\r\n'
