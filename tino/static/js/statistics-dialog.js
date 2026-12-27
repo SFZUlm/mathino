@@ -22,13 +22,13 @@ const MAX_REPEAT = 12
 
 const LABEL_SHARE = 0.06
 
-/** How the types of regularity are shown, with a hint on what to do. */
+/** How the types of regularity are shown. */
 
 const WORKERS = {
-  occasional: { hint: 'Start small: two parts every week help more than twelve at once.', icon: '🦥', name: 'Occasional worker' },
-  seasonal: { hint: 'You get a lot done, but in bursts. Spread over the weeks you remember more of it.', icon: '🌾', name: 'Seasonal worker' },
-  steady: { hint: 'You keep at it regularly. If you can, do one more part every week.', icon: '🐢', name: 'Steady runner' },
-  workhorse: { hint: 'You work a lot and regularly. Keep going!', icon: '🐝', name: 'Workhorse' },
+  occasional: { icon: '🦥', name: 'Occasional worker' },
+  seasonal: { icon: '🌾', name: 'Seasonal worker' },
+  steady: { icon: '🐢', name: 'Steady runner' },
+  workhorse: { icon: '🐝', name: 'Workhorse' },
 }
 
 const percent = (count, total) => total ? Math.round(PERCENT * count / total) : 0
@@ -276,21 +276,18 @@ export class StatisticsDialog {
     ]
   }
 
-  /** What the type is made of, and what would help. */
+  /** What the type is made of. */
 
   static _regularity(regular) {
     if (!regular?.type)
       return []
-    const { hint, icon, name } = WORKERS[regular.type]
-    const box = make('div', 'settings-result')
-    box.append(make('p', '', icon + ' ' + t(name) + ': ' + t(hint)))
     const facts = [
       t('{count} of the last {all} weeks active', { all: regular.weeks, count: regular.active }),
       t('{share} % in the strongest week', { share: Math.round(regular.strongest) }),
       t('parts per week on average: {count}', { count: formatNumber(Math.round(regular.perWeek * TENTH) / TENTH) }),
     ]
     return [
-      make('h3', 'form-label', t('Regularity')), box,
+      make('h3', 'form-label', t('Regularity')),
       make('p', 'settings-hint', facts.join(' · ') + '. ' + t('All buckets count. Holidays are not a gap.')),
     ]
   }

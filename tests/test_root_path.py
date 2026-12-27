@@ -109,7 +109,7 @@ def test_authenticated_requests(sub_login, prefix):
     assert client.get(f'{prefix}/api/me').json()['username'] == 'admin'
     index = client.get(f'{prefix}/')
     assert index.status_code == 200
-    assert 'href="api/theme.css"' in index.text
+    assert 'href="api/theme.css?' in index.text
     assert client.get(f'{prefix}/js/urls.js').status_code == 200
 
 
