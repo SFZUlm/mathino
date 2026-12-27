@@ -109,6 +109,7 @@ class TinoApp {
     this._setLogoVersionTooltip()
     await this._loadUser()
     await this.useSettings(await this.api.settings())
+    this.statistics.watchFeedback()
     this.settingsDialog.reopen()
     await this.fileTree.loadBuckets()
     this._applyRoleVisibility()

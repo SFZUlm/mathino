@@ -25,6 +25,7 @@ import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
 import { TASK, canHaveKind, kindOf, shownName } from './task-kind.js'
+import { taskPaths } from './task-parser.js'
 import { t } from './i18n.js'
 
 /** `detail` of the second click of a double click. */
@@ -147,6 +148,20 @@ export class FileTree {
   }
 
   /** Role of the user in a bucket, or null if unknown. */
+
+  bucketOf(slug) {
+    return this._buckets.find(item => item.slug === slug) || null
+  }
+
+  /** Buckets whose source the user may read. */
+
+  readableBuckets() {
+    return this._buckets.filter(({ role, slug }) => role !== 'reader' && this._trees.has(slug))
+  }
+
+  taskPaths(slug) {
+    return taskPaths(this.orderedFiles(slug))
+  }
 
   roleOf(slug) {
     const bkt = this._buckets.find(item => item.slug === slug)

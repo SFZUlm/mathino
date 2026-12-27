@@ -3,10 +3,14 @@ import { buildTask, taskPaths } from './task-parser.js'
 import { activity, byTopic, collectParts, neglected, summarize, toRepeat, weakest } from './statistics.js'
 import { MIN_WEEKS, regularity } from './regularity.js'
 import { formatDate, formatDay, formatNumber, t } from './i18n.js'
+import { RATING_STEPS, ratingBar, ratingLegend } from './rating-bar.js'
+import { FeedbackPanel } from './feedback-panel.js'
 import { TaskTopics } from './task-topics.js'
 import { make } from './dom.js'
 
-const STEPS = [1, 1.5, 2, 2.5, 3]
+const STATISTICS = 'statistics'
+const FEEDBACK = 'feedback'
+const CHECK_MS = 300000
 const PERCENT = 100
 const TENTH = 10
 
@@ -17,10 +21,6 @@ const MAX_TICKS = 8
 /** Longest list of parts to repeat. */
 
 const MAX_REPEAT = 12
-
-/** Share of a bar from which on there is space for a number in it. */
-
-const LABEL_SHARE = 0.06
 
 /** How the types of regularity are shown. */
 
@@ -49,6 +49,9 @@ export class StatisticsDialog {
     this._select = make('select', 'form-input')
     this._select.setAttribute('aria-label', t('Buckets'))
     this._select.addEventListener('change', () => this._render())
+    this._feedback = new FeedbackPanel(app, () => this._render())
+    this._tabs = make('div', 'template-tabs')
+    this._tab = STATISTICS
   }
 
   bind() {
@@ -62,7 +65,7 @@ export class StatisticsDialog {
     dialog.setAttribute('role', 'dialog')
     dialog.setAttribute('aria-modal', 'true')
     dialog.setAttribute('aria-label', t('Statistics'))
-    dialog.append(title, this._body)
+    dialog.append(title, this._tabs, this._body)
     this._overlay.append(dialog)
     this._overlay.addEventListener('click', evt => {
       if (evt.target === this._overlay)
@@ -76,14 +79,59 @@ export class StatisticsDialog {
     document.getElementById('btn-statistics').addEventListener('click', () => this.open())
   }
 
+  /** Look for feedback the user is asked for: now, later, and when the page is seen again. */
+
+  watchFeedback() {
+    const check = async () => {
+      if (document.hidden)
+        return
+      await this._feedback.load()
+      this._showNews()
+    }
+    setInterval(check, CHECK_MS)
+    document.addEventListener('visibilitychange', check)
+    return check()
+  }
+
+  _showNews() {
+    this._feedback.drawNote(document.getElementById('feedback-note'), () => {
+      this._tab = FEEDBACK
+      this.open()
+    })
+    const button = document.getElementById('btn-statistics')
+    button.classList.toggle('has-news', this._feedback.hasNews)
+    button.title = t(this._feedback.hasNews
+      ? 'Somebody asks for voluntary and anonymous feedback' : 'What you already know, by topic')
+  }
+
+  _drawTabs() {
+    this._tabs.hidden = !this._feedback.isUseful
+    if (this._tabs.hidden)
+      this._tab = STATISTICS
+    this._tabs.replaceChildren(...[[STATISTICS, t('My statistics')], [FEEDBACK, t('Feedback')]].map(([name, text]) => {
+      const tab = make('button', 'template-tab', text)
+      tab.classList.toggle('active', name === this._tab)
+      tab.classList.toggle('has-news', name === FEEDBACK && this._feedback.hasNews)
+      tab.addEventListener('click', () => {
+        this._tab = name
+        this._render()
+      })
+      return tab
+    }))
+    this._select.hidden = this._tab === FEEDBACK
+  }
+
   async open() {
     this._parts = []
+    this._tabs.hidden = true
+    this._select.hidden = false
     this._select.replaceChildren()
     this._body.replaceChildren(make('p', 'settings-hint', t('Loading…')))
     this._overlay.classList.add('visible')
     try {
       const buckets = await this.app.fileTree.allBuckets()
       this._parts = (await Promise.all(buckets.map(({ slug }) => this._load(slug)))).flat()
+      await this._feedback.load()
       const used = buckets.filter(({ slug }) => this._parts.some(part => part.slug === slug))
       const option = (value, text) => {
         const el = make('option', '', text)
@@ -111,6 +159,14 @@ export class StatisticsDialog {
   }
 
   _render() {
+    if (this._tab === FEEDBACK) {
+      this._body.replaceChildren(...this._feedback.render())
+      this._drawTabs()
+      this._showNews()
+      if (this._tab === FEEDBACK)
+        return
+    }
+    this._drawTabs()
     const parts = this._parts.filter(({ slug }) => !this._select.value || slug === this._select.value)
     if (!parts.length) {
       this._body.replaceChildren(make('p', 'settings-hint', t('There are no tasks yet.')))
@@ -126,7 +182,10 @@ export class StatisticsDialog {
       StatisticsDialog._tiles(parts, all, regular),
       ...this._advice(all, topics),
       make('h3', 'form-label', t('By topic')),
-      StatisticsDialog._legend(),
+      ratingLegend([
+        { className: 'unrated', label: t('done, not rated') },
+        { className: 'open', label: t('still open') },
+      ]),
       ...topics.map(topic => this._topic(topic)),
       ...StatisticsDialog._activity(parts),
       ...StatisticsDialog._regularity(regular),
@@ -184,22 +243,6 @@ export class StatisticsDialog {
 
   // ── Topics ──
 
-  static _legend() {
-    const legend = make('div', 'stat-legend')
-    const add = (className, label, rating) => {
-      const item = make('span', '')
-      const swatch = make('span', 'stat-swatch ' + className)
-      if (rating)
-        colourRating(swatch, rating)
-      item.append(swatch, label)
-      legend.append(item)
-    }
-    RATINGS.forEach(({ label, value }) => add('rated', label, value))
-    add('unrated', t('done, not rated'))
-    add('open', t('still open'))
-    return legend
-  }
-
   _topic(topic) {
     const { colour, icon, name } = this.app.topics.describe(topic.short)
     const row = make('div', 'stat-topic')
@@ -212,24 +255,11 @@ export class StatisticsDialog {
         + ' · ' + percent(topic.done, topic.total) + ' %'),
       make('span', 'stat-average', topic.average ? 'Ø ' + ratingText(topic.average) : t('not rated yet')),
     )
-    const bar = make('div', 'stat-bar')
-    const add = (className, count, label, rating) => {
-      if (!count)
-        return
-      const segment = make('span', 'stat-segment ' + className)
-      segment.style.flexGrow = count
-      segment.title = label + ': ' + count
-      segment.setAttribute('role', 'img')
-      segment.setAttribute('aria-label', segment.title)
-      if (rating)
-        colourRating(segment, rating)
-      if (count / topic.total >= LABEL_SHARE)
-        segment.textContent = count
-      bar.append(segment)
-    }
-    STEPS.forEach(step => add('rated', topic.counts.get(step), ratingLabel(step), step))
-    add('unrated', topic.counts.get(0), t('done, not rated'))
-    add('open', topic.open, t('still open'))
+    const bar = ratingBar([
+      ...RATING_STEPS.map(step => ({ count: topic.counts.get(step), rating: step })),
+      { className: 'unrated', count: topic.counts.get(0), label: t('done, not rated') },
+      { className: 'open', count: topic.open, label: t('still open') },
+    ], topic.total)
     row.append(head, bar)
     return row
   }

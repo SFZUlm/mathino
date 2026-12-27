@@ -10,6 +10,7 @@ from . import config
 from .auth import router as auth_router
 from .auth import setup_oauth
 from .dependencies import get_collab_manager
+from .feedback import router as feedback_router
 from .mcp.server import mcp as mcp_server
 from .mcp.server import mcp_asgi_app
 from .middleware import register_middleware
@@ -85,6 +86,7 @@ def create_app() -> FastAPI:
     app.include_router(pages_router)
     app.include_router(misc.router)
     app.include_router(progress_router)
+    app.include_router(feedback_router)
     app.include_router(settings_router)
     app.include_router(tags_router)
     app.include_router(api_keys.router)
