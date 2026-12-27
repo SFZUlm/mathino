@@ -1,7 +1,7 @@
 [project]
 
 name = 'tino'
-version = '1.26.0'
+version = '1.27.0'
 description = 'MATHINO: math tasks and solutions in Typst for school, based on TINO.'
 readme = 'README.md'
 

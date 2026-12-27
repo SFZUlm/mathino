@@ -2,8 +2,9 @@
 
 Administrators put them together, from one or more buckets. The members of the
 groups see their packages with the tasks of the buckets they may open. How far
-somebody is follows from the own progress, which stays private: nobody else, not
-even an administrator, is told who finished what.
+somebody is follows from the own progress, which stays private: administrators only
+get the number of people who finished a package, never a name, and only for groups
+of at least :data:`MIN_MEMBERS` people.
 
 All packages are in the file ``<data dir>/packages.json``.
 '''
@@ -20,7 +21,7 @@ from threading import RLock
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from . import config, membership
+from . import config, feedback, membership, task_progress
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_global_admin
 from .models import Slug, User
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/packages', tags=['packages'])
 
 MAX_PACKAGES = 300
+MIN_MEMBERS = 5
 
 _lock = RLock()
 
@@ -155,6 +157,34 @@ def _overview(user: User, buckets, files) -> dict:
     return {'can_edit': can_edit, 'packages': result}
 
 
+def _members(package: dict) -> list[User]:
+    '''People of the groups who logged in so far, without administrators.'''
+    found = []
+    for username, person in membership.people().items():
+        user = User(username=username, email='', groups=membership.all_groups(username, person['groups']))
+        if set(user.groups) & set(package['groups']) and not is_global_admin(user):
+            found.append(user)
+    return found
+
+
+def _count_finished(package: dict, buckets, parts_of) -> dict:
+    '''How many members have done all parts of all tasks that they can open.'''
+    members = _members(package)
+    if len(members) < MIN_MEMBERS:
+        return {'members': len(members), 'finished': None}
+    known = {slug: buckets.get(slug) for slug in {task['bucket'] for task in package['tasks']}}
+    finished = 0
+    for user in members:
+        entries = {slug: task_progress.load(user.username, slug) for slug, bucket in known.items()
+                   if bucket and resolve_role(user, bucket.access, slug) is not None}
+        tasks = [(task, parts_of(task)) for task in package['tasks'] if task['bucket'] in entries]
+        tasks = [(task, parts) for task, parts in tasks if parts]
+        finished += bool(tasks) and all(
+            set(parts) <= set(entries[task['bucket']].get(task['path'], {}).get('done', []))
+            for task, parts in tasks)
+    return {'members': len(members), 'finished': finished}
+
+
 # ── Routes ──
 
 
@@ -169,6 +199,25 @@ def read_packages(user=Depends(get_current_user), buckets=Depends(get_bucket_ser
 def read_groups(_user=Depends(require_global_admin), buckets=Depends(get_bucket_service)):
     '''Names of the groups that can get a package.'''
     return _choices(buckets)
+
+
+@router.get('/finished')
+def read_finished(_user=Depends(require_global_admin), buckets=Depends(get_bucket_service),
+                  files=Depends(get_file_service)):
+    '''How many people finished each package, or null if the groups are too small for that.'''
+    cache = {}
+
+    def parts_of(task):
+        key = (task['bucket'], task['path'])
+        if key not in cache:
+            source = files.read(*key)
+            cache[key] = feedback.parts_of(source.get('content') or '', task['path']) if source else []
+        return cache[key]
+
+    with _lock:
+        packages = _load()
+    with task_progress.lock:
+        return {package['id']: _count_finished(package, buckets, parts_of) for package in packages}
 
 
 def _check(body: Package, buckets, files, old: dict | None = None) -> dict:

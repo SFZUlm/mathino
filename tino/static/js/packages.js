@@ -33,6 +33,7 @@ export class Packages {
     this.app = app
     this._data = { can_edit: false, packages: [] }
     this._outlines = new Map()
+    this._counts = {}
     this._dialog = new PackageDialog(app, this)
     this.list = new PackageList(app, this)
     this._overlay = make('div', 'dialog-overlay')
@@ -166,10 +167,16 @@ export class Packages {
     return until + ' · ' + (days === 0 ? t('today is the last day') : days === 1 ? t('1 day left') : t('{count} days left', { count: days }))
   }
 
+  /** Whether the own progress matters, not only that of a group. */
+
+  isForUser(item) {
+    return item.is_mine || !this.canEdit
+  }
+
   /** Whether it needs no attention any more: finished, or for others and over. */
 
   isOver(item) {
-    return this.canEdit && !item.is_mine ? Boolean(item.due) && item.due < today() : item.isDone
+    return !this.isForUser(item) ? Boolean(item.due) && item.due < today() : item.isDone
   }
 
   static isLate({ due, isDone }) {
@@ -193,7 +200,10 @@ export class Packages {
   async open() {
     this._body.replaceChildren(make('p', 'settings-hint', '…'))
     this._overlay.classList.add('visible')
-    const packages = await this.details()
+    const [packages, counts] = await Promise.all([
+      this.details(), this.canEdit ? this.app.api.finishedPackages().catch(() => ({})) : {},
+    ])
+    this._counts = counts
     localStorage.setItem(SEEN + this.app.username, JSON.stringify(packages.map(({ id }) => id)))
     this._use(this._data)
     this._render(packages)
@@ -208,9 +218,11 @@ export class Packages {
     const open = Packages.sorted(packages.filter(item => !isOver(item)))
     const over = Packages.sorted(packages.filter(isOver)).reverse()
     const parts = []
+    if (!this.canEdit && packages.length)
+      parts.push(make('p', 'settings-hint', t('Your teacher only sees how many of the group have finished a package, not who. Your ratings stay with you.')))
     if (this.canEdit) {
       parts.push(
-        make('p', 'settings-hint', t('Choose tasks in the overview and put them together for one or more groups. You do not see who finished what: that is private.')),
+        make('p', 'settings-hint', t('Choose tasks in the overview and put them together for one or more groups. You see how many have finished a package, but not who.')),
         action('btn-secondary', 'add', t('Make a package'), () => {
           this.close()
           this.app.overview.pick.start()
@@ -244,8 +256,10 @@ export class Packages {
     const state = make('div', 'package-state')
     state.append(Packages.bar(item), make('span', 'settings-hint', Packages.countText(item)))
     const list = make('div', 'package-tasks')
-    list.append(...item.tasks.map(task => this._row(task)))
-    card.append(state, list)
+    list.append(...item.tasks.map(task => this._row(task, this.isForUser(item))))
+    if (this.isForUser(item))
+      card.append(state)
+    card.append(list)
     if (this.canEdit)
       card.append(...this._about(item))
     card.append(this._buttons(item))
@@ -254,17 +268,18 @@ export class Packages {
 
   /** A link to a task; finished ones are grey. */
 
-  _row(task) {
+  _row(task, isForUser) {
     const topic = this.app.topics.describe(task.topic)
     const row = make('button', 'package-task')
     TaskTopics.colour(row, topic)
-    row.classList.toggle('done', task.isDone)
+    const isDone = isForUser && task.isDone
+    row.classList.toggle('done', isDone)
     row.title = t('Open task')
     const text = make('span', 'package-task-text')
     text.append(make('strong', '', task.name), task.title ? ' ' + task.title : '')
     row.append(
-      make('span', 'material-symbols-outlined task-icon', task.isDone ? 'check_circle' : topic.icon), text,
-      make('span', 'settings-hint', task.isDone ? t('done')
+      make('span', 'material-symbols-outlined task-icon', isDone ? 'check_circle' : topic.icon), text,
+      make('span', 'settings-hint', !isForUser ? this.app.bucketDisplayName(task.slug) : isDone ? t('done')
         : task.count ? t('{done} of {all} parts', { all: task.total, done: task.count }) : t('still open')),
     )
     row.addEventListener('click', () => {
@@ -276,13 +291,29 @@ export class Packages {
 
   /** Only for administrators: who gets it, and whether they can open all of it. */
 
-  _about({ closed, groups }) {
-    const lines = [make('p', 'settings-hint', t('For: {groups}', { groups: groups.join(', ') }))]
+  _about({ closed, groups, id }) {
+    const lines = [make('p', 'settings-hint', t('For: {groups}', { groups: groups.join(', ') })), ...this._finishedBy(id)]
     if (closed.length) {
       const list = closed.map(({ bucket, group }) => group + ' → ' + this.app.bucketDisplayName(bucket)).join(', ')
       lines.push(make('p', 'settings-result error', t('These groups may not open a bucket, so they do not see its tasks: {list}. You can change that with the eye at the bucket.', { list })))
     }
     return lines
+  }
+
+  /** Anonymous: only a number, and none for small groups. */
+
+  _finishedBy(id) {
+    const { finished, members } = this._counts[id] || {}
+    if (members === undefined)
+      return []
+    const line = make('p', 'package-finished')
+    line.append(make('span', 'material-symbols-outlined', 'group'), finished === null
+      ? t('How many finished it is shown from 5 people on, so that it stays anonymous. So far {count} have logged in.', { count: members })
+      : t('{count} of {all} finished this package', { all: members, count: finished }))
+    if (finished !== null)
+      line.append(Packages.bar({ finished, isDone: finished === members, tasks: { length: members } }))
+    line.title = t('Those who have logged in to MATHINO at least once count.')
+    return [line]
   }
 
   _buttons(item) {

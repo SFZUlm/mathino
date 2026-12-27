@@ -82,6 +82,12 @@ export class TinoAPI extends GitAPI {
     return this._fetch('api/packages')
   }
 
+  /** How many people finished each one, without names (admin only). */
+
+  finishedPackages() {
+    return this._fetch('api/packages/finished')
+  }
+
   /** Names of the groups that can get one (admin only). */
 
   packageGroups() {
