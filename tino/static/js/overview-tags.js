@@ -53,16 +53,16 @@ export class OverviewTags {
   /**
    * @param {TinoApp} app - Main application instance.
    * @param {Function} onChange - Called after every change of the filter.
-   * @param {Function} visiblePaths - Paths of the tasks that are shown now.
+   * @param {Function} visibleTasks - The tasks `{ path, slug }` that are shown now.
    */
 
-  constructor(app, onChange, visiblePaths) {
+  constructor(app, onChange, visibleTasks) {
     this.app = app
     this.bar = make('div', 'tag-filter')
     this._chosen = new Set()
     this._menu = new TagMenu()
     this._onChange = onChange
-    this._visiblePaths = visiblePaths
+    this._visibleTasks = visibleTasks
   }
 
   get _all() {
@@ -75,8 +75,7 @@ export class OverviewTags {
 
   /** Show the tags in the filter bar. Chosen ones that no longer exist are dropped. */
 
-  render(slug) {
-    this._slug = slug
+  render() {
     this._chosen = new Set(this._all.map(({ id }) => id).filter(id => this._chosen.has(id)))
     this.bar.hidden = !this._all.length
     this._reset = this._button('filter_alt_off', t('Clear tag filter'), () => {
@@ -135,45 +134,48 @@ export class OverviewTags {
     return this._all.filter(tag => this._chosen.has(tag.id) && this._canSet(tag))
   }
 
-  tagsOf(path) {
-    return this.app.progress.tags(this._slug, path)
+  tagsOf({ path, slug }) {
+    return this.app.progress.tags(slug, path)
   }
 
   /** Whether a task passes the filter. */
 
-  matches(path) {
-    return !this.isActive || this.tagsOf(path).some(({ id }) => this._chosen.has(id))
+  matches(task) {
+    return !this.isActive || this.tagsOf(task).some(({ id }) => this._chosen.has(id))
   }
 
   /** Labels for the card of a task. */
 
-  labels(path) {
-    return this.tagsOf(path).map(tag => chip(tag))
+  labels(task) {
+    return this.tagsOf(task).map(tag => chip(tag))
   }
 
-  openMenu(button, path) {
+  openMenu(button, task) {
     this._menu.open(
-      button, this._all, this.tagsOf(path), tag => this._canSet(tag),
-      (tag, isOn) => this.app.progress.setTag(this._slug, path, tag, isOn),
+      button, this._all, this.tagsOf(task), tag => this._canSet(tag),
+      (tag, isOn) => this.app.progress.setTag(task.slug, task.path, tag, isOn),
     )
   }
 
   /** Take the chosen tags off the tasks that are shown. */
 
   async _clear() {
-    const paths = this._visiblePaths()
+    const shown = this._visibleTasks()
     const tags = this._removable()
-      .map(tag => ({ paths: paths.filter(path => this.tagsOf(path).includes(tag)), tag }))
-      .filter(item => item.paths.length)
+      .map(tag => ({ tag, tasks: shown.filter(task => this.tagsOf(task).includes(tag)) }))
+      .filter(item => item.tasks.length)
     if (!tags.length)
       return
-    const list = tags.map(({ paths: { length }, tag }) => tag.name + ': ' + length).join(', ')
+    const list = tags.map(({ tag, tasks: { length } }) => tag.name + ': ' + length).join(', ')
     const isShared = tags.some(({ tag }) => tag.is_admin_only)
     // eslint-disable-next-line no-alert
     if (!confirm(t('Take these tags off the tasks shown? ({list})', { list })
       + (isShared ? '\n\n' + t('Tags of the administrators then disappear for everybody.') : '')))
       return
-    await Promise.all(tags.map(item => this.app.progress.clearTag(this._slug, item.tag, item.paths)))
+    await Promise.all(tags.flatMap(({ tag, tasks }) => [...new Set(tasks.map(({ slug }) => slug))]
+      .map(slug => this.app.progress.clearTag(
+        slug, tag, tasks.filter(task => task.slug === slug).map(({ path }) => path),
+      ))))
     this._chosen.clear()
     this._changed()
   }

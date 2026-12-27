@@ -5,7 +5,7 @@ import { OverviewFind } from './overview-find.js'
 import { OverviewReset } from './overview-reset.js'
 import { OverviewTags } from './overview-tags.js'
 import { TaskTopics } from './task-topics.js'
-import { buildTask, taskPaths } from './task-parser.js'
+import { buildTask, taskId, taskPaths } from './task-parser.js'
 import { taskPathOf } from './task-kind.js'
 import { formatDate, formatDay, t } from './i18n.js'
 import { make } from './dom.js'
@@ -16,7 +16,8 @@ const today = () => new Date().toLocaleDateString('sv')
 
 /**
  * Shows the tasks of a bucket as cards in a window of its own. Every
- * card has a date and a checkbox for each part of the task.
+ * card has a date and a checkbox for each part of the task. The search
+ * looks into all buckets, the other filters choose among what it found.
  */
 
 export class BucketOverview {
@@ -28,6 +29,11 @@ export class BucketOverview {
     this._slug = null
     this._active = {}
     this._tasks = []
+
+    /** Loaded buckets: `{ signature, tasks }` by slug. */
+
+    this._groups = new Map()
+    this._headings = new Map()
     this._cards = new Map()
     this._workspace = document.querySelector('.workspace')
     this._grid = document.getElementById('overview-grid')
@@ -48,7 +54,7 @@ export class BucketOverview {
         this._active = {}
         this._sync()
       },
-      () => this._tasks.map(task => task.path).filter(path => !this._cards.get(path).hidden),
+      () => this._tasks.filter(({ id }) => !this._cards.get(id).hidden),
     )
     this._showAll = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
     this._focusBar = make('div', 'overview-filter')
@@ -85,14 +91,21 @@ export class BucketOverview {
 
   async open(slug) {
     this.app.gallery.close()
-    if (!this.isOpen)
+    const isNew = !this.isOpen
+    if (isNew)
       this.app.viewPanes.enterOverview()
     this._slug = slug
     this._active = {}
     this._title.textContent = t('Overview') + ' – ' + this.app.bucketDisplayName(slug)
-    this._count.textContent = ''
-    this._grid.replaceChildren()
-    this._tags.render(slug)
+
+    /* While searching most cards stay the same in another bucket: don't flicker. */
+
+    if (isNew || !this._find.isSearching) {
+      this._count.textContent = ''
+      this._grid.replaceChildren()
+      this._tasks = []
+    }
+    this._tags.render()
     this._renderMode()
     await this._load()
   }
@@ -133,36 +146,96 @@ export class BucketOverview {
   _focusPath() {
     const file = this.app.viewPanes.isShown(this.app.viewPanes.active)
       ? this.app.preview.activeFile : null
-    const path = file && file.slug === this._slug ? taskPathOf(file.path) : null
-    return this._cards.has(path) ? path : null
+    const id = file && file.slug === this._slug ? taskId(file.slug, taskPathOf(file.path)) : null
+    return this._cards.has(id) ? id : null
   }
 
   /** Files or entries of a bucket may have changed. */
 
   refresh(slug) {
-    if (slug !== this._slug)
+    if (!this.isOpen || !this._groups.has(slug))
       return
-    if (JSON.stringify(taskPaths(this.app.fileTree.orderedFiles(slug))) === this._signature)
+    if (this._signatureOf(slug) === this._groups.get(slug).signature)
       this._sync()
     else
-      this._load()
+      this._load([slug])
   }
 
-  async _load() {
+  _signatureOf(slug) {
+    return JSON.stringify(taskPaths(this.app.fileTree.orderedFiles(slug)))
+  }
+
+  /** Whether anything is chosen or searched. */
+
+  get _isFiltered() {
+    return this._filter.mode !== 'all' || this._tags.isActive || this._find.isActive
+  }
+
+  /** Load the shown bucket again, and all others while searching. */
+
+  async _load(slugs) {
+    this._loadSeq = (this._loadSeq || 0) + 1
+    const seq = this._loadSeq
     const slug = this._slug
-    const paths = taskPaths(this.app.fileTree.orderedFiles(slug))
-    const signature = JSON.stringify(paths)
-    this._signature = signature
-    const tasks = await this._loadTasks(slug, paths)
-    if (slug !== this._slug || signature !== this._signature)
+    const list = slugs || (this._find.isSearching ? await this._allSlugs() : [slug])
+    const groups = await Promise.all(list.map(item => this._loadGroup(item)))
+    if (slug !== this._slug || seq !== this._loadSeq)
+      return false
+    if (!slugs)
+      this._groups.clear()
+    list.forEach((item, index) => this._groups.set(item, groups[index]))
+    this._render()
+    return true
+  }
+
+  /** The shown bucket comes first, the others follow in the order of the list. */
+
+  async _allSlugs() {
+    const buckets = await this.app.fileTree.allBuckets()
+    return [this._slug, ...buckets.map(({ slug }) => slug).filter(slug => slug !== this._slug)]
+  }
+
+  /** Somebody searches: from now on the other buckets are needed, too. */
+
+  async _loadOthers() {
+    if (this._isLoadingOthers)
       return
-    this._tasks = tasks
-    this._find.render(tasks, slug)
-    this._cards = new Map(tasks.map(task => [task.path, this._card(task)]))
-    this._grid.replaceChildren(...this._cards.values())
-    if (!tasks.length)
-      this._grid.append(make('p', 'preview-empty', t('There are no tasks in this bucket yet. The names of tasks end with -A, those of solutions with -L.')))
-    this._grid.append(this._none)
+    this._isLoadingOthers = true
+    let isDone = true
+    try {
+      const missing = (await this._allSlugs()).filter(slug => !this._groups.has(slug))
+      if (missing.length)
+        isDone = await this._load(missing)
+    }
+    finally {
+      this._isLoadingOthers = false
+    }
+
+    /* Something else was loaded in the meantime: try again. */
+
+    if (!isDone && this.isOpen)
+      this._sync()
+  }
+
+  async _loadGroup(slug) {
+    const signature = this._signatureOf(slug)
+    return { signature, tasks: await this._loadTasks(slug, JSON.parse(signature)) }
+  }
+
+  /** Build all cards, below the name of their bucket. */
+
+  _render() {
+    const slugs = [this._slug, ...[...this._groups.keys()].filter(slug => slug !== this._slug)]
+      .filter(slug => this._groups.has(slug))
+    this._tasks = slugs.flatMap(slug => this._groups.get(slug).tasks)
+    this._find.render(this._tasks)
+    this._cards = new Map(this._tasks.map(task => [task.id, this._card(task)]))
+    this._headings = new Map(slugs.map(slug => [slug, make('h3', 'overview-bucket', this.app.bucketDisplayName(slug))]))
+    this._grid.replaceChildren(...slugs.flatMap(slug => [
+      this._headings.get(slug), ...this._groups.get(slug).tasks.map(({ id }) => this._cards.get(id)),
+    ]))
+    this._empty = make('p', 'preview-empty', t('There are no tasks in this bucket yet. The names of tasks end with -A, those of solutions with -L.'))
+    this._grid.append(this._empty, this._none)
     this._sync()
   }
 
@@ -171,10 +244,10 @@ export class BucketOverview {
   async _loadTasks(slug, paths) {
     try {
       const outlines = await this.app.progress.outlines(slug)
-      return paths.map(path => buildTask(path, outlines[path]))
+      return paths.map(path => ({ ...buildTask(path, outlines[path]), id: taskId(slug, path), slug }))
     }
     catch {
-      return paths.map(path => ({ ...buildTask(path), sections: [] }))
+      return paths.map(path => ({ ...buildTask(path), id: taskId(slug, path), sections: [], slug }))
     }
   }
 
@@ -203,7 +276,7 @@ export class BucketOverview {
     const icon = make('span', 'material-symbols-outlined task-icon', topic.icon)
     icon.title = topic.name
     head.append(icon, text)
-    head.addEventListener('click', () => this.app.editor.openFile(task.path))
+    head.addEventListener('click', () => this.app.fileTree.openIn(task.slug, task.path))
     return head
   }
 
@@ -212,7 +285,7 @@ export class BucketOverview {
     button.title = t('Tags')
     button.setAttribute('aria-label', task.name + ': ' + t('Tags'))
     button.append(make('span', 'material-symbols-outlined', 'sell'))
-    button.addEventListener('click', () => this._tags.openMenu(button, task.path))
+    button.addEventListener('click', () => this._tags.openMenu(button, task))
     return button
   }
 
@@ -231,7 +304,7 @@ export class BucketOverview {
 
   _forget(task, isAll) {
     this._active = {}
-    return this.app.progress.update(this._slug, task.path, entry => {
+    return this.app.progress.update(task.slug, task.path, entry => {
       Object.assign(entry, { date: '', dates: {} }, isAll ? { done: [], ratings: {} } : {})
     })
   }
@@ -309,13 +382,13 @@ export class BucketOverview {
 
   _export() {
     const text = progressCsv(
-      this.app.bucketDisplayName(this._slug), this._tasks.filter(task => this._isWanted(task)),
-      task => this.app.progress.entry(this._slug, task.path), this._filter,
+      slug => this.app.bucketDisplayName(slug), this._tasks.filter(task => this._isWanted(task)),
+      task => this.app.progress.entry(task.slug, task.path), this._filter,
       short => this.app.topics.describe(short).name,
-      path => this._tags.tagsOf(path).map(({ name }) => name).join(', '),
+      task => this._tags.tagsOf(task).map(({ name }) => name).join(', '),
     )
     const kind = this._filter.mode === 'open' ? t('open') + '-' : t('done') + '-'
-    downloadCsv(kind + this._slug + '.csv', text)
+    downloadCsv(kind + (this._find.isSearching ? t('all buckets') : this._slug) + '.csv', text)
   }
 
   static _keys(task) {
@@ -341,11 +414,11 @@ export class BucketOverview {
    * Working on another task or on another day ends it.
    */
 
-  _session(path) {
+  _session(id) {
     const day = today()
-    if (this._active.path !== path || this._active.day !== day)
+    if (this._active.id !== id || this._active.day !== day)
       this._active = {
-        clearing: false, dated: false, day, last: '', next: '', open: new Set(), path, removed: new Map(),
+        clearing: false, dated: false, day, id, last: '', next: '', open: new Set(), removed: new Map(),
       }
     return this._active
   }
@@ -361,8 +434,8 @@ export class BucketOverview {
   /** The date is for the parts just checked, else for those checked next. */
 
   _setDate(task, date) {
-    const session = this._session(task.path)
-    return this.app.progress.update(this._slug, task.path, entry => {
+    const session = this._session(task.id)
+    return this.app.progress.update(task.slug, task.path, entry => {
       BucketOverview._keepDates(entry)
       session.clearing = !date && entry.done.length > 0
       if (date && session.open.size) {
@@ -385,8 +458,8 @@ export class BucketOverview {
    */
 
   _rateNext(task, key) {
-    const session = this._session(task.path)
-    return this.app.progress.update(this._slug, task.path, entry => {
+    const session = this._session(task.id)
+    return this.app.progress.update(task.slug, task.path, entry => {
       BucketOverview._keepDates(entry)
       const isDone = entry.done.includes(key)
       session.last = session.clearing && isDone ? '' : key
@@ -450,20 +523,20 @@ export class BucketOverview {
     return session.day
   }
 
-  _isClearing(path) {
-    return this._active.path === path && this._active.clearing
+  _isClearing(id) {
+    return this._active.id === id && this._active.clearing
   }
 
   /** Parts of a task that get the next chosen date. */
 
-  _openParts(path) {
-    return this._active.path === path ? this._active.open : new Set()
+  _openParts(id) {
+    return this._active.id === id ? this._active.open : new Set()
   }
 
   /** Whether a task passes the search and the filters for whole tasks. */
 
   _isWanted(task) {
-    return this._tags.matches(task.path) && this._find.matches(task)
+    return (task.slug === this._slug || this._find.isSearching) && this._tags.matches(task) && this._find.matches(task)
   }
 
   /** Put the saved entries into the cards without rebuilding them. */
@@ -472,54 +545,66 @@ export class BucketOverview {
     const focused = this._focusPath()
     this._focused = focused
     const all = this._filter.mode === 'all'
-    const isUnfiltered = all && !this._tags.isActive && !this._find.isActive
+    const isUnfiltered = !this._isFiltered
+    const { isSearching } = this._find
+    if (isSearching && this.app.fileTree.slugs.some(slug => !this._groups.has(slug)))
+      this._loadOthers()
+    const visible = new Set()
     const count = { parts: 0, tasks: 0, undated: 0, worked: 0 }
     this._tasks.forEach(task => {
-      const card = this._cards.get(task.path)
-      const entry = this.app.progress.entry(this._slug, task.path)
-      const state = this.app.progress.state(this._slug, task.path)
+      const card = this._cards.get(task.id)
+      const entry = this.app.progress.entry(task.slug, task.path)
+      const state = this.app.progress.state(task.slug, task.path)
       const isWanted = this._isWanted(task)
-      const shown = this._syncParts(task.path, entry, isWanted ? count : { ...count })
-      card.hidden = focused ? task.path !== focused : !isWanted || (!shown && !all)
-      card.querySelector('.task-tags').replaceChildren(...this._tags.labels(task.path))
+      const shown = this._syncParts(task.id, entry, isWanted ? count : { ...count })
+      card.hidden = focused ? task.id !== focused : !isWanted || (!shown && !all)
+      if (!card.hidden)
+        visible.add(task.slug)
+      card.querySelector('.task-tags').replaceChildren(...this._tags.labels(task))
       card.classList.toggle('complete', BucketOverview._isComplete(task, entry))
       const head = card.querySelector('.task-open')
-      const dot = this.app.progress.dot(this._slug, task.path)
+      const dot = this.app.progress.dot(task.slug, task.path)
       head.querySelectorAll('.task-dot').forEach(el => el.remove())
       if (dot)
         head.append(dot)
       const reset = card.querySelector('.task-reset')
       if (reset)
         reset.hidden = !state && !entry.date
-      const isClearing = this._isClearing(task.path) && entry.done.length > 0
+      const isClearing = this._isClearing(task.id) && entry.done.length > 0
       const input = card.querySelector('.task-date input')
       if (input) {
         if (input !== document.activeElement || input.checkValidity())
           input.value = isClearing ? '' : entry.date || Object.values(entry.dates).sort().pop() || ''
-        const open = this._openParts(task.path)
+        const open = this._openParts(task.id)
         const hint = input.previousElementSibling
         hint.textContent = isClearing ? t('Click a part to delete it') : open.size
           ? t('Date for {parts}', { parts: entry.done.filter(key => open.has(key)).join(', ') }) : ''
         hint.hidden = !open.size && !isClearing
         input.nextElementSibling.classList.toggle('hidden', entry.date === today())
       }
-      if (state)
+      if (state && task.slug === this._slug)
         count.worked += 1
       if (isWanted && (shown || all))
         count.tasks += 1
     })
-    this._filter.bar.hidden = Boolean(focused) || !this._tasks.some(task => task.sections.length)
+    this._filter.bar.hidden = Boolean(focused) || (!isSearching && this.app.fileTree.slugs.length < 2 && !this._tasks.some(task => task.sections.length))
     this._focusBar.hidden = !focused
-    this._none.hidden = isUnfiltered || Boolean(focused) || count.tasks > 0
+    this._headings.forEach((heading, slug) => {
+      heading.hidden = !isSearching || Boolean(focused) || !visible.has(slug)
+    })
+    const own = this._tasks.filter(({ slug }) => slug === this._slug).length
+    if (this._empty)
+      this._empty.hidden = isSearching || own > 0
+    this._none.hidden = isUnfiltered || Boolean(focused) || count.tasks > 0 || !this._empty.hidden
     this._count.textContent = isUnfiltered || focused
-      ? t('{done} of {all} done', { all: this._tasks.length, done: count.worked }) : this._filterText(count)
+      ? t('{done} of {all} done', { all: own, done: count.worked }) : this._filterText(count)
   }
 
   /** Update the parts of a card and return how many pass the filter. */
 
-  _syncParts(path, entry, count) {
-    const card = this._cards.get(path)
-    const open = this._openParts(path)
+  _syncParts(id, entry, count) {
+    const card = this._cards.get(id)
+    const open = this._openParts(id)
     let shown = 0
     card.querySelectorAll('[data-part]').forEach(label => {
       const key = label.dataset.part
@@ -533,8 +618,8 @@ export class BucketOverview {
 
       /* Parts just clicked stay, to choose their date or the next rating. */
 
-      const isLast = this._active.path === path && this._active.last === key
-      label.hidden = path !== this._focused && !isLast && !open.has(key) && !this._filter.matches(entry, key)
+      const isLast = this._active.id === id && this._active.last === key
+      label.hidden = id !== this._focused && !isLast && !open.has(key) && !this._filter.matches(entry, key)
       label.classList.toggle('open', open.has(key))
       label.title = [
         rating ? ratingLabel(rating) : worked ? t('not rated yet') : t('still open'),
