@@ -42,7 +42,7 @@ export class OverviewFind {
     this._chosen = new Set()
     this.topics = make('div', 'topic-filter')
     this.search = make('input', 'form-input overview-search')
-    Object.assign(this.search, { placeholder: t('Search tasks'), title: t('Search the tasks and solutions of all buckets'), maxLength: 100, type: 'search' })
+    Object.assign(this.search, { placeholder: t('Search tasks'), title: t('Searches the tasks and their solutions'), maxLength: 100, type: 'search' })
     this.search.setAttribute('aria-label', t('Search tasks'))
     this.search.addEventListener('input', () => {
       this._words = plain(this.search.value).split(/\s+/u).filter(Boolean)
@@ -54,12 +54,6 @@ export class OverviewFind {
     /** Ids of the tasks that the server found by their text. */
 
     this._found = new Set()
-  }
-
-  /** Whether words are searched, not only types. */
-
-  get isSearching() {
-    return this._words.length > 0
   }
 
   get isActive() {

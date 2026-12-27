@@ -1,13 +1,17 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
-  'all buckets': 'alle-buckets',
+  'several buckets': 'mehrere-buckets',
+  '{count} buckets': '{count} Buckets',
   'last {date}': 'zuletzt {date}',
   'not worked on': 'nichts bearbeitet',
   'Close all buckets': 'Alle Buckets zuklappen',
   'Open the buckets again': 'Buckets wieder aufklappen',
   'Search tasks': 'Aufgaben durchsuchen',
-  'Search the tasks and solutions of all buckets': 'Durchsucht Aufgaben und Lösungen aller Buckets',
+  'Current bucket': 'Aktueller Bucket',
+  'Searches the tasks and their solutions': 'Durchsucht die Aufgaben und ihre Lösungen',
+  'Show all buckets': 'Alle Buckets zeigen',
+  'Show only the current bucket': 'Nur den aktuellen Bucket zeigen',
   'Only tasks of the type “{type}”': 'Nur Aufgaben vom Typ „{type}“',
   'Settled': 'Erledigt',
   'For example: part b, I do not understand the second step': 'Zum Beispiel: Teil b, den zweiten Schritt verstehe ich nicht',
@@ -128,7 +132,7 @@ export const GERMAN = {
   'Do not show this note any more': 'Diesen Hinweis nicht mehr zeigen',
   'Done on': 'Bearbeitet am',
   'Done': 'Bearbeitet',
-  'Double-click to make this the active bucket': 'Doppelklick macht diesen Bucket zum aktiven',
+  'Double-click to make this the active bucket, Ctrl+click to choose several for the overview': 'Doppelklick macht diesen Bucket zum aktiven, Strg+Klick wählt mehrere für die Übersicht',
   'Download PDF': 'PDF herunterladen',
   'Download bucket as ZIP': 'Bucket als ZIP-Datei herunterladen',
   'Download': 'Herunterladen',
