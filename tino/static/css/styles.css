@@ -168,8 +168,8 @@ html, body {
 }
 
 .logo img {
-  height: 30px;
-  width: auto;
+  width: 28px;
+  height: 22px;
 }
 
 /* On narrow screens the buttons need the room: only the dinosaur stays. */

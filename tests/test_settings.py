@@ -112,3 +112,12 @@ def test_colours(client, login, data_dir):
     assert login(ADMIN).put(URL, json=BODY | {'colours': bad}).status_code == 422
     (data_dir / 'mathino.json').write_text('{"topics": [], "parts": ["a{x}"]}')
     assert client.get(URL).json()['colours'] == BODY['colours']
+
+
+def test_static_files_are_checked_for_updates(client):
+    first = client.get('/css/styles.css')
+    assert first.headers['cache-control'] == 'no-cache'
+
+    again = client.get('/css/styles.css', headers={'If-None-Match': first.headers['etag']})
+    assert again.status_code == 304
+    assert again.headers['cache-control'] == 'no-cache'
