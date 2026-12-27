@@ -50,7 +50,7 @@ async def compile_pdf(
     source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
 ):
-    '''Compile a .typ file and return the PDF, with ``crop`` percent cut from every side.'''
+    '''Compile a .typ file and return the PDF, enlarged by cutting ``crop`` percent of margin.'''
     logger.info('Compiling PDF for %s/%s (user: %s)', slug, path, user.username)
     _check_target(path, source)
     try:
