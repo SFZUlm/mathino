@@ -16,6 +16,7 @@ import { Place } from './place.js'
 import { PreviewManager } from './preview-manager.js'
 import { SearchModal } from './search-modal.js'
 import { SettingsDialog } from './settings-dialog.js'
+import { SharedSimulations } from './simulation.js'
 import { StatisticsDialog } from './statistics-dialog.js'
 import { TaskProgress } from './task-progress.js'
 import { TaskTopics } from './task-topics.js'
@@ -87,6 +88,7 @@ class TinoApp {
     this.progress = new TaskProgress(this)
     this.topics = new TaskTopics(this)
     this.classes = new Classes(this)
+    this.simulations = new SharedSimulations(this)
     this.fileTree = new FileTree(this)
     this.preview = new PreviewManager(this)
     this.viewPanes = new ViewPanes(this)
@@ -116,7 +118,7 @@ class TinoApp {
     this.config = await this.api.config()
     this._setLogoVersionTooltip()
     await this._loadUser()
-    await Promise.all([this.api.settings().then(settings => this.useSettings(settings)), this.place.load()])
+    await Promise.all([this.api.settings().then(settings => this.useSettings(settings)), this.place.load(), this.simulations.load()])
     this.statistics.watchFeedback()
     this.packages.watch()
     this.wishes.watch()
@@ -132,7 +134,7 @@ class TinoApp {
   /** Without a link to a bucket go on with the file of the active window. */
 
   async _restoreWindows(route) {
-    const file = this.preview.activeFile
+    const file = this.preview.activeOwnFile
     if (!route.slug && !this.bucket && file)
       await this.fileTree.openIn(file.slug, file.path)
   }

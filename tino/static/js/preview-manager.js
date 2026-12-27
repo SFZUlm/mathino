@@ -75,9 +75,15 @@ export class PreviewManager {
 
   start() {
     this._files.forEach((file, index) => {
-      if (file && !this.app.fileTree.roleOf(file.slug))
+      if (file && !this.app.fileTree.roleOf(file.slug) && !this.app.simulations.has(file))
         this.assign(index + 1, null)
     })
+
+    /* The file of the address goes to the active window: it must not replace a simulation. */
+
+    const own = this._files.findIndex(file => file && !this.app.simulations.has(file))
+    if (this.app.simulations.has(this.activeFile) && own >= 0)
+      this.app.viewPanes.useActive(own + 1)
     this._isReady = true
     this.sync()
   }
@@ -86,6 +92,12 @@ export class PreviewManager {
 
   get activeFile() {
     return this._file(this.app.viewPanes.active)
+  }
+
+  /** File of the active window, or of the other one beside a simulation for all buckets. */
+
+  get activeOwnFile() {
+    return [this.activeFile, ...this._files].find(file => file && !this.app.simulations.has(file)) || null
   }
 
   /** The opened file goes to the active window. */
@@ -134,7 +146,10 @@ export class PreviewManager {
 
   focusActive() {
     const file = this.activeFile
-    if (file)
+
+    /* A simulation for all buckets does not take anybody to its bucket. */
+
+    if (file && !this.app.simulations.has(file))
       this.app.fileTree.openIn(file.slug, file.path, false)
   }
 

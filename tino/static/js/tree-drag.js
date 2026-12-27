@@ -203,14 +203,26 @@ export class TreeDrag {
     this.app.fileTree.expandBucket(target)
     if (others.length)
       await this.app.api.uploadFiles(target, others, folder)
+    const home = this.app.simulations.homeFor(target)
     if (simulations.length)
-      await this.app.api.uploadFiles(target, simulations, SIMULATION_DIR)
+      await this.app.api.uploadFiles(folder === SIMULATION_DIR ? target : home, simulations, SIMULATION_DIR)
     if (images.length)
       await this.app.images.store(target, images)
     else
       await this.app.fileTree.reloadBuckets([target])
     if (simulations.length)
-      this.app.preview.reloadSimulations(target)
+      await this._showSimulations(folder === SIMULATION_DIR ? target : home, target)
+  }
+
+  /** Uploaded simulations may be in another bucket than the one under the pointer. */
+
+  async _showSimulations(home, target) {
+    if (home !== target) {
+      this.app.fileTree.expandBucket(home)
+      await this.app.fileTree.reloadBuckets([home])
+      this.app.toast.success(t('The simulation is in the bucket “{bucket}” now and can be used everywhere.', { bucket: this.app.bucketDisplayName(home) }))
+    }
+    this.app.preview.reloadSimulations(home)
   }
 
   static _dropTargetFolder(evt) {

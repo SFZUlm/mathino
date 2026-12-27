@@ -177,11 +177,11 @@ export class ImageManager {
       this._linkSimulation(this.app.fileTree.drag.dragBucket, path, pos)
   }
 
-  /** Write a link to a simulation of the same bucket into the document. */
+  /** Write a link to a simulation into the document. */
 
   _linkSimulation(slug, path, pos) {
-    if (slug !== this.app.bucket)
-      this.app.toast.error(t('Only simulations of the same bucket can be linked.'))
+    if (![this.app.bucket, this.app.simulations.slug].includes(slug))
+      this.app.toast.error(t('Only simulations of the same bucket or those for all buckets can be linked.'))
     else if (this.canInsert())
       this._write(`#underline(link("${path.split('/').pop()}")[Simulation öffnen])`, pos)
   }
