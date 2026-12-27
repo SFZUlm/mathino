@@ -30,7 +30,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import BlobResourceContents, EmbeddedResource, ToolAnnotations
 
-from .. import config, membership
+from .. import config, login_config, membership
 from ..auth import ROLE_HIERARCHY, can_read_source, resolve_role
 from ..dependencies import get_bucket_service, get_collab_manager, get_compiler_service, \
     get_file_service, get_git_service, get_notifier, get_search_service
@@ -199,7 +199,7 @@ class OIDCTokenVerifier(TokenVerifier):  # pylint: disable=too-few-public-method
         user = membership.with_groups(User(
             username=claims.get('preferred_username', claims.get('sub', '')),
             email=claims.get('email', ''),
-            groups=claims.get(self._groups_claim) or [],
+            groups=login_config.group_names(claims, self._groups_claim),
         ))
         _current_user.set(user)
         logger.info('MCP authenticated user: %s', user.username)

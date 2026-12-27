@@ -200,7 +200,7 @@ def move_entries(slug: str, body: Move, user=Depends(require_editor),
 # ── Command line ──
 
 
-def _take_over(source: str, target: str) -> int:
+def take_over(source: str, target: str) -> int:
     '''Copy the entries of a user. Tasks the target already worked on stay as they are.'''
     files = sorted(_user_dir(source).glob('*.json'))
     names = {file.stem: file for file in files}
@@ -220,4 +220,4 @@ def _take_over(source: str, target: str) -> int:
 if __name__ == '__main__':
     if len(sys.argv) != 4 or sys.argv[1] != 'uebernehmen':
         sys.exit('Aufruf: python -m tino.task_progress uebernehmen VON NACH')
-    print(_take_over(sys.argv[2], sys.argv[3]), 'Aufgaben übernommen.')
+    print(take_over(sys.argv[2], sys.argv[3]), 'Aufgaben übernommen.')

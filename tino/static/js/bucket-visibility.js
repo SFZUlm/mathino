@@ -4,6 +4,10 @@ import { t } from './i18n.js'
 
 const NO_ROLE = 'none'
 
+/** Stands in for the administrators if they are only known by their names. */
+
+const NOBODY = '(nur Administratoren)'
+
 /** Whoever is ticked may read the finished documents, not their source. */
 
 const NEW_ROLE = 'reader'
@@ -45,7 +49,7 @@ export class BucketVisibility extends Popup {
     if (defaultRole !== NO_ROLE)
       items.push(this._item(t('Everybody'), t('all who log in'), !access.length, isOn => this._save(isOn ? [] : this._onlyAdmins())))
     items.push(this._item(t('Administrators'), t('always'), true, null))
-    const names = groups.filter(({ name: group }) => !admins.includes(group))
+    const names = groups.filter(({ name: group }) => !admins.includes(group) && group !== NOBODY)
     names.forEach(({ name: group, people }) => {
       const entry = access.find(item => item.group === group)
       const note = entry && entry.role !== NEW_ROLE ? entry.role : String(people.length)
@@ -83,7 +87,9 @@ export class BucketVisibility extends Popup {
 
   _onlyAdmins() {
     const { admin_groups: admins, default_role: defaultRole } = this._known
-    return defaultRole === NO_ROLE ? [] : admins.map(group => ({ group, role: 'editor' }))
+    if (defaultRole === NO_ROLE)
+      return []
+    return (admins.length ? admins : [NOBODY]).map(group => ({ group, role: 'editor' }))
   }
 
   async _save(access) {

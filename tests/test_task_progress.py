@@ -137,10 +137,10 @@ def test_entries_from_before_there_were_users(tasks, client, monkeypatch):
     assert 'T-A.typ' in legacy.read_text()
 
 
-def test_take_over(tasks, client, monkeypatch):  # pylint: disable=unused-argument
+def testtake_over(tasks, client, monkeypatch):  # pylint: disable=unused-argument
     monkeypatch.setattr(config, 'TINO_AUTH_DISABLED', True)
     save(client)
     monkeypatch.setattr(config, 'TINO_AUTH_DISABLED', False)
     # pylint: disable=protected-access
-    assert task_progress._take_over('tino', 'muster') == 1
+    assert task_progress.take_over('tino', 'muster') == 1
     assert list(task_progress._load('muster', 'proj')) == ['T-A.typ']

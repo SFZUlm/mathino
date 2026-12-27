@@ -17,7 +17,7 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 **Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen, und jede Angabe lässt sich wieder löschen, einzeln oder mit dem kleinen Knopf rechts oben auf der Karte für die ganze Aufgabe.
 
-**Filtern** kann man
+**Schaltet man nur die Übersicht ein, sieht man alle Aufgaben als Kacheln** und kann sie filtern:
 
 - nach einem Zeitraum: Was wurde in den letzten Wochen gerechnet?
 - nach gut gelösten Aufgaben (grün) und nach solchen, die man eher wiederholen sollte (gelb und rot)
@@ -79,7 +79,21 @@ Eigene Einstellungen gehören in die Datei `.env` oder in eine eigene `docker-co
 
 ## Mit Anmeldung betreiben
 
-Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` und einen Anmeldedienst mit OpenID Connect:
+Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` (über einen Reverse-Proxy) und einen Anmeldedienst mit OpenID Connect, zum Beispiel IServ. Eingerichtet wird das unter **Einstellungen → Anmeldung**:
+
+1. Adresse von MATHINO und Adresse des Schulservers eintragen.
+2. Der Administrator des Schulservers legt einen Zugang an (in IServ: Verwaltung → System → Single-Sign-On) und trägt dort die angezeigte Weiterleitungs-URI ein. Client-ID und Client-Geheimnis kommen in die Einstellungen.
+3. Den eigenen Benutzernamen als Administrator eintragen, **Speichern und prüfen**, dann **Probeanmeldung**. Sie zeigt, mit welchem Namen und welchen Gruppen man ankommt, und ändert noch nichts.
+4. **Anmeldung einschalten** geht erst, wenn die Probeanmeldung als Administrator geklappt hat. MATHINO startet dabei neu.
+
+Ausschalten lässt sich die Anmeldung aus Sicherheitsgründen nur auf dem Server, auch falls man sich einmal ausgesperrt hat:
+
+```sh
+docker compose exec mathino python -m tino.login_config aus
+docker compose restart mathino
+```
+
+Statt über die Einstellungen geht es auch mit Umgebungsvariablen; was in den Einstellungen eingeschaltet ist, hat Vorrang:
 
 | Variable | Bedeutung |
 |---|---|
@@ -87,10 +101,11 @@ Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` und einen An
 | `TINO_SECRET_KEY` | langer zufälliger Schlüssel für die Sitzungen |
 | `TINO_OIDC_ISSUER_URL` | Adresse des Anmeldedienstes |
 | `TINO_OIDC_CLIENT_ID`, `TINO_OIDC_CLIENT_SECRET` | Zugangsdaten der Anwendung |
-| `TINO_ADMIN_GROUPS` | Gruppen mit allen Rechten, durch Komma getrennt |
+| `TINO_OIDC_SCOPES`, `TINO_OIDC_GROUPS_CLAIM` | angeforderte Angaben und Feld mit den Gruppen |
+| `TINO_ADMIN_USERS`, `TINO_ADMIN_GROUPS` | Benutzer und Gruppen mit allen Rechten, durch Komma getrennt |
 | `TINO_DEFAULT_ROLE` | Rolle in Buckets ohne eigene Zugriffsregeln, zum Beispiel `reader` oder `none` |
 
-`TINO_AUTH_DISABLED` muss dann entfallen. Alles Weitere steht in der [Dokumentation von TINO](https://docs.tinotype.com/operations/deployment.html).
+`TINO_AUTH_DISABLED` muss bei diesem Weg entfallen. Alles Weitere steht in der [Dokumentation von TINO](https://docs.tinotype.com/operations/deployment.html).
 
 Welche Gruppen es gibt und wer dazugehört, steht unter **Einstellungen → Gruppen**. Gruppen vom Anmeldedienst erscheinen dort, sobald sich jemand daraus angemeldet hat. Eigene Gruppen gelten zusätzlich und lassen sich wie die anderen in den Zugriffsrechten eines Buckets eintragen; Administrator wird man durch sie nicht.
 
