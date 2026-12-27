@@ -4,6 +4,12 @@ import { make } from './dom.js'
 import { t } from './i18n.js'
 
 const KEY = 'mathino:open-packages'
+const HEIGHT = 'mathino:package-height'
+
+/** Pixels that stay for this list and for the buckets above it. */
+
+const MIN = 70
+const MIN_ABOVE = 130
 
 /** The packages that are not finished yet, below the list of the buckets. */
 
@@ -18,12 +24,42 @@ export class PackageList {
     this.app = app
     this._packages = packages
     this._root = document.getElementById('package-list')
+    this._line = make('div', 'package-line')
+    this._line.title = t('Drag to change the height, double-click for the usual one')
+    this._bindLine()
+    this._setHeight(Number(localStorage.getItem(HEIGHT)))
     try {
       this._state = JSON.parse(localStorage.getItem(KEY)) || {}
     }
     catch {
       this._state = {}
     }
+  }
+
+  /** @param {number} height - Pixels, or 0 for as much as the packages need. */
+
+  _setHeight(height) {
+    this._root.style.height = height ? height + 'px' : ''
+    this._root.classList.toggle('sized', Boolean(height))
+    localStorage.setItem(HEIGHT, height || '')
+  }
+
+  /** The line above the packages can be dragged up and down. */
+
+  _bindLine() {
+    this._line.addEventListener('dblclick', () => this._setHeight(0))
+    this._line.addEventListener('pointerdown', evt => {
+      evt.preventDefault()
+      const start = this._root.offsetHeight
+      const most = this._root.parentElement.offsetHeight - MIN_ABOVE
+      const events = new AbortController()
+      const options = { signal: events.signal }
+      window.addEventListener('pointermove', ({ clientY }) => {
+        this._setHeight(Math.round(Math.max(MIN, Math.min(most, start + evt.clientY - clientY))))
+      }, options)
+      for (const type of ['pointerup', 'pointercancel'])
+        window.addEventListener(type, () => events.abort(), options)
+    })
   }
 
   render() {
@@ -40,7 +76,7 @@ export class PackageList {
     if (!open.length)
       list.append(make('li', 'bucket-empty', t('No open packages')))
     const { scrollTop } = this._root.querySelector('ul') || { scrollTop: 0 }
-    this._root.replaceChildren(head, list)
+    this._root.replaceChildren(this._line, head, list)
     list.scrollTop = scrollTop
     this.highlight()
   }

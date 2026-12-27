@@ -1898,7 +1898,23 @@ button.package-task:hover {
   flex-shrink: 0;
   max-height: 45%;
   padding-bottom: 6px;
+}
+
+.package-list.sized {
+  max-height: calc(100% - 130px);
+}
+
+/* Dividing line that can be dragged; easier to hit than it looks. */
+.package-line {
+  flex-shrink: 0;
+  height: 9px;
   border-top: 2px solid var(--border-light);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.package-line:hover {
+  border-top-color: var(--accent);
 }
 
 .package-list[hidden],
@@ -1931,7 +1947,7 @@ button.package-task:hover {
 }
 
 .package-list .package-list-head {
-  padding: 8px 12px;
+  padding: 1px 12px 8px;
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -2008,4 +2024,31 @@ button.package-task:hover {
   flex-shrink: 0;
   font-size: calc(18px * var(--font-scale));
   color: var(--accent);
+}
+
+/* Tasks of a package can be moved within the form. */
+.package-dialog .package-task .task-icon,
+.package-dialog .package-task-text {
+  cursor: grab;
+  user-select: none;
+}
+
+.package-dialog .package-task .bucket-grip {
+  margin: 0;
+}
+
+.package-tasks.sorting * {
+  cursor: grabbing;
+}
+
+.package-task.sorted {
+  opacity: 0.4;
+}
+
+.package-task.sort-before {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.package-task.sort-after {
+  box-shadow: 0 2px 0 var(--accent);
 }
