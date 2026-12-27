@@ -56,6 +56,8 @@ export class GroupSettings {
   // ── List ──
 
   _showList(data) {
+    if (this._data && this._data !== data)
+      this.app.classes.load()
     this._data = data
     const people = data.people.length
       ? data.people.map(person => this._person(person))
@@ -65,6 +67,7 @@ export class GroupSettings {
       make('h3', 'form-label', t('Groups')),
       make('p', 'settings-hint', t('Groups of the school server come along when somebody logs in. You can add your own groups and put several groups together in one. Rights for a bucket are given in its settings.')),
       ...data.groups.map(group => this._group(group)),
+      button('btn-secondary btn-small', 'school', t('New class'), () => this._showForm(null, true)),
       button('btn-secondary btn-small', 'group_add', t('New group'), () => this._showForm(null)),
       make('h3', 'form-label', t('Users')),
       ...people,
@@ -79,6 +82,17 @@ export class GroupSettings {
       make('span', 'settings-tag', this._source(group)),
       make('span', 'settings-count', String(group.people.length)),
     )
+    if (!group.is_admin) {
+      const mark = iconButton('school', group.is_class
+        ? t('This is a class. Click if it shall not be one any more') : t('Make this group a class: you can pick it above the buckets'),
+      async evt => {
+        evt.preventDefault()
+        this._showList(await this.app.api.markClass(group.name, !group.is_class))
+      })
+      mark.classList.toggle('active', group.is_class)
+      mark.setAttribute('aria-pressed', String(group.is_class))
+      summary.append(mark)
+    }
     if (group.is_own)
       summary.append(
         iconButton('edit', t('Edit'), evt => {
@@ -136,7 +150,7 @@ export class GroupSettings {
 
   // ── Form ──
 
-  _showForm(group) {
+  _showForm(group, isClass = false) {
     const name = make('input', 'form-input')
     Object.assign(name, { maxLength: 100, type: 'text', value: group ? group.name : '' })
     name.setAttribute('aria-label', t('Name'))
@@ -153,16 +167,21 @@ export class GroupSettings {
       boxes.append(label)
     })
     this._error = make('div', 'settings-result error')
+    const classLabel = make('label', 'settings-class')
+    const classBox = make('input', '')
+    Object.assign(classBox, { checked: Boolean(group ? group.is_class : isClass), type: 'checkbox' })
+    classLabel.append(classBox, t('This is a class: it can be picked above the buckets'))
     const save = button('btn-primary', '', t('Save'), () => this._save(group, {
       includes: [...boxes.querySelectorAll('input:checked')].map(box => box.value),
+      is_class: classBox.checked,
       members: splitNames(members.value),
       name: name.value.trim(),
     }))
     const actions = make('div', 'dialog-actions settings-actions')
     actions.append(button('btn-secondary', '', t('Cancel'), () => this._showList(this._data)), save)
     this._root.replaceChildren(
-      make('h3', 'form-label', group ? t('Edit group') : t('New group')),
-      make('span', 'settings-label', t('Name')), name,
+      make('h3', 'form-label', group ? t('Edit group') : isClass ? t('New class') : t('New group')),
+      make('span', 'settings-label', t('Name')), name, classLabel,
       make('span', 'settings-label', t('Members')),
       make('p', 'settings-hint', t('User names of the school server, one per line. They may also belong to people who have not logged in yet.')),
       members, this._suggestions(members),

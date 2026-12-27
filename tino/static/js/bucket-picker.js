@@ -162,7 +162,8 @@ export class BucketPicker {
     this.app.els.bucketFormDesc.value =
       isNew ? '' : bucket.description || ''
     this._editingSlug = isNew ? null : bucket.slug
-    BucketPicker._renderAccessList(bucket ? bucket.access : [])
+    BucketPicker._renderAccessList(bucket
+      ? bucket.access : this.app.classes.names.map(group => ({ group, role: 'reader' })))
     this._suggestGroups()
     if (isNew)
       slugInput.focus()

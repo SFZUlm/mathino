@@ -104,3 +104,10 @@ def test_number_of_finished_packages(login, package, app_env):
         assert res.status_code == 200
     assert count() == {'members': 5, 'finished': 2}
     assert login(MIA).get(f'{URL}/finished').status_code == 403
+
+
+def test_renamed_group_keeps_its_packages(app_env):  # pylint: disable=unused-argument
+    # pylint: disable=protected-access
+    packages._store([{'id': 'a', 'groups': ['K1', 'x']}, {'id': 'b', 'groups': ['x']}])
+    packages.rename_group('K1', 'K2')
+    assert [item['groups'] for item in packages._load()] == [['K2', 'x'], ['x']]

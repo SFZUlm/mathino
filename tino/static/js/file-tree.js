@@ -25,6 +25,7 @@ import { TreeBuilder } from './tree-builder.js'
 import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
+import { make } from './dom.js'
 import { SIMULATION_DIR, isSimulation, simulationName } from './simulation.js'
 import { TASK, canHaveKind, kindOf, shownName } from './task-kind.js'
 import { taskPaths } from './task-parser.js'
@@ -98,7 +99,7 @@ export class FileTree {
   /** Fetch all buckets and auto-select if only one. */
 
   async loadBuckets() {
-    this._buckets = await this.app.api.listBuckets()
+    [this._buckets] = await Promise.all([this.app.api.listBuckets(), this.app.classes.load()])
     this.app.els.bucketLabel.textContent = this.app.currentBucketLabel()
     this._forgetMissingBuckets()
     this._renderTree()
@@ -166,7 +167,13 @@ export class FileTree {
   /** Slugs of all buckets in the order of the list. */
 
   get slugs() {
-    return this._buckets.map(({ slug }) => slug)
+    return this._shownBuckets.map(({ slug }) => slug)
+  }
+
+  /** Buckets of the chosen class, or all of them. */
+
+  get _shownBuckets() {
+    return this._buckets.filter(({ slug }) => this.app.classes.has(slug))
   }
 
   bucketOf(slug) {
@@ -358,7 +365,9 @@ export class FileTree {
     const tree = this.app.els.fileTree
     const scroll = tree.scrollTop
     tree.innerHTML = ''
-    this._buckets.forEach(bkt => this._renderBucket(tree, bkt, query))
+    this._shownBuckets.forEach(bkt => this._renderBucket(tree, bkt, query))
+    if (this._buckets.length && !this._shownBuckets.length)
+      tree.append(make('li', 'bucket-empty', t('This class has no bucket yet. The eye beside a bucket gives it to a class.')))
     this._renderFoldButton()
     tree.scrollTop = scroll
   }

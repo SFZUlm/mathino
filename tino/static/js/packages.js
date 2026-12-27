@@ -213,7 +213,8 @@ export class Packages {
     this._overlay.classList.remove('visible')
   }
 
-  _render(packages) {
+  _render(all) {
+    const packages = all.filter(item => this.app.classes.isFor(item))
     const isOver = item => this.isOver(item)
     const open = Packages.sorted(packages.filter(item => !isOver(item)))
     const over = Packages.sorted(packages.filter(isOver)).reverse()

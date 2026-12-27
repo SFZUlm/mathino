@@ -2,6 +2,7 @@ import { readRoute, writeRoute } from './router.js'
 import { ApiKeyManager } from './api-key-manager.js'
 import { BucketEvents } from './bucket-events.js'
 import { BucketOverview } from './bucket-overview.js'
+import { Classes } from './classes.js'
 import { Clippy } from './clippy.js'
 import { CodeMirrorEditor } from './codemirror-editor.js'
 import { EditorManager } from './editor-manager.js'
@@ -85,6 +86,7 @@ class TinoApp {
     this.overview = new BucketOverview(this)
     this.progress = new TaskProgress(this)
     this.topics = new TaskTopics(this)
+    this.classes = new Classes(this)
     this.fileTree = new FileTree(this)
     this.preview = new PreviewManager(this)
     this.viewPanes = new ViewPanes(this)
@@ -229,6 +231,7 @@ class TinoApp {
   async selectBucket(slug, role, restoreTabs = true) {
     if (!slug)
       return
+    this.classes.reveal(slug)
     this.editor.flushPendingSave()
     this.editor.saveTabs()
     Object.assign(this, { bucket: slug, bucketRole: role || null })
