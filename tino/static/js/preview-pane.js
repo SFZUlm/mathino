@@ -22,6 +22,7 @@ export class PreviewPane {
     this.root = root
     this._page = root.querySelector('.preview-page')
     this._pdf = root.querySelector('.btn-pdf')
+    this._wish = root.querySelector('.btn-wish')
     this._name = root.querySelector('.preview-name')
     this._label = root.querySelector('.preview-label')
     this._zoom = new PreviewZoom(root)
@@ -35,6 +36,7 @@ export class PreviewPane {
   bind() {
     this._zoom.bind()
     this._pdf.addEventListener('click', () => this._downloadPdf())
+    this._wish.addEventListener('click', () => this.app.wishes.openDialog(this._file.slug, this._file.path))
   }
 
   setLabel(text) {
@@ -59,6 +61,8 @@ export class PreviewPane {
     this._renderGen = (this._renderGen || 0) + SINGLE_ITEM
     const isTyp = Boolean(file && file.path.endsWith(TYPST))
     this._pdf.classList.toggle('hidden', !isTyp)
+    this._wish.classList.toggle('hidden', !isTyp)
+    this.markWish()
     this._name.textContent = file ? file.path.split('/').pop().replace(/\.typ$/u, '') : ''
     this._name.title = file ? this.app.bucketDisplayName(file.slug) + ': ' + file.path : ''
     if (isTyp)
@@ -86,6 +90,15 @@ export class PreviewPane {
     hint.className = 'preview-empty'
     hint.textContent = text
     this._page.replaceChildren(hint)
+  }
+
+  /** Show whether the user already wished to look at this file more closely. */
+
+  markWish() {
+    const isSent = Boolean(this._file && this.app.wishes.sentFor(this._file.slug, this._file.path))
+    this._wish.classList.toggle('active', isSent)
+    this._wish.title = isSent
+      ? t('You would like to look at this task more closely') : t('Tell a teacher that you would like to look at this task more closely')
   }
 
   /** Other margins were chosen. */

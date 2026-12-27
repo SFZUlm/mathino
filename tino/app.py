@@ -22,6 +22,7 @@ from .routers import events, files, fonts, git, groups, login, misc, search, tem
 from .settings import router as settings_router
 from .tags import router as tags_router
 from .task_progress import router as progress_router
+from .wishes import router as wishes_router
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
     app.include_router(feedback_router)
     app.include_router(settings_router)
     app.include_router(tags_router)
+    app.include_router(wishes_router)
     app.include_router(api_keys.router)
     app.include_router(buckets.router)
     app.include_router(collab.router)

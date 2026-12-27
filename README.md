@@ -42,6 +42,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 
 - **Übersicht:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export; neben einer Vorschau nur die Kachel der offenen Aufgabe
 - **Eigene Liste für jeden:** Jeder Benutzer sieht und ändert nur seine eigenen Einträge
+- **Wünsche:** Wer eine Aufgabe genauer ansehen möchte, schickt das mit einem Knopf über der Seite an eine Lehrkraft, mit Namen und auf Wunsch einem kurzen Text. Dort erscheint ein roter Punkt am Zahnrad, die Liste steht in den Einstellungen
 - **Rückmeldung, freiwillig und anonym:** Lehrkräfte fragen einzelne Gruppen, wie bestimmte Aufgaben liefen. Wer mag, schickt seine Ampeln ohne Namen und Uhrzeit. Ein Ergebnis gibt es erst nach dem Ende der Abstimmung und ab fünf Abgaben, danach werden die einzelnen Abgaben gelöscht
 - **Rolle `reader`:** sieht nur das fertige Dokument, nie den Typst-Quelltext
 - **Vorschau 1 und Vorschau 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet

@@ -1325,3 +1325,97 @@ button.task-tag.active {
   display: flex;
   justify-content: center;
 }
+
+/* ── Wishes ── */
+
+.wish-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 4px;
+  border-radius: 999px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: calc(11px * var(--font-scale));
+  font-weight: 600;
+}
+
+.wish-badge .material-symbols-outlined {
+  font-size: calc(14px * var(--font-scale));
+}
+
+.wish-badge.own {
+  padding: 0;
+  background: none;
+}
+
+.wish-dialog textarea {
+  font-size: calc(13px * var(--font-scale));
+}
+
+.wish-actions {
+  padding: 0;
+}
+
+.wish-none {
+  padding: 24px 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.wish-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.wish-task {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: calc(14px * var(--font-scale));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wish-task:hover {
+  text-decoration: underline;
+}
+
+.wish-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wish-row.new {
+  box-shadow: -8px 0 0 var(--bg-secondary), -11px 0 0 var(--cd-red-60);
+}
+
+.wish-about {
+  flex: 1;
+  min-width: 0;
+}
+
+.wish-text {
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}
+
+.settings-dialog .template-tab {
+  display: inline-flex;
+  flex: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+/* On a phone the tabs can be moved sideways. */
+.settings-dialog .template-tabs {
+  overflow-x: auto;
+}

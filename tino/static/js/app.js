@@ -20,6 +20,7 @@ import { TemplatePicker } from './template-picker.js'
 import { TinoAPI } from './api.js'
 import { Toast } from './toast.js'
 import { ViewPanes } from './view-panes.js'
+import { Wishes } from './wishes.js'
 import { bindToolbar } from './app-bindings.js'
 import { personal } from './personal-settings.js'
 import { t } from './i18n.js'
@@ -96,6 +97,7 @@ class TinoApp {
     this.clippy = new Clippy(this)
     this.settingsDialog = new SettingsDialog(this)
     this.statistics = new StatisticsDialog(this)
+    this.wishes = new Wishes(this)
   }
 
   /** Initialize the app: bind events and load buckets. */
@@ -110,6 +112,7 @@ class TinoApp {
     await this._loadUser()
     await this.useSettings(await this.api.settings())
     this.statistics.watchFeedback()
+    this.wishes.watch()
     this.settingsDialog.reopen()
     await this.fileTree.loadBuckets()
     this._applyRoleVisibility()
