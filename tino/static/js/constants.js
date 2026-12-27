@@ -37,15 +37,11 @@ export const WHEEL_LINE_PX = 16
 
 export const PANEL_MIN_WIDTH_LEFT = 200
 
-/** Minimum drag width in px for the right (preview) panel. */
+/** Minimum width in px that dragging leaves for each of two windows. */
 
-export const PANEL_MIN_WIDTH_RIGHT = 350
+export const PANEL_MIN_WIDTH_RIGHT = 200
 
-/** Minimum drag width in px for the overview beside a preview. */
-
-export const OVERVIEW_MIN_WIDTH = 240
-
-/** Maximum drag width in px for resizable panels. */
+/** Maximum drag width in px for the left (file tree) panel. */
 
 export const PANEL_MAX_WIDTH = 500
 

@@ -1,5 +1,3 @@
-import { OVERVIEW_MIN_WIDTH } from './constants.js'
-
 /**
  * Toolbar, tab bar, theme toggle, and panel resize event bindings.
  * Extracted from TinoApp to keep app.js within the line limit.
@@ -122,8 +120,34 @@ const bindPanelResize = app => {
   app.panelResize.init('resize-left', () => fileExplorer, 'left')
   app.panelResize.init('resize-right', () => previewPanel, 'right')
   const overview = document.getElementById('overview-panel')
-  app.panelResize.init('resize-overview', () => overview, 'right', OVERVIEW_MIN_WIDTH)
+  app.panelResize.init('resize-overview', () => overview, 'right')
   app.panelResize.init('resize-previews', () => secondPreview, 'right')
+}
+
+/** Fold the file list to a narrow strip; the whole strip unfolds it again. */
+
+const bindExplorerToggle = () => {
+  const explorer = document.getElementById('file-explorer')
+  const button = document.getElementById('btn-explorer-toggle')
+  const key = 'mathino:explorer-collapsed'
+  const render = isCollapsed => {
+    document.querySelector('.workspace').classList.toggle('explorer-collapsed', isCollapsed)
+    button.title = isCollapsed ? 'Liste ausklappen' : 'Liste einklappen'
+    button.setAttribute('aria-label', button.title)
+    button.setAttribute('aria-expanded', String(!isCollapsed))
+    button.firstElementChild.textContent = isCollapsed ? 'left_panel_open' : 'left_panel_close'
+    localStorage.setItem(key, isCollapsed ? 'yes' : '')
+  }
+  const isCollapsed = () => button.getAttribute('aria-expanded') === 'false'
+  button.addEventListener('click', evt => {
+    evt.stopPropagation()
+    render(!isCollapsed())
+  })
+  explorer.addEventListener('click', () => {
+    if (isCollapsed())
+      render(false)
+  })
+  render(localStorage.getItem(key) === 'yes')
 }
 
 /** Bind all toolbar buttons, tab bar, theme toggle, and panel resize. */
@@ -138,5 +162,6 @@ export const bindToolbar = app => {
   bindTabBar(app)
   bindLogout()
   bindPanelResize(app)
+  bindExplorerToggle()
   app.viewPanes.bind()
 }
