@@ -1,12 +1,16 @@
 import { RATINGS, colourRating, isLit, ratingLabel, ratingText } from './task-rating.js'
 import { buildTask, taskPaths } from './task-parser.js'
-import { byTopic, collectParts, neglected, summarize, toRepeat, weakest } from './statistics.js'
-import { formatDate, t } from './i18n.js'
+import { activity, byTopic, collectParts, neglected, summarize, toRepeat, weakest } from './statistics.js'
+import { formatDate, formatDay, t } from './i18n.js'
 import { TaskTopics } from './task-topics.js'
 import { make } from './dom.js'
 
 const STEPS = [1, 1.5, 2, 2.5, 3]
 const PERCENT = 100
+
+/** At most this many dates are written below the bars. */
+
+const MAX_TICKS = 8
 
 /** Longest list of parts to repeat. */
 
@@ -109,6 +113,7 @@ export class StatisticsDialog {
       make('h3', 'form-label', t('By topic')),
       StatisticsDialog._legend(),
       ...topics.map(topic => this._topic(topic)),
+      ...StatisticsDialog._activity(parts),
       ...this._repeat(parts),
       make('p', 'settings-hint', t('Only you see these statistics. They come from your own ratings.')),
     )
@@ -206,6 +211,48 @@ export class StatisticsDialog {
     add('open', topic.open, t('still open'))
     row.append(head, bar)
     return row
+  }
+
+  // ── Activity ──
+
+  static _activity(parts) {
+    const today = new Date().toLocaleDateString('sv')
+    const { bars, earlier, isWeekly } = activity(parts, today)
+    if (!bars.length)
+      return []
+    const most = Math.max(...bars.map(({ count }) => count))
+    const best = bars.findLastIndex(({ count }) => count === most)
+    const nameOf = ({ from, to }) => isWeekly ? formatDay(from) + '–' + formatDate(to) : formatDate(from)
+    const textOf = bar => nameOf(bar) + ': ' + bar.count + ' ' + t(bar.count === 1 ? 'part' : 'parts')
+    const chart = make('div', 'stat-activity')
+    const every = Math.ceil(bars.length / MAX_TICKS)
+    bars.forEach((bar, index) => {
+      const column = make('div', 'stat-column')
+      column.title = textOf(bar)
+      column.setAttribute('role', 'img')
+      column.setAttribute('aria-label', column.title)
+      const fill = make('div', bar.count ? 'stat-column-fill' : 'stat-column-empty')
+      fill.style.height = PERCENT * bar.count / most + '%'
+      if (index === best)
+        fill.append(make('span', 'stat-column-count', String(bar.count)))
+      const space = make('div', 'stat-column-space')
+      space.append(fill)
+
+      /* Counted from the right, so today or this week always has its date. */
+
+      column.append(space, make('span', 'stat-column-date', (bars.length - 1 - index) % every ? '' : formatDay(bar.from)))
+      chart.append(column)
+    })
+    const idle = bars.filter(({ count }) => !count).length
+    const facts = [
+      t(isWeekly ? 'Most in the week {date}' : 'Most on {date}', { date: textOf(bars[best]) }),
+      t(isWeekly ? '{count} of {all} weeks without a task' : '{count} of {all} days without a task', { all: bars.length, count: idle }),
+      ...(earlier ? [t('{count} parts are older', { count: earlier })] : []),
+    ]
+    return [
+      make('h3', 'form-label', t(isWeekly ? 'Parts per week' : 'Parts per day')), chart,
+      make('p', 'settings-hint', facts.join(' · ')),
+    ]
   }
 
   // ── What to repeat ──

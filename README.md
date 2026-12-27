@@ -32,7 +32,7 @@ Sind alle Teile einer Aufgabe bearbeitet und eingeschätzt, bekommt ihre Kachel 
 
 Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
 
-**Die Statistik zeigt, wo noch Lücken sind:** Für jedes Thema steht dort, wie viele Teile bearbeitet sind und wie gut sie gelungen sind, dazu eine Liste zum Wiederholen. Auch sie sieht nur der Schüler selbst.
+**Die Statistik zeigt, wo noch Lücken sind:** Für jedes Thema steht dort, wie viele Teile bearbeitet sind und wie gut sie gelungen sind, dazu der zeitliche Verlauf und eine Liste zum Wiederholen. Auch sie sieht nur der Schüler selbst.
 
 ![Statistik](bilder/statistik.png)
 
