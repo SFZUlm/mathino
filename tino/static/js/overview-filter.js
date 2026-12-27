@@ -1,3 +1,5 @@
+import { isLit } from './task-rating.js'
+
 /** Date of a finished part: its own one, else the date of the whole task. */
 
 export const partDate = (entry, key) => entry.dates[key] ?? entry.date
@@ -42,7 +44,7 @@ export class OverviewFilter {
       })
   }
 
-  /** Show only finished parts with this rating, too, or no longer. */
+  /** Show only finished parts for which this lamp is lit, too, or no longer. */
 
   toggleRating(value) {
     if (!this._ratings.delete(value))
@@ -62,7 +64,7 @@ export class OverviewFilter {
     if (this.mode === 'open')
       return !isWorked(entry, key)
     return isWorked(entry, key)
-      && (!this._ratings.size || this._ratings.has(entry.ratings[key]))
+      && (!this._ratings.size || [...this._ratings].some(lamp => isLit(lamp, entry.ratings[key])))
       && this._inPeriod(partDate(entry, key))
   }
 

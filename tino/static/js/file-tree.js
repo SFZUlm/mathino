@@ -16,12 +16,15 @@ import {
 } from './tree-state.js'
 import { BucketPicker } from './bucket-picker.js'
 import { BinaryPreview } from './editor-binary.js'
+import { FileMenu } from './file-menu.js'
 import { IMAGE_DIR } from './image-manager.js'
 import { TreeActions } from './tree-actions.js'
 import { TreeBuilder } from './tree-builder.js'
 import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
+import { TASK, kindOf } from './task-kind.js'
+import { t } from './i18n.js'
 
 /** `detail` of the second click of a double click. */
 
@@ -45,6 +48,7 @@ export class FileTree {
     this.bucketPicker = new BucketPicker(app)
     this.drag = new TreeDrag(app)
     this.newMenu = new TreeNewMenu(app)
+    this.fileMenu = new FileMenu()
     this._buckets = []
 
     /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes }`. */
@@ -112,6 +116,15 @@ export class FileTree {
 
   refreshDots() {
     this._renderTree()
+  }
+
+  /** The topics changed: find out again which file has which. */
+
+  async reloadTopics() {
+    this._renderTree()
+    await Promise.all([...this._trees].map(
+      ([slug, { filePaths }]) => this.app.topics.load(slug, filePaths),
+    ))
   }
 
   /** Role of the user in a bucket, or null if unknown. */
@@ -285,7 +298,7 @@ export class FileTree {
     const list = li.querySelector('.bucket-children')
     this._renderNodes(list, nodes, query || !tree ? new Set() : tree.collapsed)
     if (tree && !tree.filePaths.size)
-      list.insertAdjacentHTML('beforeend', '<li class="bucket-empty">No files yet</li>')
+      list.insertAdjacentHTML('beforeend', `<li class="bucket-empty">${t('No files yet')}</li>`)
     parent.appendChild(li)
   }
 
@@ -310,7 +323,7 @@ export class FileTree {
     li.classList.toggle('collapsed', !open)
     li.innerHTML =
       `<div class="bucket-header" role="button" tabindex="0" aria-expanded="${open}" ` +
-      'title="Double-click to make this the active bucket">' +
+      `title="${t('Double-click to make this the active bucket')}">` +
       `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
       `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
       `${this._canEditCached ? FileTree._bucketActionsHtml() : ''}</div>` +
@@ -320,8 +333,8 @@ export class FileTree {
 
   static _bucketActionsHtml() {
     return '<div class="file-actions">' +
-      `${FileTree._btnHtml('bucket-new-file', 'New file', 'note_add')}` +
-      `${FileTree._btnHtml('bucket-new-folder', 'New folder', 'create_new_folder')}</div>`
+      `${FileTree._btnHtml('bucket-new-file', t('New file'), 'note_add')}` +
+      `${FileTree._btnHtml('bucket-new-folder', t('New folder'), 'create_new_folder')}</div>`
   }
 
   _renderNodes(parent, nodes, collapsed) {
@@ -362,9 +375,9 @@ export class FileTree {
     const count = [...filePaths].filter(
       path => path.startsWith(`${IMAGE_DIR}/`) && BinaryPreview.isImage(path),
     ).length
-    return `<div class="folder-header" title="Show all images">${TOGGLE_ICON}` +
+    return `<div class="folder-header" title="${t('Show all images')}">${TOGGLE_ICON}` +
       '<span class="material-symbols-outlined folder-icon">photo_library</span>' +
-      `<span>Bilder</span><span class="image-count">${count}</span></div>`
+      `<span>${t('Images')}</span><span class="image-count">${count}</span></div>`
   }
 
   _folderHtml(node) {
@@ -376,10 +389,10 @@ export class FileTree {
 
   static _folderActionsHtml() {
     return '<div class="file-actions">' +
-      `${FileTree._btnHtml('folder-new-file', 'New file', 'note_add')}` +
-      `${FileTree._btnHtml('folder-new-folder', 'New folder', 'create_new_folder')}` +
-      `${FileTree._btnHtml('folder-rename', 'Rename', 'edit')}` +
-      `${FileTree._btnHtml('folder-delete', 'Delete', 'delete')}</div>`
+      `${FileTree._btnHtml('folder-new-file', t('New file'), 'note_add')}` +
+      `${FileTree._btnHtml('folder-new-folder', t('New folder'), 'create_new_folder')}` +
+      `${FileTree._btnHtml('folder-rename', t('Rename'), 'edit')}` +
+      `${FileTree._btnHtml('folder-delete', t('Delete'), 'delete')}</div>`
   }
 
   _renderFile(parent, node) {
@@ -390,7 +403,7 @@ export class FileTree {
       li.draggable = true
     li.innerHTML = this._fileItemHtml(node)
     this.app.topics.mark(li, this._renderSlug, node.path)
-    const dot = this.app.progress.dot(this._renderSlug, node.path)
+    const dot = kindOf(node.path) === TASK && this.app.progress.dot(this._renderSlug, node.path)
     if (dot)
       li.querySelector('.file-icon').nextElementSibling.after(dot)
     this._mark(li, this._renderSlug)
@@ -400,7 +413,7 @@ export class FileTree {
   _fileItemHtml(node) {
     const icon = BinaryPreview.isImage(node.path)
       ? FILE_ICON.replace('description', 'image') : FILE_ICON
-    const actions = this._canEditCached ? FileTree._fileActionsHtml() : ''
+    const actions = this._canEditCached ? FileTree._fileActionsHtml(kindOf(node.path)) : ''
     return `${icon}<span>${escapeHtml(node.name)}</span>${actions}`
   }
 
@@ -409,10 +422,10 @@ export class FileTree {
       `<span class="material-symbols-outlined">${icon}</span></button>`
   }
 
-  static _fileActionsHtml() {
+  static _fileActionsHtml(kind) {
     return '<div class="file-actions">' +
-      `${FileTree._btnHtml('file-rename', 'Rename', 'edit')}` +
-      `${FileTree._btnHtml('file-delete', 'Delete', 'delete')}</div>`
+      `${FileTree._btnHtml('file-rename', kind ? t('Edit: name and kind') : t('Rename'), 'edit')}` +
+      `${FileTree._btnHtml('file-delete', t('Delete'), 'delete')}</div>`
   }
 
   /** Bind the file search input to re-render on typing. */
@@ -570,9 +583,23 @@ export class FileTree {
     if (evt.target.closest('.file-delete'))
       this._runIn(slug, () => this.actions.deleteFile(filePath))
     else if (evt.target.closest('.file-rename'))
-      this._runIn(slug, () => this.actions.renameFile(filePath))
+      this._editFile(evt.target.closest('.file-rename'), slug, filePath)
     else
       this.openIn(slug, filePath)
+  }
+
+  /** Only Typst files have a kind, everything else can just be renamed. */
+
+  _editFile(button, slug, filePath) {
+    const onRename = () => this._runIn(slug, () => this.actions.renameFile(filePath))
+    if (!kindOf(filePath)) {
+      onRename()
+      return
+    }
+    this.fileMenu.open(button, filePath, {
+      onKind: kind => this._runIn(slug, () => this.actions.setKind(filePath, kind)),
+      onRename,
+    })
   }
 
 }

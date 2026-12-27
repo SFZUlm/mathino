@@ -1,12 +1,11 @@
 import { averageRating, ratingText } from './task-rating.js'
 import { isWorked, partDate } from './overview-filter.js'
+import { formatDate, formatNumber, t } from './i18n.js'
 
 /** Sorts after every date, so parts without a date come last. */
 
 const NO_DATE = '9999'
-const HEADER = ['Datum', 'Bucket', 'Aufgabe', 'Titel', 'Thema', 'Teile', 'Einschätzung', 'Durchschnitt']
-
-const germanDate = iso => iso.split('-').reverse().join('.')
+const HEADER = ['Date', 'Bucket', 'Task', 'Title', 'Topic', 'Parts', 'Rating', 'Average'].map(text => t(text))
 
 const csvLine = cells =>
   cells.map(cell => '"' + cell.replace(/"/gu, '""') + '"').join(';')
@@ -29,17 +28,17 @@ const rowsOf = (tasks, entryOf, filter) => tasks.flatMap(task => {
       average: average ? ratingText(average) : '',
       date, parts,
       ratings: parts.filter(key => entry.ratings[key])
-        .map(key => key + ': ' + entry.ratings[key]).join(', '),
+        .map(key => key + ': ' + formatNumber(entry.ratings[key])).join('; '),
       task,
     }
   })
 }).sort((one, other) => (one.date || NO_DATE).localeCompare(other.date || NO_DATE))
 
-/** The filtered parts as CSV that Excel and LibreOffice open in German. */
+/** The filtered parts as CSV that Excel and LibreOffice open. */
 
-export const progressCsv = (bucket, tasks, entryOf, filter) => {
+export const progressCsv = (bucket, tasks, entryOf, filter, topicName) => {
   const lines = rowsOf(tasks, entryOf, filter).map(({ average, date, parts, ratings, task }) => csvLine([
-    date ? germanDate(date) : '', bucket, task.name, task.title, task.topic, parts.join(', '),
+    date ? formatDate(date) : '', bucket, task.name, task.title, topicName(task.topic), parts.join(', '),
     ratings, average,
   ]))
   return '\uFEFF' + [csvLine(HEADER), ...lines].join('\r\n') + '\r\n'

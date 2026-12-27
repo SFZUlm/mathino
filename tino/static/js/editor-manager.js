@@ -5,8 +5,9 @@ import { EditorCollab } from './editor-collab.js'
 import { EditorInput } from './editor-input.js'
 import { EditorToolbar } from './editor-toolbar.js'
 import { writeRoute } from './router.js'
+import { t } from './i18n.js'
 
-const PLACEHOLDER = 'Select a file to start editing...'
+const PLACEHOLDER = t('Select a file to start editing...')
 
 /**
  * Manages file loading, saving, tabs, and binary preview.
@@ -170,7 +171,7 @@ export class EditorManager {
 
   async createNewFile(prefix) {
     // eslint-disable-next-line no-alert
-    const name = prompt('File name:', prefix || '')
+    const name = prompt(t('File name:'), prefix || '')
     if (!name || !this.app.bucket)
       return
     try {
@@ -179,7 +180,7 @@ export class EditorManager {
       await this.openFile(name)
     }
     catch (err) {
-      this.app.toast.error(`Could not create file: ${err.message}`)
+      this.app.toast.error(t('Could not create file: {error}', { error: err.message }))
     }
   }
 

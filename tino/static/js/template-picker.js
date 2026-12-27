@@ -1,4 +1,5 @@
 import { escapeHtml } from './constants.js'
+import { t } from './i18n.js'
 
 /**
  * Manages the template picker dialog: fetching, searching,
@@ -79,7 +80,7 @@ export class TemplatePicker {
   }
 
   async _loadAndRender() {
-    this._list.innerHTML = '<li class="template-loading">Loading…</li>'
+    this._list.innerHTML = `<li class="template-loading">${t('Loading…')}</li>`
     const [local, universe] = await Promise.all([
       this.app.api.listLocalTemplates(),
       this.app.api.listTypstUniverseTemplates(),
@@ -96,7 +97,7 @@ export class TemplatePicker {
     })
     if (!templates.length) {
       this._list.innerHTML =
-        '<li class="template-loading">No templates found.</li>'
+        `<li class="template-loading">${t('No templates found.')}</li>`
     }
   }
 
@@ -159,7 +160,7 @@ export class TemplatePicker {
     }
     catch (err) {
       this.app.toast.error(
-        `Template init failed: ${err.message}`,
+        t('Template init failed: {error}', { error: err.message }),
       )
     }
   }

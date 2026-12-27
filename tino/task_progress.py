@@ -24,7 +24,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from . import config
+from . import config, settings
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_editor
 
@@ -37,22 +37,14 @@ _MAX_PARTS = 100
 _MAX_KEY = 100
 _lock = Lock()
 
-# The lines the overview needs. Readers must not see anything else of the source.
-_OUTLINE = (
-    re.compile(r'\s*#teil\("[^"]+"\)'),
-    re.compile(r'(?:#block\([^)]*\)\[)?\*Aufgabe [^*]+\*'),
-)
-_TITLE = re.compile(r'// [^:]+: .+')
-_TOPIC = re.compile(r'#sym\.dot\.c (?:Analysis|Analytische Geometrie|Stochastik)')
-
-
 class Entry(BaseModel):
     '''Progress of one user with one task.'''
     date: str = ''
     dates: dict[str, str] = Field({}, max_length=_MAX_PARTS)
     done: list[str] = Field([], max_length=_MAX_PARTS)
-    ratings: dict[str, Annotated[int, Field(ge=1, le=3)]] = Field({}, max_length=_MAX_PARTS)
-    '''How well a part went: 1 (known) to 3 (difficult).'''
+    ratings: dict[str, Annotated[float, Field(ge=1, le=3, multiple_of=0.5)]] = Field(
+        {}, max_length=_MAX_PARTS)
+    '''How well a part went: 1 (known) to 3 (difficult) in steps of 0.5.'''
     total: int = Field(0, ge=0, le=_MAX_PARTS)
 
     @field_validator('date')
@@ -153,23 +145,14 @@ def read_progress(slug: str, user=Depends(_require_member)):
 
 @router.get('/tasks')
 def read_tasks(slug: str, _user=Depends(_require_member), files=Depends(get_file_service)):
-    '''Title, topic and names of the parts of every task, but not its text.'''
-    outlines = {}
-    for entry in files.list(slug):
-        if entry.type == 'file' and entry.path.endswith('.typ'):
-            content = (files.read(slug, entry.path) or {}).get('content')
-            outlines[entry.path] = _outline(content or '')
-    return outlines
-
-
-def _outline(source: str) -> str:
-    lines = source.splitlines()
-    title = _TITLE.fullmatch(lines[0].strip()) if lines else None
-    topic = _TOPIC.search(source)
-    found = [title.group() if title else '', topic.group() if topic else '']
-    for line in lines:
-        found += [match.group() for match in (rule.match(line) for rule in _OUTLINE) if match]
-    return '\n'.join(found)
+    '''Title, topic and names of the parts of every document, but not its text.'''
+    current = settings.load()
+    return {
+        entry.path: settings.describe(
+            (files.read(slug, entry.path) or {}).get('content') or '', entry.path, current)
+        for entry in files.list(slug)
+        if entry.type == 'file' and entry.path.endswith('.typ')
+    }
 
 
 @router.put('/entry/{path:path}')

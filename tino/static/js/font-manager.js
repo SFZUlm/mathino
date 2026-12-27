@@ -1,4 +1,5 @@
 import { escapeHtml } from './constants.js'
+import { t } from './i18n.js'
 
 const KB = 1024
 const MB = 1048576
@@ -42,27 +43,27 @@ export class FontManager {
   }
 
   async _load() {
-    this._list.innerHTML = '<li class="font-empty">Loading…</li>'
+    this._list.innerHTML = `<li class="font-empty">${t('Loading…')}</li>`
     try {
       const fonts = await this.app.api.listFonts()
       this._render(fonts)
     }
     catch (err) {
-      this._list.innerHTML = '<li class="font-empty">Failed to load fonts.</li>'
+      this._list.innerHTML = `<li class="font-empty">${t('Failed to load fonts.')}</li>`
       this.app.toast.error(err.message)
     }
   }
 
   _render(fonts) {
     if (!fonts.length) {
-      this._list.innerHTML = '<li class="font-empty">No fonts installed.</li>'
+      this._list.innerHTML = `<li class="font-empty">${t('No fonts installed.')}</li>`
       return
     }
     this._list.innerHTML = fonts.map(font =>
       '<li class="font-item">' +
         `<span class="font-name">${escapeHtml(font.filename)}</span>` +
         `<span class="font-size">${FontManager._formatSize(font.size)}</span>` +
-        `<button class="icon-btn" data-delete="${escapeHtml(font.filename)}" title="Delete">` +
+        `<button class="icon-btn" data-delete="${escapeHtml(font.filename)}" title="${t('Delete')}">` +
           '<span class="material-symbols-outlined">delete</span>' +
         '</button>' +
       '</li>',
@@ -75,7 +76,7 @@ export class FontManager {
       return
     try {
       await this.app.api.uploadFonts(files)
-      this.app.toast.success('Fonts uploaded')
+      this.app.toast.success(t('Fonts uploaded'))
       await this._load()
     }
     catch (err) {
@@ -86,11 +87,11 @@ export class FontManager {
 
   async _delete(filename) {
     // eslint-disable-next-line no-alert
-    if (!confirm(`Delete font "${filename}"?`))
+    if (!confirm(t('Delete font "{name}"?', { name: filename })))
       return
     try {
       await this.app.api.deleteFont(filename)
-      this.app.toast.success('Font deleted')
+      this.app.toast.success(t('Font deleted'))
       await this._load()
     }
     catch (err) {

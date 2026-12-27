@@ -5,6 +5,7 @@ import {
   SINGLE_ITEM,
   escapeHtml,
 } from './constants.js'
+import { t } from './i18n.js'
 
 /**
  * Global search modal. Searches file names and content across the buckets the
@@ -32,7 +33,7 @@ export class SearchModal {
     this._setScope(this.app.bucket ? 'bucket' : 'all')
     document.getElementById('search-scope-bucket').disabled = !this.app.bucket
     this._input.value = ''
-    this._renderEmpty('Type at least 2 characters to search.')
+    this._renderEmpty(t('Type at least 2 characters to search.'))
     this._dialog.classList.add('visible')
     this._input.focus()
   }
@@ -70,7 +71,7 @@ export class SearchModal {
   async _run() {
     const query = this._input.value.trim()
     if (query.length < SEARCH_MIN_CHARS) {
-      this._renderEmpty('Type at least 2 characters to search.')
+      this._renderEmpty(t('Type at least 2 characters to search.'))
       return
     }
     this._seq += SINGLE_ITEM
@@ -88,7 +89,7 @@ export class SearchModal {
 
   _render(results, query) {
     if (!results.length) {
-      this._renderEmpty('No matches found.')
+      this._renderEmpty(t('No matches found.'))
       return
     }
     this._results.innerHTML = ''

@@ -1,4 +1,5 @@
 import { PreviewPane } from './preview-pane.js'
+import { t } from './i18n.js'
 
 const STORAGE_KEY = 'mathino:previews'
 
@@ -173,8 +174,8 @@ export class PreviewManager {
 
   static _pinTitle(pinned) {
     if (pinned)
-      return `Preview pinned to ${pinned} — click to unpin`
-    return 'Pin preview to this file'
+      return t('Preview pinned to {name} — click to unpin', { name: pinned })
+    return t('Pin preview to this file')
   }
 
   static _renderPinLabel(pinned) {
@@ -193,6 +194,12 @@ export class PreviewManager {
     this._panes.forEach(pane => pane.bind())
     document.getElementById('btn-pin-preview')
       .addEventListener('click', () => this.togglePin())
+  }
+
+  /** Show the pages again after other margins were chosen. */
+
+  recrop() {
+    this._panes.forEach(pane => pane.recrop())
   }
 
   static _load() {

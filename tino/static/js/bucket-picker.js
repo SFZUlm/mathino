@@ -1,4 +1,5 @@
 import { escapeHtml } from './constants.js'
+import { t } from './i18n.js'
 
 /**
  * Manages the bucket picker dialog and bucket CRUD form.
@@ -109,7 +110,7 @@ export class BucketPicker {
 
   _showListView() {
     this.app.els.bucketDialogTitle
-      .querySelector('span').textContent = 'Select Bucket'
+      .querySelector('span').textContent = t('Select Bucket')
     document.getElementById('bucket-view-list')
       .classList.remove('hidden')
     document.getElementById('bucket-view-form')
@@ -123,7 +124,7 @@ export class BucketPicker {
     const isNew = !bucket
     this.app.els.bucketDialogTitle
       .querySelector('span').textContent =
-      isNew ? 'New Bucket' : `Edit: ${bucket.name || bucket.slug}`
+      isNew ? t('New Bucket') : t('Edit: {name}', { name: bucket.name || bucket.slug })
     document.getElementById('bucket-view-list')
       .classList.add('hidden')
     document.getElementById('bucket-view-form')
@@ -182,9 +183,9 @@ export class BucketPicker {
     row.className = 'access-row'
     row.innerHTML =
       '<input class="form-input access-group" ' +
-      `type="text" placeholder="Group" value="${group || ''}">` +
+      `type="text" placeholder="${t('Group')}" value="${group || ''}">` +
       '<select class="access-role">' +
-      '<option value="reader">Reader (preview only)</option>' +
+      `<option value="reader">${t('Reader (preview only)')}</option>` +
       '<option value="viewer">Viewer</option>' +
       '<option value="editor">Editor</option>' +
       '<option value="committer">Committer</option>' +
@@ -214,7 +215,7 @@ export class BucketPicker {
 
   _validateSlug(slug) {
     if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug)) {
-      this.app.toast.error('Slug must be lowercase alphanumeric with hyphens (e.g. "my-bucket").')
+      this.app.toast.error(t('Slug must be lowercase alphanumeric with hyphens (e.g. "my-bucket").'))
       return false
     }
     return true
@@ -245,7 +246,7 @@ export class BucketPicker {
 
   async _deleteBucket(slug) {
     // eslint-disable-next-line no-alert
-    if (!confirm(`Delete bucket "${slug}"?`))
+    if (!confirm(t('Delete bucket "{name}"?', { name: slug })))
       return
     await this.app.api.deleteBucket(slug)
     if (this.app.bucket === slug)

@@ -11,7 +11,7 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ## Selbsteinschätzung mit der Ampel
 
-**Die Ampeln sind ein wichtiges Werkzeug zur Selbsteinschätzung:** Nach jedem Aufgabenteil halten die Schülerinnen und Schüler ehrlich für sich fest, ob sie ihn können (grün), ob noch Lücken da sind (gelb) oder ob er ihnen schwerfällt (rot). So sehen sie selbst, was schon sitzt und was sie vor der Prüfung noch einmal üben sollten.
+**Die Ampeln sind ein wichtiges Werkzeug zur Selbsteinschätzung:** Nach jedem Aufgabenteil halten die Schülerinnen und Schüler ehrlich für sich fest, ob sie ihn können (grün), ob noch Lücken da sind (gelb) oder ob er ihnen schwerfällt (rot). Dazwischen gibt es zwei halbe Schritte, dann leuchten zwei Lämpchen. So sehen sie selbst, was schon sitzt und was sie vor der Prüfung noch einmal üben sollten.
 
 ![Aufgabe einschätzen](bilder/einschaetzen.png)
 
@@ -29,15 +29,17 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 
 ## Was MATHINO anders macht als TINO
 
-- **Overview:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export; neben einem Preview nur die Kachel der offenen Aufgabe
+- **Übersicht:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Filter und CSV-Export; neben einer Vorschau nur die Kachel der offenen Aufgabe
 - **Eigene Liste für jeden:** Jeder Benutzer sieht und ändert nur seine eigenen Einträge
 - **Rolle `reader`:** sieht nur das fertige Dokument, nie den Typst-Quelltext
-- **Preview 1 und Preview 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet
+- **Vorschau 1 und Vorschau 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet
 - **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung; bei Bedarf eingeklappt
+- **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
+- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
-- **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export
+- **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
-![Overview](bilder/overview.png)
+![Übersicht](bilder/overview.png)
 
 ## Ausprobieren
 
@@ -97,7 +99,9 @@ Wer wann welche Aufgabe bearbeitet hat, sind personenbezogene Daten. Bitte vor d
 
 ## So sind Aufgaben aufgebaut
 
-Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Damit die Overview Titel, Thema und Teile findet, enthält die Aufgabe:
+Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Alle anderen `.typ`-Dateien sind Inhalte und erscheinen nicht in der Übersicht. Umstellen lässt sich das in der Dateiliste über den Stift neben der Datei; dabei ändert sich nur das Ende des Namens.
+
+Damit die Übersicht Titel, Typ und Teile findet, enthält die Aufgabe:
 
 ```typst
 // Name: Titel der Aufgabe (Quelle)
@@ -109,7 +113,14 @@ Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Damit die Overvi
 #teil("b")[Berechnen Sie …]
 ```
 
-Als Themen kennt MATHINO `Analysis`, `Analytische Geometrie` und `Stochastik`. Fertige Vorlagen liegen in [`beispiele/`](beispiele): eine Kurvenuntersuchung und eine Pyramide mit Schrägbild, beide ohne Zusatzpakete.
+Beides legen Administratoren unter **Einstellungen → Verwaltung** fest:
+
+- **Aufgabentypen** mit Kürzel, Bedeutung und Farbe, am Anfang `Ana` (Analysis), `Geom` (Analytische Geometrie) und `Sto` (Stochastik). MATHINO findet den Typ hinter dem Mittelpunkt oder am Kürzel im Dateinamen, zum Beispiel `2024-Ana-1-A.typ`.
+- **Text, an dem ein Aufgabenteil erkannt wird**, am Anfang `#teil("{x}")`. `{x}` steht für den Namen des Teils, mit `*{x})*` würde also auch eine Zeile gefunden, die mit `*a)*` beginnt. **Ausprobieren** zeigt vor dem Speichern, was damit gefunden wird.
+
+![Verwaltung](bilder/einstellungen.png)
+
+Fertige Vorlagen liegen in [`beispiele/`](beispiele): eine Kurvenuntersuchung und eine Pyramide mit Schrägbild, beide ohne Zusatzpakete.
 
 ## Entwickeln
 
@@ -127,4 +138,4 @@ MATHINO steht wie TINO unter der [GNU Affero General Public License v3.0](LICENS
 - Ursprüngliches Programm: TINO, © confirm IT, <https://github.com/confirm/tino>
 - Verändert seit Dezember 2026 für MATHINO; die Änderungen zeigt der zweite Commit dieses Repositorys und alle folgenden
 
-Wer eine veränderte Fassung über ein Netzwerk anbietet, muss den Benutzern deren Quellcode zugänglich machen. Dafür gibt es den Knopf **Quellcode** in der Leiste und den Hinweis auf der Anmeldeseite: Bitte beide auf das eigene Repository umstellen.
+Wer eine veränderte Fassung über ein Netzwerk anbietet, muss den Benutzern deren Quellcode zugänglich machen. Dafür gibt es den Link unter **Einstellungen → Über** und den Hinweis auf der Anmeldeseite: Bitte beide auf das eigene Repository umstellen (`tino/static/js/settings-dialog.js` und `tino/static/login.html`).

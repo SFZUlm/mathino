@@ -12,6 +12,7 @@ import { ImageManager } from './image-manager.js'
 import { PanelResize } from './panel-resize.js'
 import { PreviewManager } from './preview-manager.js'
 import { SearchModal } from './search-modal.js'
+import { SettingsDialog } from './settings-dialog.js'
 import { TaskProgress } from './task-progress.js'
 import { TaskTopics } from './task-topics.js'
 import { TemplatePicker } from './template-picker.js'
@@ -19,6 +20,8 @@ import { TinoAPI } from './api.js'
 import { Toast } from './toast.js'
 import { ViewPanes } from './view-panes.js'
 import { bindToolbar } from './app-bindings.js'
+import { personal } from './personal-settings.js'
+import { t } from './i18n.js'
 
 class TinoApp {
 
@@ -91,17 +94,21 @@ class TinoApp {
     this.templatePicker = new TemplatePicker(this)
     this.searchModal = new SearchModal(this)
     this.clippy = new Clippy(this)
+    this.settingsDialog = new SettingsDialog(this)
   }
 
   /** Initialize the app: bind events and load buckets. */
 
   async init() {
     const route = readRoute()
+    personal.bind()
     this._bindAll()
     this._applyRoleVisibility()
     this.config = await this.api.config()
     this._setLogoVersionTooltip()
     await this._loadUser()
+    await this.useSettings(await this.api.settings())
+    this.settingsDialog.reopen()
     await this.fileTree.loadBuckets()
     this._applyRoleVisibility()
     this.preview.start()
@@ -117,12 +124,21 @@ class TinoApp {
       await this.fileTree.openIn(file.slug, file.path)
   }
 
+  /** Use other settings of the administrators at once. */
+
+  async useSettings(settings) {
+    this.settings = settings
+    await this.topics.set(settings.topics)
+    if (this.overview.isOpen)
+      await this.overview.open(this.bucket)
+  }
+
   /** Show the app version on hover over the header logo. */
 
   _setLogoVersionTooltip() {
     if (!this.config.version)
       return
-    this.els.logo.title = `MATHINO (TINO v${this.config.version})`
+    this.els.logo.title = 'MATHINO ' + this.config.version
   }
 
   _bindAll() {
@@ -139,6 +155,7 @@ class TinoApp {
     this.images.bind()
     this.gallery.bind()
     this.overview.bind()
+    this.settingsDialog.bind()
   }
 
   _bindFileTree() {
@@ -172,8 +189,6 @@ class TinoApp {
       this.els.userLabel.textContent = user.username
       this.isAdmin = user.is_admin
       document.getElementById('btn-fonts')
-        .classList.toggle('hidden', !this.isAdmin)
-      document.getElementById('btn-api-keys')
         .classList.toggle('hidden', !this.isAdmin)
     }
     catch {
@@ -218,7 +233,7 @@ class TinoApp {
       return true
     const manualSave = !(this.config && this.config.saveDebounceMs)
     // eslint-disable-next-line no-alert
-    if (manualSave && this.dirty.size && !confirm('Discard unsaved changes in the current bucket?'))
+    if (manualSave && this.dirty.size && !confirm(t('Discard unsaved changes in the current bucket?')))
       return false
     await this.selectBucket(slug, this.fileTree.roleOf(slug), false)
     if (slug !== this.bucket)
@@ -259,7 +274,7 @@ class TinoApp {
   /** Toolbar label for the active bucket, or a placeholder when none selected. */
 
   currentBucketLabel() {
-    return this.bucket ? this.bucketDisplayName(this.bucket) : 'Select bucket...'
+    return this.bucket ? this.bucketDisplayName(this.bucket) : t('Select bucket...')
   }
 
   /** Return to the no-bucket state, e.g. after deleting the active bucket. */
@@ -310,7 +325,6 @@ class TinoApp {
       'btn-overview': Boolean(this.bucket),
       'btn-save': canEdit,
       'btn-search': this.canSearch(),
-      'btn-vim': this.canSeeSource(),
       'tree-new': canEdit,
     }))
       document.getElementById(id).classList.toggle('hidden', !visible)

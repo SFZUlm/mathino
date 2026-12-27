@@ -1,5 +1,6 @@
-import { taskPathOf } from './task-parser.js'
+import { taskPathOf } from './task-kind.js'
 import { WindowDrag } from './window-drag.js'
+import { t } from './i18n.js'
 
 const STORAGE_KEY = 'mathino:windows'
 const PREVIEWS = [1, 2]
@@ -259,9 +260,9 @@ export class ViewPanes {
   _renderPreview(number, isEditorMode, isSplit) {
     const isShown = this.isShown(number)
     const button = ViewPanes._button('btn-toggle-preview-' + number)
-    const name = isEditorMode ? 'Preview' : 'Preview ' + number
+    const name = isEditorMode ? t('Preview') : t('Preview') + ' ' + number
     button.querySelector('.btn-label').textContent = name
-    button.title = (isShown ? 'Hide ' : 'Show ') + name
+    button.title = t(isShown ? 'Hide {name}' : 'Show {name}', { name })
     button.classList.toggle('hidden', isEditorMode && number > 1)
     button.style.order = !isEditorMode && this._previewsSwapped ? PREVIEWS.length - number : ''
     ViewPanes._setPressed(button, isShown && !this.app.gallery.isOpen)

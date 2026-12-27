@@ -1,11 +1,8 @@
 import { averageRating, colourRating, ratingText } from './task-rating.js'
 import { bucketPath } from './git-api.js'
+import { formatDate, t } from './i18n.js'
 
 const emptyEntry = () => ({ date: '', dates: {}, done: [], ratings: {}, total: 0 })
-
-/** `2027-01-12` as `12.01.2027`. */
-
-const germanDate = iso => iso.split('-').reverse().join('.')
 
 /**
  * Remembers which tasks the user worked on: the finished parts per file
@@ -55,9 +52,9 @@ export class TaskProgress {
     if (average)
       colourRating(box, average)
     box.title = [
-      average ? 'Eigene Einschätzung: ' + ratingText(average) : 'Noch nicht eingeschätzt',
-      state === 'partial' ? 'bisher ' + entry.done.join(', ') : 'alle Teile bearbeitet',
-      last ? 'zuletzt am ' + germanDate(last) : '',
+      average ? t('Own rating: {rating}', { rating: ratingText(average) }) : t('Not rated yet'),
+      state === 'partial' ? t('so far {parts}', { parts: entry.done.join(', ') }) : t('all parts done'),
+      last ? t('last on {date}', { date: formatDate(last) }) : '',
     ].filter(Boolean).join(' · ')
     return box
   }
@@ -113,7 +110,7 @@ export class TaskProgress {
         await job()
       }
       catch (err) {
-        this.app.toast.error('Bearbeitungsstand nicht gespeichert: ' + err.message)
+        this.app.toast.error(t('Progress not saved: {error}', { error: err.message }))
       }
       this.app.fileTree.refreshDots()
       slugs.forEach(slug => this.app.overview.refresh(slug))
