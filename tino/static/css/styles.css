@@ -1538,21 +1538,18 @@ a.toolbar-btn {
 }
 
 .preview-svg-page {
+  position: relative;
   background: #ffffff;
   box-shadow: var(--shadow);
   border-radius: 2px;
   margin-bottom: 16px;
 }
 
-/* White paper dazzles beside the dark windows. Only the view is dimmed, not the PDF. */
-[data-theme="dark"] .preview-svg-page {
-  position: relative;
-}
-
-[data-theme="dark"] .preview-svg-page::after {
+/* White paper dazzles beside dark windows. Only the view is dimmed, not the PDF. */
+.preview-svg-page::after {
   position: absolute;
   inset: 0;
-  background: rgb(20 24 32 / 10%);
+  background: rgb(20 24 32 / var(--page-dim, 0%));
   content: "";
   pointer-events: none;
 }

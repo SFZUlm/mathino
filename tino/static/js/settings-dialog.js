@@ -1,5 +1,5 @@
 import { AdminSettings } from './admin-settings.js'
-import { CROPS, FONT_SIZES, personal } from './personal-settings.js'
+import { CROPS, DIMS, FONT_SIZES, personal } from './personal-settings.js'
 import { GroupSettings } from './group-settings.js'
 import { LoginSettings } from './login-settings.js'
 import { LANGUAGES, language, saveLanguage, t } from './i18n.js'
@@ -137,6 +137,7 @@ export class SettingsDialog {
       SettingsDialog._row(t('Appearance'), SettingsDialog._choice(
         { dark: t('Dark'), light: t('Light') }, personal.theme, value => {
           personal.theme = value
+          this._show('personal')
         },
       )),
       SettingsDialog._row(t('Language'), SettingsDialog._choice(LANGUAGES, language, code => this._setLanguage(code))),
@@ -145,6 +146,11 @@ export class SettingsDialog {
           personal.fontSize = value
         },
       )),
+      SettingsDialog._row(t('Dim pages'), SettingsDialog._slider(
+        t('Dim pages'), DIMS, personal.dim, value => {
+          personal.dim = value
+        },
+      ), t('Makes the white pages in the preview darker, for the dark and the light appearance on their own. The PDF stays white.')),
       this._cropRow(),
       make('p', 'settings-hint', t('These settings are kept in this browser.')),
     ]
