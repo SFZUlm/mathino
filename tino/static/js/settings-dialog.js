@@ -170,7 +170,7 @@ export class SettingsDialog {
     slider.prepend(toggle)
     return SettingsDialog._row(
       t('Cut margins'), slider,
-      t('Cuts white margins in the preview, so that the text gets larger. The PDF stays as it is.'),
+      t('Cuts white margins in the preview and in the PDF, so that the text gets larger.'),
     )
   }
 

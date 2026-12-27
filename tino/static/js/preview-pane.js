@@ -1,6 +1,7 @@
 import { PreviewZoom } from './preview-zoom.js'
 import { SINGLE_ITEM } from './constants.js'
 import { cropPage } from './page-crop.js'
+import { personal } from './personal-settings.js'
 import { t } from './i18n.js'
 
 const TYPST = '.typ'
@@ -201,6 +202,7 @@ export class PreviewPane {
     const path = this._file.path.split('/').map(encodeURIComponent).join('/')
     const link = document.createElement('a')
     link.href = `api/buckets/${encodeURIComponent(this._file.slug)}/compile/pdf/${path}`
+      + (personal.isCropped ? '?crop=' + personal.crop : '')
     link.download = ''
     link.click()
   }

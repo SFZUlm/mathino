@@ -118,7 +118,7 @@ async def icon():
     colours = settings.load().colours
     svg = (_STATIC_DIR / 'img' / 'icon.svg').read_text(encoding='utf-8')
     if colour := colours.logo or colours.accent:
-        svg = svg.replace('#006be1', colour)
+        svg = svg.replace('#4598ff', colour)
     return Response(content=svg, media_type='image/svg+xml', headers={'Cache-Control': 'no-cache'})
 
 

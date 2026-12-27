@@ -9,6 +9,7 @@ from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 
 import pytest
+from pypdf import PdfReader
 
 from tino.services import compiler as compiler_module
 from tino.services.compiler import CompileError, CompilerService, parse_diagnostics
@@ -249,3 +250,17 @@ def test_strip_paths_normalizes_backslashes_only_on_windows(compiler, monkeypatc
     text = r'error: found `\` in \\?\C:\data\b\a.typ'
     root = PureWindowsPath(r'C:\data\b')
     assert compiler._strip_paths(text, root) == expected  # pylint: disable=protected-access
+
+
+@needs_typst
+def test_cropped_pdf(compiler, files, bucket):
+    files.create(bucket, 'a.typ', '#set page(width: 200pt, height: 300pt, margin: 40pt)\nA\n#pagebreak()\nB')
+    pdf = compiler.compile_pdf(bucket, 'a.typ', 0.1)
+    try:
+        pages = PdfReader(pdf).pages
+        assert [page.extract_text().strip() for page in pages] == ['A', 'B']
+        for page in pages:
+            for box in (page.mediabox, page.cropbox):
+                assert [round(float(item)) for item in box] == [20, 20, 180, 280]
+    finally:
+        pdf.unlink()

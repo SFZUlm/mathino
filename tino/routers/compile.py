@@ -1,8 +1,9 @@
 '''REST endpoints for compiling Typst files to SVG or PDF.'''
 
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
@@ -44,15 +45,16 @@ def _compile_failed(exc: RuntimeError, source: bool = True) -> HTTPException:
 @router.get('/pdf/{path:path}')
 async def compile_pdf(
     slug: str, path: str,
+    crop: Annotated[int, Query(ge=0, le=10)] = 0,
     user=Depends(require_reader),
     source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
 ):
-    '''Compile a .typ file and return the PDF.'''
+    '''Compile a .typ file and return the PDF, with ``crop`` percent cut from every side.'''
     logger.info('Compiling PDF for %s/%s (user: %s)', slug, path, user.username)
     _check_target(path, source)
     try:
-        pdf_path = svc.compile_pdf(slug, path)
+        pdf_path = svc.compile_pdf(slug, path, crop / 100)
         filename = path.rsplit('/', maxsplit=1)[-1].replace('.typ', '.pdf')
 
         return FileResponse(
