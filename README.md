@@ -1,4 +1,4 @@
-<img src="tino/static/img/dino.svg" alt="Dino mit Ampel und Geodreieck" width="180">
+<img src="tino/static/img/icon.svg" alt="M mit Ampelfarben, das Symbol von MATHINO" width="120">
 
 # MATHINO
 
