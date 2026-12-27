@@ -56,8 +56,6 @@ def test_broken_file_falls_back_to_the_defaults(client, login, data_dir):
     {'topics': [BODY['topics'][0] | {'short': 'A-B'}]},
     {'topics': [BODY['topics'][0] | {'name': '  '}]},
     {'regularity': {'active_weeks': 101}},
-    {'holidays': [{'name': 'Ostern', 'first': '2027-04-03', 'last': '2027-03-25'}]},
-    {'holidays': [{'name': 'Ostern', 'first': '2027-02-30', 'last': '2027-03-25'}]},
 ])
 def test_invalid(login, values):
     assert login(ADMIN).put(URL, json=BODY | values).status_code == 422
@@ -119,10 +117,10 @@ def test_colours(client, login, data_dir):
     assert client.get(URL).json()['colours'] == BODY['colours']
 
 
-def test_old_settings_get_holidays_and_limits(client, login, data_dir):
+def test_old_settings_still_work(client, login, data_dir):
     old = {key: BODY[key] for key in ('topics', 'parts', 'colours', 'tags')}
-    (data_dir / 'mathino.json').write_text(json.dumps(old))
+    holidays = [{'name': 'Ferien', 'first': '2027-05-07', 'last': '2027-05-07'}]  # up to 1.17
+    (data_dir / 'mathino.json').write_text(json.dumps(old | {'holidays': holidays}))
     assert login(NOBODY).get(URL).json() == BODY
-    holidays = [{'name': 'Brückentag', 'first': '2027-05-07', 'last': '2027-05-07'}]
     assert login(ADMIN).put(URL, json=old | {'holidays': holidays}).status_code == 200
-    assert client.get(URL).json()['holidays'] == holidays
+    assert 'holidays' not in client.get(URL).json()
