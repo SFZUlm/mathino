@@ -382,3 +382,61 @@
 .file-item.solution-file > .file-icon {
   margin-left: 16px;
 }
+
+/* Warning before the own entries are deleted. */
+.reset-dialog {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+}
+
+.reset-dialog > p {
+  margin: 14px 16px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.reset-dialog > .reset-warning {
+  margin-bottom: 16px;
+  font-weight: 600;
+  color: var(--cd-red-60);
+}
+
+.reset-dialog .dialog-actions {
+  flex-wrap: wrap;
+}
+
+.btn-danger {
+  background: var(--cd-red-50);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: var(--cd-red-60);
+}
+
+/* Small button in the corner of a card, only when there is something to delete. */
+.task-card {
+  position: relative;
+}
+
+.task-reset {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  opacity: 0.6;
+}
+
+.task-reset .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.task-reset:hover {
+  opacity: 1;
+}
+
+.task-open .task-dot {
+  margin-right: 20px;
+}

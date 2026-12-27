@@ -15,7 +15,7 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe einschätzen](bilder/einschaetzen.png)
 
-**Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen, und jede Angabe lässt sich wieder löschen.
+**Jeder Aufgabenteil bekommt ein Datum.** So lässt sich gut Buch führen, was schon gemacht ist und was im Kurs noch nicht behandelt wurde. Ältere Teile behalten ihr Datum, auch wenn später weitere dazukommen, und jede Angabe lässt sich wieder löschen, einzeln oder mit dem kleinen Knopf rechts oben auf der Karte für die ganze Aufgabe.
 
 **Filtern** kann man
 
