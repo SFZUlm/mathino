@@ -1,6 +1,7 @@
 import { RATINGS, colourRating } from './task-rating.js'
 import { OverviewFilter, isWorked, partDate } from './overview-filter.js'
 import { downloadCsv, progressCsv } from './overview-export.js'
+import { OverviewReset } from './overview-reset.js'
 import { parseTask, taskPathOf, taskPaths } from './task-parser.js'
 import { TOPICS } from './task-topics.js'
 
@@ -53,6 +54,7 @@ export class BucketOverview {
       this._active = {}
       this._sync()
     })
+    this._reset = new OverviewReset()
     this._showAll = make('button', 'btn btn-secondary btn-small', 'Alle Aufgaben zeigen')
     this._focusBar = make('div', 'overview-filter')
     this._focusBar.append(this._showAll)
@@ -182,7 +184,7 @@ export class BucketOverview {
     if (task.sections.length) {
       const parts = make('div', 'task-parts')
       task.sections.forEach(section => parts.append(this._section(task, section)))
-      card.append(parts, this._dateRow(task))
+      card.append(parts, this._dateRow(task), this._resetButton(task))
     }
     return card
   }
@@ -199,6 +201,26 @@ export class BucketOverview {
     head.append(icon, text)
     head.addEventListener('click', () => this.app.editor.openFile(task.path))
     return head
+  }
+
+  _resetButton(task) {
+    const button = make('button', 'icon-btn task-reset')
+    button.title = 'Zurücksetzen'
+    button.setAttribute('aria-label', task.name + ' zurücksetzen')
+    button.append(make('span', 'material-symbols-outlined', 'restart_alt'))
+    button.addEventListener('click', () => {
+      this._reset.open(task.name, what => this._forget(task, what === 'all'))
+    })
+    return button
+  }
+
+  /** Delete the own dates of a task or all that is known about it. */
+
+  _forget(task, isAll) {
+    this._active = {}
+    return this.app.progress.update(this._slug, task.path, entry => {
+      Object.assign(entry, { date: '', dates: {} }, isAll ? { done: [], ratings: {} } : {})
+    })
   }
 
   _section(task, section) {
@@ -358,7 +380,7 @@ export class BucketOverview {
         session.clearing = false
         if (isDone)
           BucketOverview._rerate(session, key)
-        else
+        if (!isDone || !entry.dates[key])
           entry.dates[key] = BucketOverview._newDate(session, key)
         entry.ratings[key] = rating
         entry.date = entry.dates[key]
@@ -434,6 +456,9 @@ export class BucketOverview {
       head.querySelectorAll('.task-dot').forEach(el => el.remove())
       if (dot)
         head.append(dot)
+      const reset = card.querySelector('.task-reset')
+      if (reset)
+        reset.hidden = !state && !entry.date
       const isClearing = this._isClearing(task.path) && entry.done.length > 0
       const input = card.querySelector('.task-date input')
       if (input) {
