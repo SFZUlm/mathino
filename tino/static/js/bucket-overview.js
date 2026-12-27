@@ -10,14 +10,18 @@ import { taskPathOf } from './task-kind.js'
 import { formatDate, formatDay, t } from './i18n.js'
 import { make } from './dom.js'
 
+/** Up to so many chosen buckets are named in the title. */
+
+const MAX_NAMES = 3
+
 /** Today's date in the local time zone as YYYY-MM-DD. */
 
 const today = () => new Date().toLocaleDateString('sv')
 
 /**
  * Shows the tasks of a bucket as cards in a window of its own. Every
- * card has a date and a checkbox for each part of the task. The search
- * looks into all buckets, the other filters choose among what it found.
+ * card has a date and a checkbox for each part of the task. Other
+ * buckets can be added, then the search and all filters are about all of those.
  */
 
 export class BucketOverview {
@@ -27,6 +31,10 @@ export class BucketOverview {
   constructor(app) {
     this.app = app
     this._slug = null
+
+    /** Slugs of the chosen buckets, or null for the current one. */
+
+    this._chosen = null
     this._active = {}
     this._tasks = []
 
@@ -68,6 +76,8 @@ export class BucketOverview {
 
   bind() {
     this._filter.bind()
+    document.getElementById('btn-overview-bucket')
+      .addEventListener('click', () => this._choose(this._chosen ? null : this.app.fileTree.slugs))
     const right = make('div', 'overview-right')
     right.append(document.getElementById('btn-overview-export'), this._legend())
     const row = make('div', 'overview-find')
@@ -87,6 +97,61 @@ export class BucketOverview {
       .addEventListener('click', () => this.leave())
   }
 
+  /**
+   * Choose the buckets that are shown; everything in the bar is about those.
+   * @param {Iterable<string>|null} slugs - Null for the current bucket only.
+   */
+
+  _choose(slugs) {
+    this._chosen = slugs && new Set(slugs)
+    this._active = {}
+    const button = document.getElementById('btn-overview-bucket')
+    button.classList.toggle('active', !slugs)
+    button.setAttribute('aria-pressed', String(!slugs))
+    button.title = slugs ? t('Show only the current bucket') : t('Show all buckets')
+    this._renderTitle()
+    this._sync()
+    this.app.fileTree.refreshDots()
+  }
+
+  /** Add a bucket of the list or take it away (click with the Ctrl key). */
+
+  async toggleBucket(slug) {
+    if (!this.isOpen) {
+      if (!this.app.bucket && !await this.app.activateBucket(slug))
+        return
+      await this.open(this.app.bucket)
+    }
+    const slugs = new Set(this._scope)
+    if (!slugs.delete(slug))
+      slugs.add(slug)
+    const isCurrent = slugs.size === 1 && slugs.has(this._slug)
+    this._choose(slugs.size && !isCurrent ? slugs : null)
+  }
+
+  /** Whether a bucket is one of several chosen ones, to mark it in the list. */
+
+  isChosen(slug) {
+    return this.isOpen && this._chosen !== null && this._chosen.has(slug)
+  }
+
+  /** Slugs of the buckets that are shown, the current one first. */
+
+  get _scope() {
+    if (!this._chosen)
+      return [this._slug]
+    const slugs = this.app.fileTree.slugs.filter(slug => this._chosen.has(slug))
+    return slugs.includes(this._slug) ? [this._slug, ...slugs.filter(slug => slug !== this._slug)] : slugs
+  }
+
+  _renderTitle() {
+    const { _scope: slugs } = this
+    const names = slugs.length === this.app.fileTree.slugs.length && slugs.length > 1 ? t('All buckets')
+      : slugs.length > MAX_NAMES ? t('{count} buckets', { count: slugs.length })
+        : slugs.map(slug => this.app.bucketDisplayName(slug)).join(', ')
+    this._title.textContent = t('Overview') + ' – ' + names
+  }
+
   /** Show the tasks of a bucket. */
 
   async open(slug) {
@@ -96,17 +161,18 @@ export class BucketOverview {
       this.app.viewPanes.enterOverview()
     this._slug = slug
     this._active = {}
-    this._title.textContent = t('Overview') + ' – ' + this.app.bucketDisplayName(slug)
+    this._renderTitle()
 
-    /* While searching most cards stay the same in another bucket: don't flicker. */
+    /* With several buckets most cards stay the same in another bucket: don't flicker. */
 
-    if (isNew || !this._find.isSearching) {
+    if (isNew || !this._chosen) {
       this._count.textContent = ''
       this._grid.replaceChildren()
       this._tasks = []
     }
     this._tags.render()
     this._renderMode()
+    this.app.fileTree.refreshDots()
     await this._load()
   }
 
@@ -118,6 +184,7 @@ export class BucketOverview {
     this._slug = null
     this.app.viewPanes.leaveOverview()
     this._renderMode()
+    this.app.fileTree.refreshDots()
   }
 
   _renderMode() {
@@ -171,13 +238,13 @@ export class BucketOverview {
     return this._filter.mode !== 'all' || this._tags.isActive || this._find.isActive
   }
 
-  /** Load the shown bucket again, and all others while searching. */
+  /** Load the shown bucket again, and all others if they are wanted. */
 
   async _load(slugs) {
     this._loadSeq = (this._loadSeq || 0) + 1
     const seq = this._loadSeq
     const slug = this._slug
-    const list = slugs || (this._find.isSearching ? await this._allSlugs() : [slug])
+    const list = slugs || (this._chosen ? await this._scopeSlugs() : [slug])
     const groups = await Promise.all(list.map(item => this._loadGroup(item)))
     if (slug !== this._slug || seq !== this._loadSeq)
       return false
@@ -188,14 +255,14 @@ export class BucketOverview {
     return true
   }
 
-  /** The shown bucket comes first, the others follow in the order of the list. */
+  /** Buckets to show whose files are known, which are loaded first. */
 
-  async _allSlugs() {
-    const buckets = await this.app.fileTree.allBuckets()
-    return [this._slug, ...buckets.map(({ slug }) => slug).filter(slug => slug !== this._slug)]
+  async _scopeSlugs() {
+    const known = new Set((await this.app.fileTree.allBuckets()).map(({ slug }) => slug))
+    return this._scope.filter(slug => known.has(slug))
   }
 
-  /** Somebody searches: from now on the other buckets are needed, too. */
+  /** From now on the other buckets are needed, too. */
 
   async _loadOthers() {
     if (this._isLoadingOthers)
@@ -203,7 +270,7 @@ export class BucketOverview {
     this._isLoadingOthers = true
     let isDone = true
     try {
-      const missing = (await this._allSlugs()).filter(slug => !this._groups.has(slug))
+      const missing = (await this._scopeSlugs()).filter(slug => !this._groups.has(slug))
       if (missing.length)
         isDone = await this._load(missing)
     }
@@ -388,7 +455,7 @@ export class BucketOverview {
       task => this._tags.tagsOf(task).map(({ name }) => name).join(', '),
     )
     const kind = this._filter.mode === 'open' ? t('open') + '-' : t('done') + '-'
-    downloadCsv(kind + (this._find.isSearching ? t('all buckets') : this._slug) + '.csv', text)
+    downloadCsv(kind + (this._chosen ? t('several buckets') : this._slug) + '.csv', text)
   }
 
   static _keys(task) {
@@ -536,7 +603,7 @@ export class BucketOverview {
   /** Whether a task passes the search and the filters for whole tasks. */
 
   _isWanted(task) {
-    return (task.slug === this._slug || this._find.isSearching) && this._tags.matches(task) && this._find.matches(task)
+    return this._scope.includes(task.slug) && this._tags.matches(task) && this._find.matches(task)
   }
 
   /** Put the saved entries into the cards without rebuilding them. */
@@ -546,8 +613,8 @@ export class BucketOverview {
     this._focused = focused
     const all = this._filter.mode === 'all'
     const isUnfiltered = !this._isFiltered
-    const { isSearching } = this._find
-    if (isSearching && this.app.fileTree.slugs.some(slug => !this._groups.has(slug)))
+    const scope = new Set(this._scope)
+    if (this._chosen && this._scope.some(slug => !this._groups.has(slug)))
       this._loadOthers()
     const visible = new Set()
     const count = { parts: 0, tasks: 0, undated: 0, worked: 0 }
@@ -582,19 +649,19 @@ export class BucketOverview {
         hint.hidden = !open.size && !isClearing
         input.nextElementSibling.classList.toggle('hidden', entry.date === today())
       }
-      if (state && task.slug === this._slug)
+      if (state && scope.has(task.slug))
         count.worked += 1
       if (isWanted && (shown || all))
         count.tasks += 1
     })
-    this._filter.bar.hidden = Boolean(focused) || (!isSearching && this.app.fileTree.slugs.length < 2 && !this._tasks.some(task => task.sections.length))
+    this._filter.bar.hidden = Boolean(focused) || (!this._chosen && this.app.fileTree.slugs.length < 2 && !this._tasks.some(task => task.sections.length))
     this._focusBar.hidden = !focused
     this._headings.forEach((heading, slug) => {
-      heading.hidden = !isSearching || Boolean(focused) || !visible.has(slug)
+      heading.hidden = !this._chosen || Boolean(focused) || !visible.has(slug)
     })
-    const own = this._tasks.filter(({ slug }) => slug === this._slug).length
+    const own = this._tasks.filter(({ slug }) => scope.has(slug)).length
     if (this._empty)
-      this._empty.hidden = isSearching || own > 0
+      this._empty.hidden = Boolean(this._chosen) || own > 0
     this._none.hidden = isUnfiltered || Boolean(focused) || count.tasks > 0 || !this._empty.hidden
     this._count.textContent = isUnfiltered || focused
       ? t('{done} of {all} done', { all: own, done: count.worked }) : this._filterText(count)

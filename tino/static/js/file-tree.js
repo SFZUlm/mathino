@@ -387,11 +387,12 @@ export class FileTree {
     li.className = 'bucket-root'
     li.dataset.bucket = bkt.slug
     li.classList.toggle('active-bucket', bkt.slug === this.app.bucket)
+    li.classList.toggle('chosen-bucket', this.app.overview.isChosen(bkt.slug))
     const open = Boolean(query) || this._expanded.has(bkt.slug)
     li.classList.toggle('collapsed', !open)
     li.innerHTML =
       `<div class="bucket-header" role="button" tabindex="0" aria-expanded="${open}" ` +
-      `title="${t('Double-click to make this the active bucket')}">` +
+      `title="${t('Double-click to make this the active bucket, Ctrl+click to choose several for the overview')}">` +
       `${this.app.isAdmin && !query ? BucketSort.gripHtml() : ''}` +
       `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
       `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
@@ -624,6 +625,8 @@ export class FileTree {
       this._runIn(slug, () => this.actions.createFolder())
     else if (evt.target.closest('.bucket-visibility-btn'))
       this.visibility.open(evt.target.closest('.bucket-visibility-btn'), this._buckets.find(item => item.slug === slug))
+    else if (evt.ctrlKey || evt.metaKey)
+      this.app.overview.toggleBucket(slug)
     else if (evt.detail === DOUBLE_CLICK)
       this._activateFromTree(slug)
     else

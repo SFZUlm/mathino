@@ -641,6 +641,21 @@ a.toolbar-btn {
   outline-offset: -2px;
 }
 
+/* Chosen for the overview, together with others. */
+.chosen-bucket > .bucket-header {
+  background: var(--accent-dim);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.file-tree:has(.chosen-bucket) .active-bucket:not(.chosen-bucket) > .bucket-header {
+  background: none;
+  box-shadow: none;
+}
+
+.chosen-bucket > .bucket-header .bucket-icon {
+  color: var(--accent);
+}
+
 /* Six dots to move a bucket within the list */
 
 .bucket-grip {
