@@ -50,6 +50,20 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributeFilter: ['data-theme'] })
 
 /**
+ * The same file with a number that a browser added when it was downloaded, like
+ * `coin_1.html` or `coin (2).html`; the latest one, or null.
+ */
+
+const numbered = (path, files) => {
+  const base = path.slice(0, -HTML.length)
+  const numberOf = name => Number(
+    name.startsWith(base) && (/^(?:[_-]| ?\()(\d{1,3})\)?\.html$/u.exec(name.slice(base.length)) || [])[1],
+  )
+  return [...files].filter(name => numberOf(name) > 0)
+    .sort((nameA, nameB) => numberOf(nameB) - numberOf(nameA))[0] || null
+}
+
+/**
  * The simulation that a link in a file means, seen from the folder of that file.
  * The folder for simulations need not be named.
  */
@@ -58,7 +72,8 @@ const target = (file, href, files) => {
   const url = new URL(href, new URL(file.path.split('/').map(encodeURIComponent).join('/'), 'http://bucket/'))
   const named = decodeURIComponent(url.pathname.slice(1))
   const inFolder = `${SIMULATION_DIR}/${decodeURIComponent(new URL(href, 'http://bucket/').pathname.slice(1))}`
-  const path = !files.has(named) && files.has(inFolder) ? inFolder : named
+  const path = [named, inFolder].find(name => files.has(name))
+    || numbered(named, files) || numbered(inFolder, files) || named
   return { path, query: url.search, slug: file.slug }
 }
 
@@ -81,7 +96,7 @@ export const followLink = (app, file, evt) => {
     const files = app.fileTree.filesOf(file.slug)
     const simulation = target(file, href, files)
     if (!files.has(simulation.path))
-      app.toast.error(t('There is no simulation “{name}” in this bucket.', { name: simulation.path }))
+      app.toast.error(t('There is no simulation “{name}” in this bucket. Is the file named differently?', { name: simulation.path }))
     else if (app.viewPanes.isEditorMode)
       window.open(urlOf(simulation), '_blank', 'noopener')
     else
