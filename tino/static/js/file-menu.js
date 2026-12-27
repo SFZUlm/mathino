@@ -1,4 +1,5 @@
 import { CONTENT, SOLUTION, TASK, kindOf } from './task-kind.js'
+import { Popup } from './popup.js'
 import { t } from './i18n.js'
 
 const KINDS = [
@@ -7,32 +8,15 @@ const KINDS = [
   { kind: CONTENT, text: t('Content') },
 ]
 
-/** Smallest distance to the edge of the page. */
-
-const MARGIN = 8
-
 /**
  * The small edit menu of a Typst file in the tree: rename it or choose whether
  * it is a task, a solution or other content.
  */
 
-export class FileMenu {
+export class FileMenu extends Popup {
 
   constructor() {
-    this._menu = document.createElement('div')
-    this._menu.className = 'tree-new-menu file-menu hidden'
-    this._menu.setAttribute('role', 'menu')
-    document.body.append(this._menu)
-    document.addEventListener('pointerdown', evt => {
-      if (!this._menu.contains(evt.target))
-        this.close()
-    })
-    document.addEventListener('keydown', evt => {
-      if (evt.key === 'Escape')
-        this.close()
-    })
-    window.addEventListener('blur', () => this.close())
-    document.getElementById('file-tree').addEventListener('scroll', () => this.close())
+    super('file-menu')
   }
 
   /**
@@ -60,13 +44,7 @@ export class FileMenu {
         return item
       }),
     )
-    this._menu.classList.remove('hidden')
-    this._place(button.getBoundingClientRect())
-    this._menu.firstElementChild.focus()
-  }
-
-  close() {
-    this._menu.classList.add('hidden')
+    this.show(button)
   }
 
   _item(icon, text, onClick) {
@@ -82,16 +60,6 @@ export class FileMenu {
       onClick()
     })
     return item
-  }
-
-  /** Below the button, or above it if there is no space left. */
-
-  _place(anchor) {
-    const { height, width } = this._menu.getBoundingClientRect()
-    const left = Math.min(anchor.left, window.innerWidth - width - MARGIN)
-    const top = anchor.bottom + height + MARGIN > window.innerHeight
-      ? anchor.top - height : anchor.bottom
-    Object.assign(this._menu.style, { left: left + 'px', top: Math.max(MARGIN, top) + 'px' })
   }
 
 }

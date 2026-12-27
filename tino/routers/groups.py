@@ -44,6 +44,8 @@ def _overview(buckets) -> dict:
              *(group for item in own.values() for group in item['includes'])}
     return {
         'login_disabled': config.TINO_AUTH_DISABLED,
+        'default_role': config.TINO_DEFAULT_ROLE,
+        'admin_groups': sorted(config.TINO_ADMIN_GROUPS),
         'groups': [{
             'name': name,
             'is_own': name in own,

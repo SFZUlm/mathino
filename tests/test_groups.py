@@ -92,3 +92,9 @@ def test_list_of_people(login):
 @pytest.mark.parametrize('body', [{'name': ' '}, {'name': 'a', 'members': ['']}])
 def test_invalid(login, body):
     assert login(ADMIN).put(URL, json=body).status_code == 422
+
+
+def test_what_the_visibility_menu_needs(login, monkeypatch):
+    monkeypatch.setattr(membership.config, 'TINO_DEFAULT_ROLE', 'reader')
+    result = login(ADMIN).get(URL).json()
+    assert (result['default_role'], result['admin_groups']) == ('reader', ['admins'])
