@@ -2,6 +2,7 @@ import { RATINGS, colourRating, isLit, nextRating, ratingLabel } from './task-ra
 import { OverviewFilter, isWorked, partDate } from './overview-filter.js'
 import { downloadCsv, progressCsv } from './overview-export.js'
 import { OverviewReset } from './overview-reset.js'
+import { OverviewTags } from './overview-tags.js'
 import { TaskTopics } from './task-topics.js'
 import { buildTask, taskPaths } from './task-parser.js'
 import { taskPathOf } from './task-kind.js'
@@ -37,6 +38,13 @@ export class BucketOverview {
       this._sync()
     })
     this._reset = new OverviewReset()
+    this._tags = new OverviewTags(
+      app, () => {
+        this._active = {}
+        this._sync()
+      },
+      () => this._tasks.map(task => task.path).filter(path => !this._cards.get(path).hidden),
+    )
     this._showAll = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
     this._focusBar = make('div', 'overview-filter')
     this._focusBar.append(this._showAll)
@@ -49,7 +57,7 @@ export class BucketOverview {
 
   bind() {
     this._filter.bind()
-    this._filter.bar.append(this._legend())
+    this._filter.bar.append(this._legend(), this._tags.bar)
     this._filter.bar.after(this._focusBar)
     this._showAll.addEventListener('click', () => this.app.viewPanes.hideBeside())
     document.getElementById('btn-overview-export')
@@ -75,6 +83,7 @@ export class BucketOverview {
     this._title.textContent = t('Overview') + ' – ' + this.app.bucketDisplayName(slug)
     this._count.textContent = ''
     this._grid.replaceChildren()
+    this._tags.render(slug)
     this._renderMode()
     await this._load()
   }
@@ -163,7 +172,9 @@ export class BucketOverview {
     const topic = this.app.topics.describe(task.topic)
     const card = make('article', 'task-card')
     TaskTopics.colour(card, topic)
-    card.append(this._head(task, topic))
+    card.append(this._head(task, topic), make('div', 'task-tags'))
+    if (this._tags.canSetAny)
+      card.append(this._tagButton(task))
     if (task.sections.length) {
       const parts = make('div', 'task-parts')
       task.sections.forEach(section => parts.append(this._section(task, section)))
@@ -184,6 +195,15 @@ export class BucketOverview {
     head.append(icon, text)
     head.addEventListener('click', () => this.app.editor.openFile(task.path))
     return head
+  }
+
+  _tagButton(task) {
+    const button = make('button', 'icon-btn task-tag-button')
+    button.title = t('Tags')
+    button.setAttribute('aria-label', task.name + ': ' + t('Tags'))
+    button.append(make('span', 'material-symbols-outlined', 'sell'))
+    button.addEventListener('click', () => this._tags.openMenu(button, task.path))
+    return button
   }
 
   _resetButton(task) {
@@ -279,9 +299,10 @@ export class BucketOverview {
 
   _export() {
     const text = progressCsv(
-      this.app.bucketDisplayName(this._slug), this._tasks,
+      this.app.bucketDisplayName(this._slug), this._tasks.filter(({ path }) => this._tags.matches(path)),
       task => this.app.progress.entry(this._slug, task.path), this._filter,
       short => this.app.topics.describe(short).name,
+      path => this._tags.tagsOf(path).map(({ name }) => name).join(', '),
     )
     const kind = this._filter.mode === 'open' ? t('open') + '-' : t('done') + '-'
     downloadCsv(kind + this._slug + '.csv', text)
@@ -435,13 +456,16 @@ export class BucketOverview {
     const focused = this._focusPath()
     this._focused = focused
     const all = this._filter.mode === 'all'
+    const isUnfiltered = all && !this._tags.isActive
     const count = { parts: 0, tasks: 0, undated: 0, worked: 0 }
     this._tasks.forEach(task => {
       const card = this._cards.get(task.path)
       const entry = this.app.progress.entry(this._slug, task.path)
       const state = this.app.progress.state(this._slug, task.path)
-      const shown = this._syncParts(task.path, entry, count)
-      card.hidden = focused ? task.path !== focused : !shown && !all
+      const isTagged = this._tags.matches(task.path)
+      const shown = this._syncParts(task.path, entry, isTagged ? count : { ...count })
+      card.hidden = focused ? task.path !== focused : !isTagged || (!shown && !all)
+      card.querySelector('.task-tags').replaceChildren(...this._tags.labels(task.path))
       card.classList.toggle('complete', BucketOverview._isComplete(task, entry))
       const head = card.querySelector('.task-open')
       const dot = this.app.progress.dot(this._slug, task.path)
@@ -465,13 +489,13 @@ export class BucketOverview {
       }
       if (state)
         count.worked += 1
-      if (shown)
+      if (isTagged && (shown || all))
         count.tasks += 1
     })
     this._filter.bar.hidden = Boolean(focused) || !this._tasks.some(task => task.sections.length)
     this._focusBar.hidden = !focused
-    this._none.hidden = all || Boolean(focused) || count.tasks > 0
-    this._count.textContent = all || focused
+    this._none.hidden = isUnfiltered || Boolean(focused) || count.tasks > 0
+    this._count.textContent = isUnfiltered || focused
       ? t('{done} of {all} done', { all: this._tasks.length, done: count.worked }) : this._filterText(count)
   }
 

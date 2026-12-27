@@ -2,6 +2,7 @@ import { make } from './dom.js'
 import { t } from './i18n.js'
 
 const NEW_COLOUR = '#a05cff'
+const NEW_TAG_COLOUR = '#12a594'
 const MAX_PATTERNS = 5
 
 /** At most this many tasks without parts are listed. */
@@ -54,6 +55,7 @@ export class AdminSettings {
   render() {
     this._topics = make('div', 'settings-topics')
     this._colours = this._colourRows()
+    this._tags = make('div', 'settings-topics')
     this._patterns = make('div', 'settings-patterns')
     this._addPattern = AdminSettings._iconTextButton('add', t('Add another text'), () => this._pattern(''))
     this._result = make('div', 'settings-result')
@@ -67,6 +69,10 @@ export class AdminSettings {
       make('p', 'settings-hint', t('This text at the start of a line marks a part that gets its own traffic light. {x} stands for its name, for example #teil("{x}") or *{x})*.')),
       this._patterns,
       this._addPattern,
+      make('h3', 'form-label', t('Tags')),
+      make('p', 'settings-hint', t('Tags for tasks, to filter by them in the overview. “Admin only”: administrators set the tag for everybody. All other tags belong to each user alone.')),
+      this._tags,
+      AdminSettings._iconTextButton('add', t('Add tag'), () => this._tag({ colour: NEW_TAG_COLOUR, id: '', is_admin_only: false, name: '' }).focus()),
       make('h3', 'form-label', t('Colours')),
       this._colours,
       make('h3', 'form-label', t('API Keys')),
@@ -140,7 +146,41 @@ export class AdminSettings {
     return rows
   }
 
-  _fill({ colours, parts, topics }) {
+  _tag({ colour, id, is_admin_only: isAdminOnly, name }) {
+    const row = make('div', 'settings-tag-row')
+    row.dataset.id = id || 'tag-' + Math.random().toString(36).slice(2, 10)
+    const picker = make('input', '')
+    Object.assign(picker, { title: t('Colour'), type: 'color', value: colour })
+    picker.setAttribute('aria-label', t('Colour'))
+    const text = textInput(name, { 'aria-label': t('Tag'), 'maxlength': 30, 'placeholder': t('Tag') })
+    const label = make('label', '')
+    const box = make('input', '')
+    Object.assign(box, { checked: isAdminOnly, type: 'checkbox' })
+    label.append(box, t('Admin only'))
+    const reset = iconButton('restart_alt', t('Take this tag off all tasks'), () => this._resetTag(id, name))
+    reset.disabled = !id || !this.app.settings.tags.some(tag => tag.id === id && tag.is_admin_only)
+    row.append(picker, text, label, reset, iconButton('delete', t('Delete'), () => row.remove()))
+    this._tags.append(row)
+    return text
+  }
+
+  async _resetTag(id, name) {
+    // eslint-disable-next-line no-alert
+    if (!confirm(t('Take “{tag}” off all tasks in all buckets?', { tag: name })))
+      return
+    try {
+      const { count } = await this.app.api.clearTagEverywhere(id)
+      await this.app.fileTree.reloadProgress()
+      this._message(false, t('“{tag}” was taken off {count} tasks.', { count, tag: name }))
+    }
+    catch (err) {
+      this._message(true, err.message)
+    }
+  }
+
+  _fill({ colours, parts, tags, topics }) {
+    this._tags.replaceChildren()
+    tags.forEach(tag => this._tag(tag))
     this._accent.value = colours.accent || colourOf('--default-accent')
     this._logo.value = colours.logo || this._accent.value
     this._frame.value = colours.frame
@@ -208,7 +248,13 @@ export class AdminSettings {
       frame,
       logo: logo === accent ? null : logo,
     }
-    return { colours, parts, topics }
+    const tags = [...this._tags.children].map(row => {
+      const [picker, name, box] = row.querySelectorAll('input')
+      return { colour: picker.value, id: row.dataset.id, is_admin_only: box.checked, name: name.value.trim() }
+    })
+    if (tags.some(({ name }) => !name) || new Set(tags.map(({ name }) => name.toLowerCase())).size < tags.length)
+      throw new Error(t('Each tag needs a name of its own.'))
+    return { colours, parts, tags, topics }
   }
 
   /** Show what would be found with these settings, without saving them. */

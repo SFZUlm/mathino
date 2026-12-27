@@ -303,12 +303,15 @@
         <ul class="bucket-list" id="bucket-picker-list"></ul>
         <div class="dialog-actions">
           <button class="btn btn-secondary" id="btn-picker-close">Close</button>
+          <button class="btn btn-secondary" id="btn-bucket-import">Import ZIP</button>
+          <input id="bucket-import-file" type="file" accept=".zip,application/zip" hidden>
           <button class="btn btn-primary" id="btn-bucket-new">New Bucket</button>
         </div>
       </div>
 
       <div id="bucket-view-form" class="dialog-view hidden">
         <div class="bucket-form">
+          <p class="settings-result" id="bucket-import-info"></p>
           <label class="form-label">Slug</label>
           <input class="form-input" id="bucket-form-slug" type="text" placeholder="my-bucket" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="50">
 
@@ -317,9 +320,6 @@
 
           <label class="form-label">Description</label>
           <textarea class="form-input" id="bucket-form-desc" rows="3" placeholder="Optional description..."></textarea>
-
-          <label class="form-label">MCP Instructions</label>
-          <textarea class="form-input" id="bucket-form-mcp" rows="6" placeholder="Optional instructions for AI agents..."></textarea>
 
           <label class="form-label">Access Control</label>
           <div id="bucket-access-list"></div>

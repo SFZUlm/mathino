@@ -35,7 +35,7 @@ router = APIRouter(prefix='/api/buckets/{slug}/progress', tags=['progress'])
 _LEGACY_FILE = '.bearbeitung.json'
 _MAX_PARTS = 100
 _MAX_KEY = 100
-_lock = Lock()
+lock = Lock()
 
 class Entry(BaseModel):
     '''Progress of one user with one task.'''
@@ -46,6 +46,8 @@ class Entry(BaseModel):
         {}, max_length=_MAX_PARTS)
     '''How well a part went: 1 (known) to 3 (difficult) in steps of 0.5.'''
     total: int = Field(0, ge=0, le=_MAX_PARTS)
+    tags: list[str] = Field([], max_length=settings.MAX_TAGS)
+    '''Tags the user set, without those that only administrators can set.'''
 
     @field_validator('date')
     @classmethod
@@ -85,25 +87,25 @@ class Move(BaseModel):
 # ── Storage ──
 
 
-def _root() -> Path:
+def root() -> Path:
     return config.TINO_BUCKET_DIR / '.bearbeitung'
 
 
-def _user_dir(username: str) -> Path:
+def user_dir(username: str) -> Path:
     '''Readable, but unique and safe for any user name.'''
     readable = re.sub(r'[^A-Za-z0-9.@-]', '_', username).strip('.')[:60]
-    return _root() / f'{readable}-{sha256(username.encode()).hexdigest()[:16]}'
+    return root() / f'{readable}-{sha256(username.encode()).hexdigest()[:16]}'
 
 
-def _load(username: str, slug: str) -> dict:
-    file = _user_dir(username) / f'{slug}.json'
+def load(username: str, slug: str) -> dict:
+    file = user_dir(username) / f'{slug}.json'
     if not file.exists() and config.TINO_AUTH_DISABLED:
         # Entries from the time when there was one common list per bucket.
         file = config.TINO_BUCKET_DIR / slug / _LEGACY_FILE
     return json.loads(file.read_text(encoding='utf-8') or '{}') if file.exists() else {}
 
 
-def _store(folder: Path, slug: str, data: dict) -> None:
+def store(folder: Path, slug: str, data: dict) -> None:
     '''Write to a temporary file first, so that a crash never leaves half a file.'''
     folder.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(dir=folder, suffix='.tmp')
@@ -125,7 +127,7 @@ def _move(data: dict, old: str, new: str) -> dict:
 # ── Routes ──
 
 
-def _require_member(slug: str, user=Depends(get_current_user),
+def require_member(slug: str, user=Depends(get_current_user),
                     svc=Depends(get_bucket_service)):
     '''Everyone who may open the bucket, whatever the role is called.'''
     bucket = svc.get(slug)
@@ -137,14 +139,14 @@ def _require_member(slug: str, user=Depends(get_current_user),
 
 
 @router.get('')
-def read_progress(slug: str, user=Depends(_require_member)):
+def read_progress(slug: str, user=Depends(require_member)):
     '''The user's own entries by file path.'''
-    with _lock:
-        return _load(user.username, slug)
+    with lock:
+        return load(user.username, slug)
 
 
 @router.get('/tasks')
-def read_tasks(slug: str, _user=Depends(_require_member), files=Depends(get_file_service)):
+def read_tasks(slug: str, _user=Depends(require_member), files=Depends(get_file_service)):
     '''Title, topic and names of the parts of every document, but not its text.'''
     current = settings.load()
     return {
@@ -156,18 +158,20 @@ def read_tasks(slug: str, _user=Depends(_require_member), files=Depends(get_file
 
 
 @router.put('/entry/{path:path}')
-def save_entry(slug: str, path: str, body: Entry, user=Depends(_require_member),
+def save_entry(slug: str, path: str, body: Entry, user=Depends(require_member),
                files=Depends(get_file_service)):
     '''Replace the user's own entry of one task. An empty one is removed.'''
     if not path.endswith('.typ') or files.read(slug, path) is None:
         raise HTTPException(404, 'File not found')
-    with _lock:
-        data = _load(user.username, slug)
-        if body.date or body.done:
+    with lock:
+        data = load(user.username, slug)
+        allowed = {tag.id for tag in settings.load().tags if not tag.is_admin_only}
+        body.tags = [tag for tag in dict.fromkeys(body.tags) if tag in allowed]
+        if body.date or body.done or body.tags:
             data[path] = body.model_dump()
         else:
             data.pop(path, None)
-        _store(_user_dir(user.username), slug, data)
+        store(user_dir(user.username), slug, data)
     return data
 
 
@@ -178,22 +182,22 @@ def move_entries(slug: str, body: Move, user=Depends(require_editor),
     require_target = require_editor(slug=body.target, user=user, svc=svc)
     logger.info('Moving progress %s/%s -> %s/%s (user: %s)', slug, body.old_path,
                 body.target, body.new_path, require_target.username)
-    with _lock:
+    with lock:
         if config.TINO_AUTH_DISABLED:
             for name in {slug, body.target}:
-                _store(_user_dir(user.username), name, _load(user.username, name))
-        for file in list(_root().glob(f'*/{slug}.json')):
+                store(user_dir(user.username), name, load(user.username, name))
+        for file in list(root().glob(f'*/{slug}.json')):
             data = json.loads(file.read_text(encoding='utf-8'))
             moved = _move(data, body.old_path, body.new_path)
             if not moved:
                 continue
             if slug == body.target:
-                _store(file.parent, slug, data | moved)
+                store(file.parent, slug, data | moved)
                 continue
             other = file.with_name(f'{body.target}.json')
             known = json.loads(other.read_text(encoding='utf-8')) if other.exists() else {}
-            _store(file.parent, body.target, known | moved)
-            _store(file.parent, slug, data)
+            store(file.parent, body.target, known | moved)
+            store(file.parent, slug, data)
     return {'ok': True}
 
 
@@ -202,18 +206,18 @@ def move_entries(slug: str, body: Move, user=Depends(require_editor),
 
 def take_over(source: str, target: str) -> int:
     '''Copy the entries of a user. Tasks the target already worked on stay as they are.'''
-    files = sorted(_user_dir(source).glob('*.json'))
+    files = sorted(user_dir(source).glob('*.json'))
     names = {file.stem: file for file in files}
     if source == 'tino':
         for legacy in config.TINO_BUCKET_DIR.glob(f'*/{_LEGACY_FILE}'):
             names.setdefault(legacy.parent.name, legacy)
     count = 0
     for slug, file in names.items():
-        own = _user_dir(target) / f'{slug}.json'
+        own = user_dir(target) / f'{slug}.json'
         known = json.loads(own.read_text(encoding='utf-8')) if own.exists() else {}
         entries = json.loads(file.read_text(encoding='utf-8') or '{}')
         count += len(entries.keys() - known.keys())
-        _store(_user_dir(target), slug, entries | known)
+        store(user_dir(target), slug, entries | known)
     return count
 
 

@@ -59,7 +59,7 @@ def test_every_user_has_own_entries(tasks, login):  # pylint: disable=unused-arg
 
 def test_half_ratings(tasks, login):  # pylint: disable=unused-argument
     client = login(VIEWER)
-    entry = ENTRY | {'ratings': {'a': 1.5, 'b': 2}}
+    entry = ENTRY | {'ratings': {'a': 1.5, 'b': 2}, 'tags': []}
     assert save(client, entry=entry) == 200
     assert client.get(URL).json() == {'T-A.typ': entry}
 
@@ -143,4 +143,4 @@ def testtake_over(tasks, client, monkeypatch):  # pylint: disable=unused-argumen
     monkeypatch.setattr(config, 'TINO_AUTH_DISABLED', False)
     # pylint: disable=protected-access
     assert task_progress.take_over('tino', 'muster') == 1
-    assert list(task_progress._load('muster', 'proj')) == ['T-A.typ']
+    assert list(task_progress.load('muster', 'proj')) == ['T-A.typ']

@@ -129,6 +129,16 @@ export class FileTree {
     ))
   }
 
+  /** Entries or tags changed in all buckets. */
+
+  async reloadProgress() {
+    await Promise.all([...this._trees.keys()].map(async slug => {
+      await this.app.progress.load(slug)
+      this.app.overview.refresh(slug)
+    }))
+    this._renderTree()
+  }
+
   /** Role of the user in a bucket, or null if unknown. */
 
   roleOf(slug) {

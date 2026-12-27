@@ -38,6 +38,21 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/settings/check', settings)
   }
 
+  /** Take a tag of the administrators off all tasks of all buckets (admin only). */
+
+  clearTagEverywhere(id) {
+    return this._fetch('api/tags/' + encodeURIComponent(id) + '/clear', { method: 'POST' })
+  }
+
+  /** Create a bucket from a ZIP archive (admin only). */
+
+  importBucket(file, data) {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('data', JSON.stringify(data))
+    return this._fetch('api/buckets/import', { body: form, method: 'POST' })
+  }
+
   // ── Login with the school server (admin only) ──
 
   loginSettings() {
