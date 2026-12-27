@@ -98,7 +98,7 @@ def send(client, data, slug='neu', **values):
 
 
 def test_export_and_import(tasks, login, app_env):
-    exported = login(EDITOR).get(f'/api/buckets/{tasks}/files/download').content
+    exported = login(ADMIN).get(f'/api/buckets/{tasks}/files/download').content
     assert send(login(EDITOR), exported).status_code == 403
     client = login(ADMIN)
     access = [{'group': 'team-viewers', 'role': 'reader'}]

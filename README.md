@@ -52,7 +52,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
 - **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Papier abdunkeln, Ränder in Vorschau und PDF abschneiden; für Administratoren auch Farben, Tags, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
-- **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren
+- **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren, nur für Administratoren
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
