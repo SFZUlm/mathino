@@ -103,6 +103,18 @@ def move(slug: str, old: str, target: str, new: str) -> None:
             _store(packages)
 
 
+def rename_group(old: str, new: str) -> None:
+    '''A group got another name: its packages stay with it.'''
+    with _lock:
+        packages = _load()
+        renamed = [package for package in packages if old in package['groups']]
+        for package in renamed:
+            package['groups'] = list(dict.fromkeys(
+                new if group == old else group for group in package['groups']))
+        if renamed:
+            _store(packages)
+
+
 # ── Who sees what ──
 
 

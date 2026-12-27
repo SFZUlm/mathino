@@ -98,3 +98,24 @@ def test_what_the_visibility_menu_needs(login, monkeypatch):
     monkeypatch.setattr(membership.config, 'TINO_DEFAULT_ROLE', 'reader')
     result = login(ADMIN).get(URL).json()
     assert (result['default_role'], result['admin_groups']) == ('reader', ['admins'])
+
+
+def test_classes(login, app_buckets):
+    app_buckets.create('physik', access=[AccessEntry(group='7b', role='reader')])
+    app_buckets.create('abi', access=[AccessEntry(group='K1', role='reader')])
+    client = login(ADMIN)
+    assert put(client, 'Physik 7', includes=['7b'], is_class=True).status_code == 200
+    assert put(client, 'K1', members=['mia'], is_class=True).status_code == 200
+    assert put(client, 'AG', members=['mia']).status_code == 200
+    assert client.put(f'{URL}/class', json={'name': '7a', 'is_class': True}).status_code == 200
+    assert client.put(f'{URL}/class', json={'name': 'admins', 'is_class': True}).status_code == 409
+    found = {item['name']: item for item in client.get(f'{URL}/classes').json()}
+    assert {name: item['buckets'] for name, item in found.items()} == {
+        '7a': [], 'K1': ['abi'], 'Physik 7': ['physik']}
+    assert found['Physik 7']['groups'] == ['Physik 7', '7b']
+    assert put(client, 'K2', old_name='K1', members=['mia']).status_code == 200
+    client.delete(URL, params={'name': 'Physik 7'})
+    assert [item['name'] for item in client.get(f'{URL}/classes').json()] == ['7a', 'K2']
+    login(EDITOR)
+    assert client.get(f'{URL}/classes').status_code == 403
+    assert client.put(f'{URL}/class', json={'name': 'x', 'is_class': True}).status_code == 403

@@ -86,6 +86,9 @@ def save_group(name: str, members: list[str], includes: list[str], old: str | No
             }
         groups[name] = {'members': members, 'includes': includes}
         _store('groups.json', groups)
+        if old not in (None, name) and old in classes():
+            set_class(old, False)
+            set_class(name, True)
 
 
 def delete_group(name: str) -> None:
@@ -95,6 +98,32 @@ def delete_group(name: str) -> None:
             key: {**group, 'includes': [item for item in group['includes'] if item != name]}
             for key, group in own_groups().items() if key != name
         })
+        if name in classes():
+            set_class(name, False)
+
+
+# ── Classes ──
+
+
+def classes() -> list[str]:
+    '''Groups that administrators can pick above the list of buckets, one at a time.'''
+    return _load('classes.json').get('groups', [])
+
+
+def groups_of_class(name: str) -> list[str]:
+    '''The class, the groups in it, and all groups its members therefore belong to.'''
+    found = [name]
+    own = own_groups()
+    for group in found:
+        found.extend(item for item in own.get(group, {}).get('includes', []) if item not in found)
+    return all_groups('', found)
+
+
+def set_class(name: str, is_class: bool) -> None:
+    '''Mark a group as a class or take the mark away.'''
+    with _lock:
+        groups = [item for item in classes() if item != name] + ([name] if is_class else [])
+        _store('classes.json', {'groups': sorted(groups, key=str.casefold)})
 
 
 # ── People ──

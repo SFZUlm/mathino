@@ -122,6 +122,18 @@ export class BucketOverview {
     this.app.fileTree.refreshDots()
   }
 
+  /** Show some buckets, wherever the overview is now. */
+
+  async showBuckets(slugs) {
+    if (!slugs.includes(this.app.bucket) && !await this.app.activateBucket(slugs[0]))
+      return
+    if (!this.isOpen)
+      await this.open(this.app.bucket)
+    this.app.viewPanes.hideBeside()
+    this._package = null
+    this._choose(slugs.length > 1 ? slugs : null)
+  }
+
   /** Add a bucket of the list or take it away (click with the Ctrl key). */
 
   async toggleBucket(slug) {
@@ -153,6 +165,7 @@ export class BucketOverview {
 
   async showPackage({ tasks, title }) {
     const slugs = [...new Set(tasks.map(({ slug }) => slug))]
+    slugs.forEach(slug => this.app.classes.reveal(slug))
     if (!slugs.includes(this.app.bucket) && !await this.app.activateBucket(slugs[0]))
       return
     if (!this.isOpen)

@@ -87,7 +87,7 @@ class Regularity(BaseModel):
 
 class Settings(BaseModel):
     '''Settings for all users.'''
-    topics: list[Topic] = Field(max_length=20)
+    topics: list[Topic] = Field(max_length=60)
     parts: list[str] = Field(min_length=1, max_length=5)
     '''Texts that a part of a task starts with; ``{x}`` stands for its name.'''
     colours: Colours = Colours()

@@ -803,6 +803,7 @@ a.toolbar-btn {
 }
 
 .workspace.explorer-collapsed .file-explorer .panel-header > :not(#btn-explorer-toggle),
+.workspace.explorer-collapsed .class-list,
 .workspace.explorer-collapsed .file-tree,
 .workspace.explorer-collapsed #resize-left {
   display: none;
@@ -1650,6 +1651,57 @@ a.toolbar-btn {
 .preview-page {
   width: 595px;
   flex-shrink: 0;
+}
+
+/* ── Classes above the buckets ── */
+
+.class-list {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.class-list[hidden] {
+  display: none;
+}
+
+.class-button {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 3px 10px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.class-button:hover {
+  background: var(--bg-hover);
+}
+
+.class-button.active {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+.settings-class {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.settings-group summary .icon-btn.active {
+  color: var(--accent);
 }
 
 /* ── Simulation instead of a page ── */

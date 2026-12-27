@@ -41,7 +41,7 @@ export class PackageDialog {
   }
 
   open(draft) {
-    this._draft = { due: '', groups: [], tasks: [], text: '', title: '', ...draft }
+    this._draft = { due: '', groups: this.app.classes.names, tasks: [], text: '', title: '', ...draft }
     const title = this._draft.id ? t('Change the package') : t('New package')
     this._dialog.setAttribute('aria-label', title)
     const header = make('div', 'dialog-header')

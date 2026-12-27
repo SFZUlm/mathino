@@ -63,7 +63,7 @@ export class PackageList {
   }
 
   render() {
-    const all = this._packages.current()
+    const all = this._packages.current().filter(item => this.app.classes.isFor(item))
     const { constructor: kind } = this._packages
     const open = kind.sorted(all.filter(item => !this._packages.isOver(item)))
     this._root.hidden = !all.length

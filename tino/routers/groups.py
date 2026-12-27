@@ -6,8 +6,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from .. import config, membership
+from .. import config, membership, packages
+from ..auth import resolve_role
 from ..dependencies import get_bucket_service, require_global_admin
+from ..models import User
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,14 @@ class Group(BaseModel):
     old_name: str | None = None
     members: list[Name] = Field([], max_length=2000)
     includes: list[Name] = Field([], max_length=200)
+    is_class: bool | None = None
+    '''Whether it can be picked above the list of buckets; unchanged if omitted.'''
+
+
+class ClassMark(BaseModel):
+    '''Whether a group is a class.'''
+    name: Name
+    is_class: bool
 
 
 def _overview(buckets) -> dict:
@@ -50,6 +60,7 @@ def _overview(buckets) -> dict:
             'name': name,
             'is_own': name in own,
             'is_admin': name in config.TINO_ADMIN_GROUPS,
+            'is_class': name in membership.classes(),
             'members': own.get(name, {}).get('members', []),
             'includes': own.get(name, {}).get('includes', []),
             'people': sorted(key for key, person in people.items() if name in person['all_groups']),
@@ -80,6 +91,9 @@ def save_group(body: Group, user=Depends(require_global_admin),
     membership.save_group(body.name, list(dict.fromkeys(body.members)), includes, body.old_name)
     if body.old_name not in (None, body.name):
         _rename_in_buckets(buckets, body.old_name, body.name, user)
+        packages.rename_group(body.old_name, body.name)
+    if body.is_class is not None:
+        membership.set_class(body.name, body.is_class)
     logger.info('Group saved: %s (user: %s)', body.name, user.username)
     return _overview(buckets)
 
@@ -91,6 +105,30 @@ def _rename_in_buckets(buckets, old: str, new: str, user) -> None:
                 entry.model_copy(update={'group': new}) if entry.group == old else entry
                 for entry in bucket.access
             ], user=user)
+
+
+@router.get('/classes')
+def read_classes(_user=Depends(require_global_admin), buckets=Depends(get_bucket_service)):
+    '''The classes, each with all groups its members belong to and the buckets they may open.'''
+    result = []
+    for name in membership.classes():
+        member = User(username='', email='', groups=membership.groups_of_class(name))
+        result.append({'name': name, 'groups': member.groups, 'buckets': [
+            bucket.slug for bucket in buckets.list()
+            if resolve_role(member, bucket.access, bucket.slug) is not None
+        ]})
+    return result
+
+
+@router.put('/class')
+def mark_class(body: ClassMark, user=Depends(require_global_admin),
+               buckets=Depends(get_bucket_service)):
+    '''Mark a group as a class, also one of the login service.'''
+    if body.name in config.TINO_ADMIN_GROUPS:
+        raise HTTPException(409, 'Administrators are no class')
+    membership.set_class(body.name, body.is_class)
+    logger.info('Class %s: %s (user: %s)', body.name, body.is_class, user.username)
+    return _overview(buckets)
 
 
 @router.delete('')
