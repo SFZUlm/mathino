@@ -28,7 +28,7 @@ const chip = (tag, name = 'span') => {
 /** Tags of the administrators and own ones, each with a name, if there are any. */
 
 const groups = tags => [
-  { name: t('From the teacher'), tags: tags.filter(tag => tag.is_admin_only) },
+  { name: t('Teacher'), tags: tags.filter(tag => tag.is_admin_only) },
   { name: t('My own'), tags: tags.filter(tag => !tag.is_admin_only) },
 ].filter(group => group.tags.length)
 

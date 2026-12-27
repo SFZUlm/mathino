@@ -327,7 +327,7 @@ export const GERMAN = {
   'Select a file to start editing...': 'Wähle eine Datei zum Bearbeiten aus …',
   'Select bucket...': 'Bucket auswählen …',
   'Set by the teacher': 'Von der Lehrkraft gesetzt',
-  'From the teacher': 'Von der Lehrkraft',
+  'Teacher': 'Lehrkraft',
   'My own': 'Meine',
   'Settings': 'Einstellungen',
   'Share again': 'Erneut teilen',
