@@ -7,6 +7,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from pypdf import PdfWriter
+from pypdf.generic import RectangleObject
+
 logger = logging.getLogger(__name__)
 
 _COMPILE_TIMEOUT = 30
@@ -58,6 +61,19 @@ def parse_diagnostics(stderr: str) -> list[dict]:
     return diagnostics
 
 
+def _crop_pages(path: Path, crop: float) -> None:
+    '''Cut a strip from every side of all pages of a PDF.'''
+    writer = PdfWriter(clone_from=path)
+    for page in writer.pages:
+        box = page.mediabox
+        strip = min(float(box.width), float(box.height)) * crop
+        inner = RectangleObject((float(box.left) + strip, float(box.bottom) + strip,
+                                 float(box.right) - strip, float(box.top) - strip))
+        for name in ('mediabox', 'cropbox', 'trimbox', 'bleedbox', 'artbox'):
+            setattr(page, name, inner)
+    writer.write(path)
+
+
 class CompilerService:
     '''Compiles .typ files to SVG or PDF by invoking the Typst CLI.'''
 
@@ -88,8 +104,11 @@ class CompilerService:
 
         return self._render_svgs(source, bucket_dir)
 
-    def compile_pdf(self, slug: str, path: str) -> Path:
+    def compile_pdf(self, slug: str, path: str, crop: float = 0) -> Path:
         '''Compile a Typst file and return the path to the resulting PDF.
+
+        ``crop`` is the strip to cut from every side, as a fraction of the shorter
+        side of a page, like in the preview.
 
         Writes to a temporary file; the caller is responsible for deleting it
         (typically via a BackgroundTask on the FileResponse).
@@ -104,6 +123,8 @@ class CompilerService:
 
         try:
             self._run(source, output, bucket_dir)
+            if crop:
+                _crop_pages(output, crop)
         except Exception:
             output.unlink(missing_ok=True)
             raise

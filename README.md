@@ -1,3 +1,5 @@
+<img src="tino/static/img/dino.svg" alt="Dino mit Ampel und Geodreieck" width="180">
+
 # MATHINO
 
 **Mathematik-Aufgaben und Lösungen in [Typst](https://typst.app/), gemacht für die Schule.**
@@ -44,7 +46,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Vorschau 1 und Vorschau 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet
 - **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung; bei Bedarf eingeklappt
 - **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
-- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Farben, Tags, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
+- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder in Vorschau und PDF abschneiden; für Administratoren auch Farben, Tags, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
 - **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen

@@ -100,7 +100,7 @@ def test_check(acl_bucket, app_env, login):
 def test_colours(client, login, data_dir):
     css = client.get('/api/theme.css').text
     assert '--accent-60:var(--cd-' in css and '--frame:#ffd400' in css
-    assert '#006be1' in client.get('/api/icon.svg').text
+    assert '#4598ff' in client.get('/api/icon.svg').text
     colours = {'accent': '#AA0000', 'logo': None, 'frame': '#00ff00'}
     admin = login(ADMIN)
     assert admin.put(URL, json=BODY | {'colours': colours}).json()['colours']['accent'] == '#aa0000'
