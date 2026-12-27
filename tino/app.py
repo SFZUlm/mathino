@@ -27,6 +27,19 @@ logger = logging.getLogger(__name__)
 _STATIC_DIR = str(Path(__file__).parent / 'static')
 
 
+class _FreshFiles(StaticFiles):
+    '''Static files that browsers and proxies check for a newer version.
+
+    Otherwise, a new page could meet old styles or scripts after an update.
+    Unchanged files are answered with a short 304.
+    '''
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     '''Ensure the data directory exists on startup and flush collab rooms on shutdown.'''
@@ -110,6 +123,6 @@ def create_app() -> FastAPI:
     else:
         logger.debug('MCP endpoint not mounted (TINO_MCP_ENABLED is false)')
 
-    app.mount('/', StaticFiles(directory=_STATIC_DIR, html=True), name='frontend')
+    app.mount('/', _FreshFiles(directory=_STATIC_DIR, html=True), name='frontend')
 
     return app
