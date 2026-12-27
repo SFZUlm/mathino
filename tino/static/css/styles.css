@@ -23,32 +23,32 @@
   --frame: #ffd400;
 }
 
-/* Dark theme */
+/* Dark theme: a soft dark grey instead of black, and no bright white text. */
 [data-theme="dark"] {
-  --bg-primary: var(--cd-cold-grey-10);
-  --bg-secondary: var(--cd-cold-grey-20);
-  --bg-tertiary: var(--cd-cold-grey-30);
-  --bg-hover: var(--cd-cold-grey-40);
-  --bg-active: var(--cd-cold-grey-50);
-  --border: var(--cd-cold-grey-30);
-  --border-light: var(--cd-cold-grey-40);
-  --text-primary: var(--cd-cold-grey-90);
-  --text-secondary: var(--cd-cold-grey-60);
-  --text-muted: var(--cd-cold-grey-50);
+  --bg-primary: #1b1d22;
+  --bg-secondary: #23262c;
+  --bg-tertiary: #2f333b;
+  --bg-hover: #3b4049;
+  --bg-active: #4c525c;
+  --border: #353a43;
+  --border-light: #454b56;
+  --text-primary: #cbd0d8;
+  --text-secondary: #9da4af;
+  --text-muted: #7f8692;
   --accent: var(--accent-60);
   --accent-hover: var(--accent-70);
   --accent-dim: color-mix(in srgb, var(--accent-60) 12%, transparent);
-  --editor-bg: var(--cd-cold-grey-10);
-  --line-number: var(--cd-cold-grey-40);
+  --editor-bg: #1b1d22;
+  --line-number: #5b616c;
   --selection: color-mix(in srgb, var(--accent) 12%, transparent);
   --preview-bg: var(--cd-white);
   --preview-text: var(--cd-cold-grey-10);
-  --scrollbar-thumb: var(--cd-cold-grey-40);
+  --scrollbar-thumb: #454b56;
   --scrollbar-track: transparent;
   --shadow: 0 2px 8px rgb(0 0 0 / 30%);
 
   /* Syntax tokens: brighter brand steps for the dark editor background. */
-  --syntax-comment: var(--cd-cold-grey-50);
+  --syntax-comment: #7f8692;
   --syntax-string: var(--cd-sea-green-60);
   --syntax-keyword: var(--cd-violet-60);
   --syntax-function: var(--cd-azure-60);
@@ -57,7 +57,7 @@
   --syntax-heading: var(--cd-yellow-70);
   --syntax-symbol: var(--cd-fuchsia-60);
   --syntax-url: var(--cd-azure-60);
-  --syntax-punctuation: var(--cd-cold-grey-60);
+  --syntax-punctuation: #9da4af;
 }
 
 /* Light theme */
@@ -1542,6 +1542,19 @@ a.toolbar-btn {
   box-shadow: var(--shadow);
   border-radius: 2px;
   margin-bottom: 16px;
+}
+
+/* White paper dazzles beside the dark windows. Only the view is dimmed, not the PDF. */
+[data-theme="dark"] .preview-svg-page {
+  position: relative;
+}
+
+[data-theme="dark"] .preview-svg-page::after {
+  position: absolute;
+  inset: 0;
+  background: rgb(20 24 32 / 10%);
+  content: "";
+  pointer-events: none;
 }
 
 .preview-svg-page svg {
