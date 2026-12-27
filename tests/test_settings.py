@@ -1,5 +1,7 @@
 '''Tests for the settings of the administrators.'''
 
+import json
+
 import pytest
 
 from tino import settings
@@ -53,6 +55,9 @@ def test_broken_file_falls_back_to_the_defaults(client, login, data_dir):
     {'topics': [BODY['topics'][0] | {'colour': 'red;}'}]},
     {'topics': [BODY['topics'][0] | {'short': 'A-B'}]},
     {'topics': [BODY['topics'][0] | {'name': '  '}]},
+    {'regularity': {'active_weeks': 101}},
+    {'holidays': [{'name': 'Ostern', 'first': '2027-04-03', 'last': '2027-03-25'}]},
+    {'holidays': [{'name': 'Ostern', 'first': '2027-02-30', 'last': '2027-03-25'}]},
 ])
 def test_invalid(login, values):
     assert login(ADMIN).put(URL, json=BODY | values).status_code == 422
@@ -121,3 +126,12 @@ def test_static_files_are_checked_for_updates(client):
     again = client.get('/css/styles.css', headers={'If-None-Match': first.headers['etag']})
     assert again.status_code == 304
     assert again.headers['cache-control'] == 'no-cache'
+
+
+def test_old_settings_get_holidays_and_limits(client, login, data_dir):
+    old = {key: BODY[key] for key in ('topics', 'parts', 'colours', 'tags')}
+    (data_dir / 'mathino.json').write_text(json.dumps(old))
+    assert login(NOBODY).get(URL).json() == BODY
+    holidays = [{'name': 'Brückentag', 'first': '2027-05-07', 'last': '2027-05-07'}]
+    assert login(ADMIN).put(URL, json=old | {'holidays': holidays}).status_code == 200
+    assert client.get(URL).json()['holidays'] == holidays
