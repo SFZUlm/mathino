@@ -1,7 +1,7 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
-  'Find tasks …': 'Aufgaben suchen …',
+  'Search tasks': 'Aufgaben durchsuchen',
   'Only tasks of the type “{type}”': 'Nur Aufgaben vom Typ „{type}“',
   'Settled': 'Erledigt',
   'For example: part b, I do not understand the second step': 'Zum Beispiel: Teil b, den zweiten Schritt verstehe ich nicht',

@@ -37,8 +37,8 @@ export class OverviewFind {
     this._chosen = new Set()
     this.topics = make('div', 'topic-filter')
     this.search = make('input', 'form-input overview-search')
-    Object.assign(this.search, { placeholder: t('Find tasks …'), type: 'search' })
-    this.search.setAttribute('aria-label', t('Find tasks …'))
+    Object.assign(this.search, { placeholder: t('Search tasks'), type: 'search' })
+    this.search.setAttribute('aria-label', t('Search tasks'))
     this.search.addEventListener('input', () => {
       this._words = plain(this.search.value).split(/\s+/u).filter(Boolean)
       onChange()
