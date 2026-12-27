@@ -35,6 +35,18 @@ export class PreviewManager {
     return this._panes[number - 1]
   }
 
+  /** Files of both windows. */
+
+  get files() {
+    return [...this._files]
+  }
+
+  /** Use the files from another device, before anything is shown. */
+
+  useFiles(files) {
+    files.forEach((file, index) => this.assign(index + 1, file))
+  }
+
   _file(number) {
     return this._files[number - 1]
   }
@@ -44,6 +56,7 @@ export class PreviewManager {
   assign(number, file) {
     this._files[number - 1] = file
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this._files))
+    this.app.place.note()
   }
 
   /** The edited file: the pinned one, else the active one. */

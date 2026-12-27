@@ -187,7 +187,7 @@ export class StatisticsDialog {
         { className: 'open', label: t('still open') },
       ]),
       ...topics.map(topic => this._topic(topic)),
-      ...StatisticsDialog._activity(parts),
+      ...this._activity(parts, topics),
       ...StatisticsDialog._regularity(regular),
       ...this._repeat(parts),
       make('p', 'settings-hint', t('Only you see these statistics. They come from your own ratings.')),
@@ -266,7 +266,7 @@ export class StatisticsDialog {
 
   // ── Activity ──
 
-  static _activity(parts) {
+  _activity(parts, topics) {
     const today = new Date().toLocaleDateString('sv')
     const { bars, earlier, isWeekly } = activity(parts, today)
     if (!bars.length)
@@ -274,16 +274,25 @@ export class StatisticsDialog {
     const most = Math.max(...bars.map(({ count }) => count))
     const best = bars.findLastIndex(({ count }) => count === most)
     const nameOf = ({ from, to }) => isWeekly ? formatDay(from) + '–' + formatDate(to) : formatDate(from)
+    const types = topics.map(({ short }) => ({ ...this.app.topics.describe(short), key: short }))
     const textOf = bar => nameOf(bar) + ': ' + bar.count + ' ' + t(bar.count === 1 ? 'part' : 'parts')
+    const detailOf = bar => types.filter(({ key }) => bar.topics.has(key))
+      .map(({ key, name }) => (name || t('without type')) + ' ' + bar.topics.get(key)).join(', ')
     const chart = make('div', 'stat-activity')
     const every = Math.ceil(bars.length / MAX_TICKS)
     bars.forEach((bar, index) => {
       const column = make('div', 'stat-column')
-      column.title = textOf(bar)
+      column.title = textOf(bar) + (bar.count ? ' (' + detailOf(bar) + ')' : '')
       column.setAttribute('role', 'img')
       column.setAttribute('aria-label', column.title)
       const fill = make('div', bar.count ? 'stat-column-fill' : 'stat-column-empty')
       fill.style.height = PERCENT * bar.count / most + '%'
+      fill.append(...types.filter(({ key }) => bar.topics.has(key)).map(type => {
+        const segment = make('span', 'stat-column-type')
+        segment.style.flexGrow = bar.topics.get(type.key)
+        TaskTopics.colour(segment, type)
+        return segment
+      }))
       if (index === best)
         fill.append(make('span', 'stat-column-count', String(bar.count)))
       const space = make('div', 'stat-column-space')
@@ -301,9 +310,31 @@ export class StatisticsDialog {
       ...(earlier ? [t('{count} parts are older', { count: earlier })] : []),
     ]
     return [
-      make('h3', 'form-label', t(isWeekly ? 'Parts per week' : 'Parts per day')), chart,
+      make('h3', 'form-label', t(isWeekly ? 'Parts per week' : 'Parts per day')),
+      StatisticsDialog._activityLegend(types, bars, parts), chart,
       make('p', 'settings-hint', facts.join(' · ')),
     ]
+  }
+
+  /** The types with their colours and numbers, so one sees which are missing. */
+
+  static _activityLegend(types, bars, parts) {
+    const legend = make('div', 'stat-types')
+    legend.append(...types.map(type => {
+      const count = bars.reduce((sum, { topics }) => sum + (topics.get(type.key) || 0), 0)
+      const last = parts.filter(({ date, topic }) => topic === type.key && date && date <= bars.at(-1).to)
+        .map(({ date }) => date).sort().pop()
+      const item = make('span', 'stat-type')
+      TaskTopics.colour(item, type)
+      item.classList.toggle('missing', !count)
+      item.title = type.name || t('without type')
+      item.append(
+        make('span', 'stat-type-colour'), make('strong', '', type.short || t('without type')),
+        count ? count + ' ' + t(count === 1 ? 'part' : 'parts') + ', ' + t('last {date}', { date: formatDay(last) }) : t('not worked on'),
+      )
+      return item
+    }))
+    return legend
   }
 
   /** What the type is made of. */

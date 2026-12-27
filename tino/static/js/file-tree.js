@@ -59,6 +59,10 @@ export class FileTree {
 
     this._trees = new Map()
     this._expanded = loadExpandedBuckets()
+
+    /** Buckets that were open before all were closed. */
+
+    this._folded = []
     this._openSeq = 0
   }
 
@@ -337,6 +341,7 @@ export class FileTree {
     const scroll = tree.scrollTop
     tree.innerHTML = ''
     this._buckets.forEach(bkt => this._renderBucket(tree, bkt, query))
+    this._renderFoldButton()
     tree.scrollTop = scroll
   }
 
@@ -538,9 +543,33 @@ export class FileTree {
     }
   }
 
+  /** Close all buckets, so that only their names stay, or open the same ones again. */
+
+  async _foldAll() {
+    if (this._expanded.size) {
+      this._folded = [...this._expanded]
+      this._expanded.clear()
+    }
+    else
+      this._expanded = new Set(this._folded.length || !this.app.bucket ? this._folded : [this.app.bucket])
+    saveExpandedBuckets(this._expanded)
+    this._renderTree()
+    await this._loadMissingTrees([...this._expanded])
+  }
+
+  _renderFoldButton() {
+    const button = document.getElementById('btn-tree-fold')
+    const canFold = this._expanded.size > 0
+    button.title = canFold ? t('Close all buckets') : t('Open the buckets again')
+    button.setAttribute('aria-label', button.title)
+    button.disabled = !canFold && !this._folded.length && !this.app.bucket
+    button.firstElementChild.textContent = canFold ? 'collapse_all' : 'expand_all'
+  }
+
   /** Bind click events on the file tree. */
 
   bindTreeClicks() {
+    document.getElementById('btn-tree-fold').addEventListener('click', () => this._foldAll())
     const tree = this.app.els.fileTree
     new BucketSort(tree, (slug, before) => this._moveBucket(slug, before)).bind()
     tree.addEventListener('click', evt => {

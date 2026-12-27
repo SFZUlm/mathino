@@ -76,6 +76,20 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/feedback/' + id + '/withdraw', { token })
   }
 
+  /** Where the user stopped the last time. */
+
+  place() {
+    return this._fetch('api/place')
+  }
+
+  /** With `keepalive` it is also sent while the page is closed. */
+
+  savePlace(place, keepalive) {
+    return this._fetch('api/place', {
+      body: JSON.stringify(place), headers: { 'Content-Type': 'application/json' }, keepalive, method: 'PUT',
+    })
+  }
+
   // ── Wishes to look at a task more closely, with the name ──
 
   /** Those for the user and those the user sent. */

@@ -38,6 +38,14 @@ export class ViewPanes {
     return this._active
   }
 
+  /** Use the active window from another device, before anything is shown. */
+
+  useActive(number) {
+    this._active = number
+    this._shown.add(number)
+    this._before.add(number)
+  }
+
   /** Whether editor and preview are shown instead of the two previews. */
 
   get isEditorMode() {
@@ -252,6 +260,7 @@ export class ViewPanes {
     ViewPanes._setPressed(editorButton, isEditorMode)
     PREVIEWS.forEach(number => this._renderPreview(number, isEditorMode, isSplit))
     this._save()
+    this.app.place.note()
     this.app.preview.sync()
     this.app.fileTree.highlight()
     this.app.overview.focusTask()

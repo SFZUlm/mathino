@@ -1,6 +1,10 @@
 /** German texts by their English originals. */
 
 export const GERMAN = {
+  'last {date}': 'zuletzt {date}',
+  'not worked on': 'nichts bearbeitet',
+  'Close all buckets': 'Alle Buckets zuklappen',
+  'Open the buckets again': 'Buckets wieder aufklappen',
   'Search tasks': 'Aufgaben durchsuchen',
   'Only tasks of the type “{type}”': 'Nur Aufgaben vom Typ „{type}“',
   'Settled': 'Erledigt',
