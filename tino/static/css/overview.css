@@ -1568,3 +1568,110 @@ button.task-tag.official:hover {
   flex-shrink: 0;
   overflow-x: auto;
 }
+
+/* ── Small controls in the filter bar ── */
+
+.overview-filter {
+  gap: 6px 14px;
+  padding: 6px 12px;
+}
+
+.overview-filter .overview-modes button {
+  height: 22px;
+  padding: 0 9px;
+  font-size: calc(11px * var(--font-scale));
+}
+
+.overview-filter .overview-period,
+.overview-filter .overview-period .form-input,
+.overview-filter .overview-search {
+  font-size: calc(11px * var(--font-scale));
+}
+
+.overview-filter .overview-period {
+  gap: 6px;
+}
+
+.overview-filter .overview-period .form-input {
+  width: 118px;
+  height: 24px;
+}
+
+.overview-filter .overview-search {
+  height: 24px;
+}
+
+.overview-filter .btn-small {
+  height: 22px;
+  padding: 0 8px;
+  font-size: calc(10px * var(--font-scale));
+}
+
+.overview-filter .btn-small .material-symbols-outlined {
+  font-size: calc(14px * var(--font-scale));
+}
+
+.overview-filter .rating-filter {
+  height: 22px;
+  padding: 0 6px;
+  font-size: calc(10px * var(--font-scale));
+}
+
+.overview-filter .overview-right,
+.overview-filter .overview-find {
+  gap: 6px 14px;
+}
+
+.overview-filter .tag-filter {
+  gap: 4px 12px;
+  font-size: calc(10px * var(--font-scale));
+}
+
+.overview-filter .tag-group {
+  gap: 6px;
+}
+
+.overview-filter .task-tag {
+  padding: 1px 7px;
+  font-size: calc(9px * var(--font-scale));
+}
+
+.overview-filter .task-tag.official {
+  gap: 2px;
+  padding-left: 4px;
+}
+
+.overview-filter .task-tag.active {
+  outline-offset: 1px;
+}
+
+.overview-filter .topic-filter {
+  gap: 4px;
+}
+
+.overview-filter .topic-button {
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  font-size: calc(10px * var(--font-scale));
+}
+
+.overview-filter .topic-button .material-symbols-outlined {
+  font-size: calc(13px * var(--font-scale));
+}
+
+/* A finger needs more space than a mouse. */
+@media (pointer: coarse) {
+  .overview-filter .task-tag,
+  .overview-filter .topic-button,
+  .overview-filter .rating-filter,
+  .overview-filter .overview-modes button {
+    height: auto;
+    min-height: 28px;
+  }
+
+  .overview-filter button.task-tag {
+    display: inline-flex;
+    align-items: center;
+  }
+}
