@@ -738,9 +738,18 @@ a.toolbar-btn {
 }
 
 /* File list folded to a narrow strip. */
-#btn-explorer-toggle {
+#btn-explorer-toggle,
+#btn-tree-fold {
   flex-shrink: 0;
+}
+
+#btn-tree-fold {
   margin-right: 6px;
+}
+
+#btn-tree-fold:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .workspace.explorer-collapsed .file-explorer {

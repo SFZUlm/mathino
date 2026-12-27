@@ -10,6 +10,7 @@ import { FontManager } from './font-manager.js'
 import { ImageGallery } from './image-gallery.js'
 import { ImageManager } from './image-manager.js'
 import { PanelResize } from './panel-resize.js'
+import { Place } from './place.js'
 import { PreviewManager } from './preview-manager.js'
 import { SearchModal } from './search-modal.js'
 import { SettingsDialog } from './settings-dialog.js'
@@ -76,6 +77,7 @@ class TinoApp {
     this.bucketEvents = new BucketEvents(
       () => this._onFilesChanged(),
     )
+    this.place = new Place(this)
     this.editor = new EditorManager(this)
     this.images = new ImageManager(this)
     this.gallery = new ImageGallery(this)
@@ -110,7 +112,7 @@ class TinoApp {
     this.config = await this.api.config()
     this._setLogoVersionTooltip()
     await this._loadUser()
-    await this.useSettings(await this.api.settings())
+    await Promise.all([this.api.settings().then(settings => this.useSettings(settings)), this.place.load()])
     this.statistics.watchFeedback()
     this.wishes.watch()
     this.settingsDialog.reopen()
@@ -119,6 +121,7 @@ class TinoApp {
     this.preview.start()
     await this._applyRoute(route, true)
     await this._restoreWindows(route)
+    await this.place.restore(Boolean(route.path))
   }
 
   /** Without a link to a bucket go on with the file of the active window. */
@@ -271,12 +274,21 @@ class TinoApp {
       await this.preview.update()
   }
 
-  /** Reopen the tabs saved for the active bucket and show the first one. */
+  /** Reopen the tabs saved for the active bucket and show the file seen last. */
 
   async _restoreBucketTabs() {
     this.editor.restoreTabs()
-    if (this.openTabs.length > 0)
-      await this.editor.openFile(this.openTabs[0])
+    const last = this._lastFile()
+    if (last)
+      await this.editor.openFile(last)
+  }
+
+  /** File of the active bucket in the active window, else the first tab. */
+
+  _lastFile() {
+    const file = this.preview.activeFile
+    return file && file.slug === this.bucket && this.fileTree.filePaths.has(file.path)
+      ? file.path : this.openTabs[0]
   }
 
   /** Resolve a bucket slug to its display name (the name if set, else slug). */
@@ -320,7 +332,7 @@ class TinoApp {
       await this.selectBucket(bkt.slug, bkt.role, restoreTabs)
     }
     const target =
-      route.path || (restoreTabs && this.openTabs[0]) || null
+      route.path || (restoreTabs && this._lastFile()) || null
     if (target && target !== this.currentFile)
       await this.editor.openFile(target)
   }

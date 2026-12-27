@@ -92,17 +92,18 @@ const toIso = number => new Date(number * DAY_MS).toISOString().slice(0, 10)
 const monday = number => number - (number - 4) % WEEK
 
 /**
- * How many parts were done when, per day or week until today.
- * @returns {{ bars: { count: number, from: string, to: string }[], earlier: number, isWeekly: boolean }}
+ * How many parts were done when, per day or week until today, also by topic.
+ * @returns {{ bars: { count: number, from: string, to: string, topics: Map<string, number> }[], earlier: number, isWeekly: boolean }}
  *   `earlier` parts are too old for the bars.
  */
 
 export const activity = (parts, today) => {
-  const days = parts.map(({ date }) => date).filter(date => date && date <= today).map(toNumber)
-  if (!days.length)
+  const dated = parts.filter(({ date }) => date && date <= today)
+    .map(({ date, topic }) => ({ day: toNumber(date), topic }))
+  if (!dated.length)
     return { bars: [], earlier: 0, isWeekly: false }
   const end = toNumber(today)
-  const span = end - Math.min(...days) + 1
+  const span = end - Math.min(...dated.map(({ day }) => day)) + 1
   const isWeekly = span > MAX_DAYS
   const step = isWeekly ? WEEK : 1
   const last = isWeekly ? monday(end) : end
@@ -111,10 +112,13 @@ export const activity = (parts, today) => {
   const first = last - (count - 1) * step
   const bars = Array.from({ length: count }, (_item, index) => {
     const from = first + index * step
-    return { count: 0, from: toIso(from), to: toIso(from + step - 1) }
+    return { count: 0, from: toIso(from), to: toIso(from + step - 1), topics: new Map() }
   })
-  days.filter(day => day >= first).forEach(day => {
-    bars[Math.floor((day - first) / step)].count += 1
+  const shown = dated.filter(({ day }) => day >= first)
+  shown.forEach(({ day, topic }) => {
+    const bar = bars[Math.floor((day - first) / step)]
+    bar.count += 1
+    bar.topics.set(topic, (bar.topics.get(topic) || 0) + 1)
   })
-  return { bars, earlier: days.filter(day => day < first).length, isWeekly }
+  return { bars, earlier: dated.length - shown.length, isWeekly }
 }
