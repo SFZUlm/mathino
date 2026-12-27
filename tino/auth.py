@@ -1,12 +1,11 @@
 '''OIDC authentication and role-based access control.'''
 
 from logging import getLogger
-from pathlib import Path
 from urllib.parse import urlparse
 
 from authlib.integrations.starlette_client import OAuth
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketException
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from starlette.requests import HTTPConnection
 
 from . import config, login_config, membership
@@ -14,8 +13,6 @@ from .models import AccessEntry, User
 from .services.api_keys import ApiKeyService
 
 logger = getLogger(__name__)
-
-_LOGIN_HTML = str(Path(__file__).resolve().parent / 'static' / 'login.html')
 
 router = APIRouter(tags=['auth'])
 
@@ -175,12 +172,6 @@ def check_access(user: User, access: list[AccessEntry], min_role: str,
 
 
 # ── Routes ──
-
-
-@router.get('/login', include_in_schema=False)
-async def login_page():
-    '''Serve the login page.'''
-    return FileResponse(_LOGIN_HTML)
 
 
 def callback_url(base: str, server: str) -> str:

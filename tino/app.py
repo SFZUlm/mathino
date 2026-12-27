@@ -2,11 +2,9 @@
 
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .auth import router as auth_router
@@ -15,6 +13,8 @@ from .dependencies import get_collab_manager
 from .mcp.server import mcp as mcp_server
 from .mcp.server import mcp_asgi_app
 from .middleware import register_middleware
+from .pages import STATIC_DIR, BuildFiles, FreshFiles
+from .pages import router as pages_router
 from .routers import api_keys, buckets, collab
 from .routers import compile as compile_router
 from .routers import events, files, fonts, git, groups, login, misc, search, templates
@@ -23,21 +23,6 @@ from .tags import router as tags_router
 from .task_progress import router as progress_router
 
 logger = logging.getLogger(__name__)
-
-_STATIC_DIR = str(Path(__file__).parent / 'static')
-
-
-class _FreshFiles(StaticFiles):
-    '''Static files that browsers and proxies check for a newer version.
-
-    Otherwise, a new page could meet old styles or scripts after an update.
-    Unchanged files are answered with a short 304.
-    '''
-
-    def file_response(self, *args, **kwargs):
-        response = super().file_response(*args, **kwargs)
-        response.headers['Cache-Control'] = 'no-cache'
-        return response
 
 
 @asynccontextmanager
@@ -97,6 +82,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title='TINO', lifespan=lifespan)
 
     app.include_router(auth_router)
+    app.include_router(pages_router)
     app.include_router(misc.router)
     app.include_router(progress_router)
     app.include_router(settings_router)
@@ -123,6 +109,7 @@ def create_app() -> FastAPI:
     else:
         logger.debug('MCP endpoint not mounted (TINO_MCP_ENABLED is false)')
 
-    app.mount('/', _FreshFiles(directory=_STATIC_DIR, html=True), name='frontend')
+    app.mount('/f', BuildFiles(directory=STATIC_DIR), name='build')
+    app.mount('/', FreshFiles(directory=STATIC_DIR, html=True), name='frontend')
 
     return app

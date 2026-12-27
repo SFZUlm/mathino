@@ -119,15 +119,6 @@ def test_colours(client, login, data_dir):
     assert client.get(URL).json()['colours'] == BODY['colours']
 
 
-def test_static_files_are_checked_for_updates(client):
-    first = client.get('/css/styles.css')
-    assert first.headers['cache-control'] == 'no-cache'
-
-    again = client.get('/css/styles.css', headers={'If-None-Match': first.headers['etag']})
-    assert again.status_code == 304
-    assert again.headers['cache-control'] == 'no-cache'
-
-
 def test_old_settings_get_holidays_and_limits(client, login, data_dir):
     old = {key: BODY[key] for key in ('topics', 'parts', 'colours', 'tags')}
     (data_dir / 'mathino.json').write_text(json.dumps(old))

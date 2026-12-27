@@ -5,6 +5,7 @@ import secrets
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.datastructures import MutableHeaders
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -31,6 +32,7 @@ _PUBLIC_PREFIXES = ('/oidc/login/', '/oidc/callback/')
 _STATIC_PREFIXES = (
     '/css/',
     '/js/',
+    '/f/',
     '/img/',
     '/favicon'
 )
@@ -103,6 +105,29 @@ def route_path(scope) -> str:
     return path
 
 
+class _PrivateMiddleware:  # pylint: disable=too-few-public-methods
+    '''Keep proxies like Cloudflare from storing answers of the API.
+
+    They store by the ending of the address, so an image or a PDF of a bucket
+    could reach somebody who may not see it. Answers with a rule of their own
+    keep it.
+    '''
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def send_private(message):
+            if message['type'] == 'http.response.start':
+                headers = MutableHeaders(scope=message)
+                if 'cache-control' not in headers:
+                    headers['Cache-Control'] = 'private, no-cache'
+            await send(message)
+
+        is_api = scope['type'] == 'http' and route_path(scope).startswith('/api/')
+        await self.app(scope, receive, send_private if is_api else send)
+
+
 class _RootPathMiddleware:  # pylint: disable=too-few-public-methods
     '''Serve TINO under :attr:`~tino.config.TINO_ROOT_PATH` (e.g. ``/tino``).
 
@@ -172,5 +197,6 @@ def register_middleware(app: FastAPI) -> None:
     # Compress responses — the SVG preview ships as verbose text and shrinks
     # ~5-10x over the wire, which dominates load time on slow connections.
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(_PrivateMiddleware)
     # Outermost, so every other middleware already sees the sub-path root_path.
     app.add_middleware(_RootPathMiddleware)
