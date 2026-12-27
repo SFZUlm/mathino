@@ -7,7 +7,7 @@ import pytest
 
 from tino import dependencies
 
-from .conftest import EDITOR, NOBODY, VIEWER
+from .conftest import ADMIN, EDITOR, NOBODY, VIEWER
 
 BASE = '/api/buckets/proj/files'
 
@@ -68,7 +68,9 @@ def test_raw_rejects_traversal(login, seeded, path):  # pylint: disable=unused-a
 
 
 def test_download_zip(login, seeded):  # pylint: disable=unused-argument
-    resp = login(VIEWER).get(f'{BASE}/download')
+    for user in (VIEWER, EDITOR):
+        assert login(user).get(f'{BASE}/download').status_code == 403
+    resp = login(ADMIN).get(f'{BASE}/download')
     assert resp.status_code == 200
     assert 'proj.zip' in resp.headers['content-disposition']
     names = zipfile.ZipFile(io.BytesIO(resp.content)).namelist()

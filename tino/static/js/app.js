@@ -349,10 +349,9 @@ class TinoApp {
   /** Show or hide editor actions based on the user's role in the current bucket. */
 
   _applyRoleVisibility() {
-    const canView = Boolean(this.bucketRole) && this.bucketRole !== 'reader'
     const canEdit = this.bucketRole === 'editor'
     for (const [id, visible] of Object.entries({
-      'btn-download': canView,
+      'btn-download': Boolean(this.bucket) && this.isAdmin,
       'btn-overview': Boolean(this.bucket),
       'btn-save': canEdit,
       'btn-search': this.canSearch(),

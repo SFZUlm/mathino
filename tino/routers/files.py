@@ -10,7 +10,7 @@ from starlette.background import BackgroundTask
 from ..auth import check_access
 from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
-    get_notifier, require_editor, require_reader, require_viewer, source_access
+    get_notifier, require_editor, require_global_admin, require_reader, require_viewer, source_access
 from ..models import FileCreate, FileEntry, FileSave, FileTransfer, User
 from ..services.bucket import BucketService
 from ..services.file import FileService
@@ -41,10 +41,10 @@ async def list_files(
 @router.get('/download')
 async def download_zip(
     slug: str,
-    user=Depends(require_viewer),
+    user=Depends(require_global_admin),
     svc: FileService = Depends(get_file_service),
 ):
-    '''Download all source files in the bucket as a ZIP archive.'''
+    '''Download all source files in the bucket as a ZIP archive (admin only).'''
     logger.info('Downloading ZIP for %s (user: %s)', slug, user.username)
     zip_path = svc.zip(slug)
 
