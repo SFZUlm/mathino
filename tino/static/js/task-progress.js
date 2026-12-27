@@ -150,6 +150,12 @@ export class TaskProgress {
     return TaskProgress._send(slug, 'GET', '/tasks')
   }
 
+  /** Paths of the tasks with all these words, also in the text or the solution. */
+
+  find(slug, words) {
+    return TaskProgress._send(slug, 'GET', '/find?q=' + encodeURIComponent(words))
+  }
+
   _write(slugs, job) {
     return this._enqueue(async () => {
       try {

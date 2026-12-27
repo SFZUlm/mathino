@@ -6,6 +6,10 @@ import { t } from './i18n.js'
 
 const NO_TOPIC = ''
 
+/** Wait so long after the last key before the server is asked. */
+
+const DELAY_MS = 250
+
 /** Colours brighter than this get a dark text. */
 
 const BRIGHT = 150
@@ -20,8 +24,8 @@ const isBright = colour => WEIGHTS
 const plain = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /**
- * Finds tasks in the overview: by words in the name, the title or the type, and
- * by buttons for the types of tasks, which have the colours of the settings.
+ * Finds tasks in the overview: by words in the name, the title, the type, the
+ * text or the solution, and by buttons for the types of tasks, which have the colours of the settings.
  */
 
 export class OverviewFind {
@@ -37,13 +41,18 @@ export class OverviewFind {
     this._chosen = new Set()
     this.topics = make('div', 'topic-filter')
     this.search = make('input', 'form-input overview-search')
-    Object.assign(this.search, { placeholder: t('Search tasks'), type: 'search' })
+    Object.assign(this.search, { placeholder: t('Search tasks'), maxLength: 100, type: 'search' })
     this.search.setAttribute('aria-label', t('Search tasks'))
     this.search.addEventListener('input', () => {
       this._words = plain(this.search.value).split(/\s+/u).filter(Boolean)
+      this._ask()
       onChange()
     })
     this._words = []
+
+    /** Paths of the tasks that the server found by their text. */
+
+    this._found = new Set()
   }
 
   get isActive() {
@@ -52,7 +61,9 @@ export class OverviewFind {
 
   /** Show a button for each type; tasks without one only get theirs if there are any. */
 
-  render(tasks) {
+  render(tasks, slug) {
+    this._slug = slug
+    this._ask()
     const all = this.app.settings ? this.app.settings.topics : []
     const list = tasks.some(task => this._shortOf(task) === NO_TOPIC)
       ? [...all, { colour: '', name: t('without type'), short: NO_TOPIC }] : all
@@ -86,11 +97,35 @@ export class OverviewFind {
     return this.app.topics.describe(topic).short
   }
 
+  /**
+   * Let the server look into the texts. Until it answers, what was found before
+   * stays, so the cards do not flicker.
+   */
+
+  _ask() {
+    clearTimeout(this._timer)
+    const words = this._words.join(' ')
+    if (!words) {
+      this._found = new Set()
+      return
+    }
+    this._timer = setTimeout(async () => {
+      const slug = this._slug
+      const paths = await this.app.progress.find(slug, words).catch(() => [])
+      if (slug !== this._slug || words !== this._words.join(' '))
+        return
+      this._found = new Set(paths)
+      this._onChange()
+    }, DELAY_MS)
+  }
+
   /** Whether a task has one of the chosen types and all the words. */
 
   matches(task) {
     if (this._chosen.size && !this._chosen.has(this._shortOf(task)))
       return false
+    if (this._found.has(task.path))
+      return true
     const { name, short } = this.app.topics.describe(task.topic)
     const text = plain([task.name, task.title, name, short].join(' '))
     return this._words.every(word => text.includes(word))

@@ -144,3 +144,22 @@ def testtake_over(tasks, client, monkeypatch):  # pylint: disable=unused-argumen
     # pylint: disable=protected-access
     assert task_progress.take_over('tino', 'muster') == 1
     assert list(task_progress.load('muster', 'proj')) == ['T-A.typ']
+
+
+@pytest.mark.parametrize('query, found', [
+    ('tangente', ['G-A.typ']), ('TANGENTE geom', ['G-A.typ']), ('berührpunkt', ['G-A.typ']),
+    ('beruhrpunkt', ['G-A.typ']), ('analytische', ['G-A.typ']), ('hilfsfunktion', []), ('notiz', []), ('geheimnis', []),
+    ('justify', []), ('teil', ['G-A.typ', 'T-A.typ', 'x/Ü 1-A.typ']), ('tangente fehlt', []), (' ', []),
+])
+def test_find_in_the_text(tasks, login, query, found):
+    (tasks / 'G-A.typ').write_text(
+        '// G: Kugel\n#let hilfsfunktion = 1\n// ---------- Dokument ----------\n#set par(justify: true)\n'
+        'Teil A #sym.dot.c Analytische Geometrie\nDie Tangente // Notiz\n/* Geheimnis\n*/')
+    (tasks / 'G-L.typ').write_text('Der Berührpunkt')
+    (tasks / 'Inhalt.typ').write_text('Tangente')
+    client = login(User(username='mia', email='', groups=['team-viewers']))
+    assert client.get(f'{URL}/find', params={'q': query}).json() == found
+
+
+def test_find_needs_access(tasks, login):  # pylint: disable=unused-argument
+    assert login(NOBODY).get(f'{URL}/find', params={'q': 'x'}).status_code == 403

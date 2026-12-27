@@ -15,13 +15,14 @@ import os
 import re
 import sys
 import tempfile
+import unicodedata
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
 from . import config, settings, wishes
@@ -36,6 +37,12 @@ _LEGACY_FILE = '.bearbeitung.json'
 _MAX_PARTS = 100
 _MAX_KEY = 100
 lock = Lock()
+
+_DOCUMENT = re.compile(r'^// -+ Dokument -+$', re.MULTILINE)
+'''Behind this line the text starts, before it are only definitions.'''
+
+_NO_TEXT = re.compile(r'/\*.*?\*/|(?<!:)//[^\n]*|^\s*#(?:import|set|show)\b[^\n]*', re.DOTALL | re.MULTILINE)
+
 
 class Entry(BaseModel):
     '''Progress of one user with one task.'''
@@ -155,6 +162,42 @@ def read_tasks(slug: str, _user=Depends(require_member), files=Depends(get_file_
         for entry in files.list(slug)
         if entry.type == 'file' and entry.path.endswith('.typ')
     }
+
+
+def _plain(text: str) -> str:
+    '''Without accents and capital letters, as they do not matter when searching.'''
+    return ''.join(char for char in unicodedata.normalize('NFD', text)
+                   if not unicodedata.combining(char)).casefold()
+
+
+def _searchable(source: str) -> str:
+    '''The part of a source that people see: no comments and no definitions.'''
+    return _NO_TEXT.sub('', _DOCUMENT.split(source, maxsplit=1)[-1])
+
+
+@router.get('/find')
+def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_member),
+               files=Depends(get_file_service)):
+    '''Paths of the tasks that have all words in their name, title, type, text or solution.
+
+    Readers may use it, too: it only tells about text that they can see anyway.
+    '''
+    words = _plain(q).split()
+    if not words:
+        return []
+    current = settings.load()
+    names = {topic.short: topic.name for topic in current.topics}
+    found = []
+    for path in sorted(entry.path for entry in files.list(slug) if entry.path.endswith('-A.typ')):
+        source = (files.read(slug, path) or {}).get('content') or ''
+        solution = (files.read(slug, path.removesuffix('-A.typ') + '-L.typ') or {}).get('content') or ''
+        about = settings.describe(source, path, current)
+        text = _plain('\n'.join([
+            path.removesuffix('-A.typ'), about['title'], about['topic'], names.get(about['topic'], ''),
+            _searchable(source), _searchable(solution)]))
+        if all(word in text for word in words):
+            found.append(path)
+    return found
 
 
 @router.put('/entry/{path:path}')
