@@ -39,6 +39,14 @@ export const formatDay = iso => {
   return language === 'de' ? day + '.' + month + '.' : day + '/' + month
 }
 
+/** A moment like `2027-01-12T17:00:00+00:00` in the time of the user. */
+
+export const formatMoment = iso => {
+  const moment = new Date(iso)
+  const time = [moment.getHours(), moment.getMinutes()].map(value => String(value).padStart(2, '0')).join(':')
+  return formatDate(moment.toLocaleDateString('sv')) + ', ' + time
+}
+
 /** Numbers with a comma or a point. */
 
 export const formatNumber = value => language === 'de' ? String(value).replace('.', ',') : String(value)

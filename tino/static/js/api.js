@@ -38,6 +38,38 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/settings/check', settings)
   }
 
+  // ── Voluntary and anonymous feedback ──
+
+  /** Own rounds and those the user may take part in. */
+
+  feedback() {
+    return this._fetch('api/feedback')
+  }
+
+  feedbackGroups(slug) {
+    return this._fetch('api/feedback/groups/' + encodeURIComponent(slug))
+  }
+
+  openFeedback(round) {
+    return this._json('POST', 'api/feedback', round)
+  }
+
+  finishFeedback(id) {
+    return this._fetch('api/feedback/' + id + '/finish', { method: 'POST' })
+  }
+
+  deleteFeedback(id) {
+    return this._fetch('api/feedback/' + id, { method: 'DELETE' })
+  }
+
+  sendFeedback(id, token, ratings) {
+    return this._json('PUT', 'api/feedback/' + id + '/answer', { ratings, token })
+  }
+
+  withdrawFeedback(id, token) {
+    return this._json('POST', 'api/feedback/' + id + '/withdraw', { token })
+  }
+
   /** Take a tag of the administrators off all tasks of all buckets (admin only). */
 
   clearTagEverywhere(id) {

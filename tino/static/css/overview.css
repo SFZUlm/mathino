@@ -1111,6 +1111,149 @@ button.task-tag.active {
   background: var(--bg-hover);
 }
 
+/* ── Feedback ── */
+
+.statistics-dialog [hidden] {
+  display: none;
+}
+
+.has-news {
+  position: relative;
+}
+
+.has-news::after {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cd-red-60);
+  content: "";
+}
+
+.feedback-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-dim);
+  font-size: calc(13px * var(--font-scale));
+}
+
+.feedback-note[hidden] {
+  display: none;
+}
+
+.feedback-note > .material-symbols-outlined {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.feedback-note-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.feedback-part .settings-hint {
+  grid-column: auto;
+}
+
+.feedback-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: calc(13px * var(--font-scale));
+}
+
+.feedback-badge {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.feedback-title {
+  font-size: calc(14px * var(--font-scale));
+  font-weight: 600;
+}
+
+.feedback-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.feedback-tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.feedback-tick input {
+  accent-color: var(--accent);
+}
+
+.feedback-lights,
+.feedback-lights > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.feedback-lights {
+  column-gap: 16px;
+}
+
+.feedback-promise {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: calc(12px * var(--font-scale));
+  line-height: 1.5;
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 12px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.feedback-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feedback-part {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) 1fr 56px;
+  align-items: center;
+  gap: 10px;
+}
+
 .stat-activity {
   display: flex;
   gap: 2px;
