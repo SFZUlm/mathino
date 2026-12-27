@@ -614,9 +614,10 @@
   color: var(--accent);
 }
 
-/* ── Edit menu of a file in the tree ── */
+/* ── Menus of files and buckets in the tree ── */
 
-.file-menu {
+.file-menu,
+.bucket-visibility {
   position: fixed;
   right: auto;
 }
@@ -640,6 +641,37 @@
   border-top: 1px solid var(--border);
   font-size: calc(11px * var(--font-scale));
   color: var(--text-muted);
+}
+
+.bucket-visibility {
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.bucket-visibility .file-menu-label {
+  margin: 0;
+  border: none;
+}
+
+.bucket-visibility button.tree-new-item {
+  width: 100%;
+  margin-top: 4px;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 4px 4px;
+  background: transparent;
+  font-family: var(--font-sans);
+}
+
+.bucket-visibility input {
+  accent-color: var(--accent);
+}
+
+.visibility-name {
+  flex: 1;
+  margin-right: 12px;
+  overflow-wrap: anywhere;
 }
 
 /* ── Groups in the settings ── */

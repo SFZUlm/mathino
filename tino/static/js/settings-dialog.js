@@ -70,12 +70,14 @@ export class SettingsDialog {
     document.getElementById('btn-settings').addEventListener('click', () => this.open())
   }
 
-  open() {
+  /** @param {string} [name] - Tab to show first. */
+
+  open(name = 'personal') {
     this._lock(this._tabs.get('admin'), t('Administration'))
     this._lock(this._tabs.get('groups'), t('Groups'))
-    this._show('personal')
+    this._show(name)
     this._overlay.classList.add('visible')
-    this._tabs.get('personal').focus()
+    this._tabs.get(name).focus()
   }
 
   /** Only administrators can open some of the tabs; the server checks it, too. */

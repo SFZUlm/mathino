@@ -16,6 +16,7 @@ import {
 } from './tree-state.js'
 import { BucketPicker } from './bucket-picker.js'
 import { BinaryPreview } from './editor-binary.js'
+import { BucketVisibility } from './bucket-visibility.js'
 import { FileMenu } from './file-menu.js'
 import { IMAGE_DIR } from './image-manager.js'
 import { TreeActions } from './tree-actions.js'
@@ -49,6 +50,7 @@ export class FileTree {
     this.drag = new TreeDrag(app)
     this.newMenu = new TreeNewMenu(app)
     this.fileMenu = new FileMenu()
+    this.visibility = new BucketVisibility(app)
     this._buckets = []
 
     /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes }`. */
@@ -326,13 +328,14 @@ export class FileTree {
       `title="${t('Double-click to make this the active bucket')}">` +
       `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
       `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
-      `${this._canEditCached ? FileTree._bucketActionsHtml() : ''}</div>` +
+      `${this._canEditCached ? FileTree._bucketActionsHtml(this.app.isAdmin) : ''}</div>` +
       '<ul class="bucket-children"></ul>'
     return li
   }
 
-  static _bucketActionsHtml() {
+  static _bucketActionsHtml(isAdmin) {
     return '<div class="file-actions">' +
+      `${isAdmin ? FileTree._btnHtml('bucket-visibility-btn', t('Who may see this bucket?'), 'visibility') : ''}` +
       `${FileTree._btnHtml('bucket-new-file', t('New file'), 'note_add')}` +
       `${FileTree._btnHtml('bucket-new-folder', t('New folder'), 'create_new_folder')}</div>`
   }
@@ -500,6 +503,8 @@ export class FileTree {
       this._runIn(slug, () => this.app.editor.createNewFile())
     else if (evt.target.closest('.bucket-new-folder'))
       this._runIn(slug, () => this.actions.createFolder())
+    else if (evt.target.closest('.bucket-visibility-btn'))
+      this.visibility.open(evt.target.closest('.bucket-visibility-btn'), this._buckets.find(item => item.slug === slug))
     else if (evt.detail === DOUBLE_CLICK)
       this._activateFromTree(slug)
     else
