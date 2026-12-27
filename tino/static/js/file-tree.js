@@ -16,6 +16,7 @@ import {
 } from './tree-state.js'
 import { BucketPicker } from './bucket-picker.js'
 import { BinaryPreview } from './editor-binary.js'
+import { BucketSort } from './bucket-sort.js'
 import { BucketVisibility } from './bucket-visibility.js'
 import { FileMenu } from './file-menu.js'
 import { IMAGE_DIR } from './image-manager.js'
@@ -380,6 +381,7 @@ export class FileTree {
     li.innerHTML =
       `<div class="bucket-header" role="button" tabindex="0" aria-expanded="${open}" ` +
       `title="${t('Double-click to make this the active bucket')}">` +
+      `${this.app.isAdmin && !query ? BucketSort.gripHtml() : ''}` +
       `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
       `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
       `${this._canEditCached ? FileTree._bucketActionsHtml(this.app.isAdmin) : ''}</div>` +
@@ -509,13 +511,38 @@ export class FileTree {
     this.newMenu.bind()
   }
 
+  /** Move a bucket before another one, or to the end, for everybody. */
+
+  async _moveBucket(slug, before) {
+    if (slug === before)
+      return
+    const old = this._buckets
+    const buckets = old.filter(bkt => bkt.slug !== slug)
+    const at = before === null ? buckets.length : buckets.findIndex(bkt => bkt.slug === before)
+    buckets.splice(at, 0, this.bucketOf(slug))
+    if (buckets.every((bkt, ix) => bkt === old[ix]))
+      return
+    this._buckets = buckets
+    this._renderTree()
+    this._bucketElement(slug, '.bucket-grip')?.focus({ preventScroll: true })
+    try {
+      await this.app.api.orderBuckets(buckets.map(bkt => bkt.slug))
+    }
+    catch (err) {
+      this._buckets = old
+      this._renderTree()
+      this.app.toast.error(t('Could not save the order: {error}', { error: err.message }))
+    }
+  }
+
   /** Bind click events on the file tree. */
 
   bindTreeClicks() {
     const tree = this.app.els.fileTree
+    new BucketSort(tree, (slug, before) => this._moveBucket(slug, before)).bind()
     tree.addEventListener('click', evt => {
       const root = evt.target.closest('.bucket-root')
-      if (!root)
+      if (!root || evt.target.closest('.bucket-grip'))
         return
       const slug = root.dataset.bucket
       const folder = evt.target.closest('.folder-header')

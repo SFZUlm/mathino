@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from ..auth import can_read_source, get_current_user, resolve_role
 from ..dependencies import get_bucket_service, get_file_service, require_global_admin, require_viewer
-from ..models import BucketCreate, BucketInfo, BucketUpdate
+from ..models import BucketCreate, BucketInfo, BucketOrder, BucketUpdate
 from ..services.bucket import BucketService
 from ..services.file import FileService
 
@@ -39,6 +39,17 @@ async def list_buckets(
             results.append(info)
 
     return results
+
+
+@router.put('', status_code=204)
+def order_buckets(
+    body: BucketOrder,
+    user=Depends(require_global_admin),
+    svc: BucketService = Depends(get_bucket_service),
+):
+    '''Change the order of the buckets for everybody.'''
+    svc.set_order(body.slugs)
+    logger.info('Order of the buckets changed (user: %s)', user.username)
 
 
 @router.get('/{slug}', response_model=BucketInfo)

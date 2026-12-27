@@ -110,7 +110,12 @@ export class ImageManager {
 
   _write(paths, pos) {
     const { view } = this.app.els.editor
-    const at = Math.min(pos, view.state.doc.length)
+    const near = Math.min(pos, view.state.doc.length)
+
+    /* Dropped into a word, go behind it instead of tearing it apart. */
+
+    const word = view.state.wordAt(near)
+    const at = word && near > word.from ? word.to : near
     const line = view.state.doc.lineAt(at)
 
     /* Dropped behind a text, start a new line, else a heading would swallow it. */

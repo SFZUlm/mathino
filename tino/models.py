@@ -47,6 +47,11 @@ class BucketCreate(BaseModel):
     mcp_instructions: str = ''
 
 
+class BucketOrder(BaseModel):
+    '''All buckets in the order of the list.'''
+    slugs: list[str] = Field(max_length=1000)
+
+
 class BucketUpdate(BaseModel):
     '''Request body for updating bucket metadata. Omitted fields are unchanged.'''
     name: str | None = Field(None, max_length=50)

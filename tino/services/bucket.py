@@ -1,6 +1,9 @@
 '''Bucket management service. Each bucket is a git repo on disk with a .meta.yml.'''
 
+import json
 import logging
+import os
+import tempfile
 import threading
 from pathlib import Path
 
@@ -12,6 +15,7 @@ from ..models import AccessEntry, BucketInfo, User
 logger = logging.getLogger(__name__)
 
 META_FILE = '.meta.yml'
+ORDER_FILE = '.order.json'
 
 
 class BucketService:
@@ -66,14 +70,39 @@ class BucketService:
         )
 
     def list(self) -> list[BucketInfo]:
-        '''List all buckets (directories with a .git folder) in the data dir.'''
+        '''List all buckets (directories with a .git folder) in the chosen order.
+
+        Buckets that are not part of it, e.g. new ones, follow by their slug.
+        '''
         buckets = []
 
         for entry in sorted(self.data_dir.iterdir()):
             if entry.is_dir() and (entry / '.git').is_dir():
                 buckets.append(self._to_info(entry.name, entry))
 
-        return buckets
+        ranks = {slug: rank for rank, slug in enumerate(self._read_order())}
+        return sorted(buckets, key=lambda bucket: ranks.get(bucket.slug, len(ranks)))
+
+    def _read_order(self) -> list[str]:
+        '''Slugs in the order chosen by an administrator, or none.'''
+        try:
+            order = json.loads((self.data_dir / ORDER_FILE).read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return []
+        except ValueError:
+            logger.exception('Ignoring the broken order of the buckets')
+            return []
+        return [slug for slug in order if isinstance(slug, str)] if isinstance(order, list) else []
+
+    def set_order(self, slugs: list[str]) -> None:
+        '''Change the order of the buckets for everybody.
+
+        Written to a temporary file first, so a crash never leaves half a file.
+        '''
+        handle, name = tempfile.mkstemp(dir=self.data_dir, suffix='.tmp')
+        with os.fdopen(handle, 'w', encoding='utf-8') as file:
+            json.dump(slugs, file)
+        os.replace(name, self.data_dir / ORDER_FILE)
 
     def get(self, slug: str) -> BucketInfo | None:
         '''Get a single bucket by slug, or None if it doesn't exist.'''

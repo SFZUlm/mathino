@@ -641,6 +641,54 @@ a.toolbar-btn {
   outline-offset: -2px;
 }
 
+/* Six dots to move a bucket within the list */
+
+.bucket-grip {
+  flex-shrink: 0;
+  margin: 0 -4px 0 -6px;
+  border-radius: var(--radius);
+  font-size: calc(16px * var(--font-scale));
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: grab;
+  touch-action: none;
+}
+
+.bucket-grip ~ .bucket-icon {
+  cursor: grab;
+  touch-action: none;
+}
+
+.bucket-header:hover .bucket-grip,
+.bucket-grip:focus-visible {
+  opacity: 1;
+}
+
+.bucket-grip:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.file-tree.sorting,
+.file-tree.sorting * {
+  cursor: grabbing;
+}
+
+.file-tree.sorting .bucket-children {
+  display: none;
+}
+
+.bucket-root.sorted {
+  opacity: 0.4;
+}
+
+.bucket-root.sort-before {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.bucket-root.sort-after {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
 /* ── Resize Handles ── */
 
 .resize-handle {
@@ -1317,6 +1365,10 @@ a.toolbar-btn {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   align-content: start;
+
+  /* Else many cards would share the height of the panel. */
+
+  grid-auto-rows: max-content;
   gap: 12px;
   padding: 16px;
   overflow-y: auto;
