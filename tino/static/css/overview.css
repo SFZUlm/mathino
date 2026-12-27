@@ -355,13 +355,27 @@
   color-scheme: dark;
 }
 
-.overview-export {
+.overview-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 20px;
   margin-left: auto;
 }
 
+/* A row of its own: the search on the left, the types on the right. */
+.overview-find {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
 .overview-search {
-  flex: 0 1 220px;
-  min-width: 140px;
+  flex: 1 1 140px;
+  max-width: 220px;
   height: 28px;
 }
 
@@ -372,6 +386,8 @@
 /* The types of tasks, in the colours the administrators chose. */
 .topic-filter {
   display: flex;
+  justify-content: flex-end;
+  margin-left: auto;
   flex-wrap: wrap;
   gap: 6px;
 }

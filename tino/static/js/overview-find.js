@@ -65,8 +65,9 @@ export class OverviewFind {
     const button = make('button', 'topic-button')
     TaskTopics.colour(button, { colour })
     button.classList.toggle('bright', Boolean(colour) && isBright(colour))
-    button.append(make('span', 'material-symbols-outlined', this.app.topics.describe(short).icon), name)
+    button.append(make('span', 'material-symbols-outlined', this.app.topics.describe(short).icon), short || name)
     button.title = t('Only tasks of the type “{type}”', { type: name })
+    button.setAttribute('aria-label', button.title)
     const sync = () => {
       button.classList.toggle('active', this._chosen.has(short))
       button.setAttribute('aria-pressed', String(this._chosen.has(short)))
@@ -90,7 +91,8 @@ export class OverviewFind {
   matches(task) {
     if (this._chosen.size && !this._chosen.has(this._shortOf(task)))
       return false
-    const text = plain([task.name, task.title, this.app.topics.describe(task.topic).name].join(' '))
+    const { name, short } = this.app.topics.describe(task.topic)
+    const text = plain([task.name, task.title, name, short].join(' '))
     return this._words.every(word => text.includes(word))
   }
 

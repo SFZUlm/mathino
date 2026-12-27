@@ -62,8 +62,11 @@ export class BucketOverview {
 
   bind() {
     this._filter.bind()
-    this._filter.bar.prepend(this._find.search)
-    this._filter.bar.append(this._legend(), this._find.topics, this._tags.bar)
+    const right = make('div', 'overview-right')
+    right.append(document.getElementById('btn-overview-export'), this._legend())
+    const row = make('div', 'overview-find')
+    row.append(this._find.search, this._find.topics)
+    this._filter.bar.append(right, row, this._tags.bar)
     this._filter.bar.after(this._focusBar)
     this._showAll.addEventListener('click', () => this.app.viewPanes.hideBeside())
     document.getElementById('btn-overview-export')
