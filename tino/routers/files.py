@@ -115,8 +115,13 @@ async def save_file(
     slug: str, path: str, body: FileSave,
     user=Depends(require_editor),
     svc: FileService = Depends(get_file_service),
+    collab: CollabManager = Depends(get_collab_manager),
 ):
-    '''Overwrite a file's content (used by manual save and auto-save).'''
+    '''Overwrite a file's content (used by manual save and auto-save).
+
+    Unless the web editor saves it, editors that have the file open get the new
+    content. Else they would write their old one back later.
+    '''
     modified = svc.write(slug, path, body.content)
 
     if not modified:
@@ -125,6 +130,9 @@ async def save_file(
             slug, path, user.username,
         )
         raise HTTPException(400, 'Invalid path')
+
+    if not body.live:
+        await collab.reload_rooms(slug, [path])
 
     return {'path': path, 'modified': modified}
 
@@ -137,6 +145,7 @@ async def upload_files(
     unique: bool = False,
     user=Depends(require_editor),
     svc: FileService = Depends(get_file_service),
+    collab: CollabManager = Depends(get_collab_manager),
 ):
     '''Upload one or more binary/text files via multipart form data. ZIP files are extracted.
 
@@ -166,6 +175,7 @@ async def upload_files(
 
             uploaded.append(path)
 
+    await collab.reload_rooms(slug, uploaded)
     logger.info('Uploaded %d file(s) to %s (user: %s)', len(uploaded), slug, user.username)
     await get_notifier().notify(slug)
     return {'uploaded': uploaded}

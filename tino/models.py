@@ -79,8 +79,13 @@ class FileCreate(BaseModel):
 
 
 class FileSave(BaseModel):
-    '''Request body for saving file content.'''
+    '''Request body for saving file content.
+
+    The web editor sets *live*: what it saves comes from the shared document,
+    which may already have newer changes by others.
+    '''
     content: str
+    live: bool = False
 
 
 class FileTransfer(BaseModel):

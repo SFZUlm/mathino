@@ -90,6 +90,22 @@ class _FakeSocket:
         self.sent.append(data)
 
 
+def test_saving_from_outside_reaches_open_editors(login, acl_bucket):  # pylint: disable=unused-argument
+    dependencies.get_file_service().write('proj', 'a.typ', 'hello')
+    editor = login(EDITOR)
+    url = '/api/buckets/proj/files'
+    live = lambda: dependencies.get_collab_manager().get_content('proj', 'a.typ')  # noqa: E731
+    with editor.websocket_connect('/api/buckets/proj/collab/a.typ') as ws:
+        ws.receive_bytes()
+        editor.put(f'{url}/a.typ', json={'content': 'behind', 'live': True})
+        assert live() == 'hello'
+        editor.put(f'{url}/a.typ', json={'content': 'from a script'})
+        assert live() == 'from a script'
+        editor.post(f'{url}/upload', files={'files': ('a.typ', b'uploaded')})
+        assert live() == 'uploaded'
+
+
+
 @pytest.mark.anyio
 async def test_notifier_broadcasts_and_prunes_dead_clients():
     notifier = BucketNotifier()

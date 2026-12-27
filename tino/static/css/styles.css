@@ -40,7 +40,7 @@
   --accent-dim: color-mix(in srgb, var(--accent-60) 12%, transparent);
   --editor-bg: #1b1d22;
   --line-number: #5b616c;
-  --selection: color-mix(in srgb, var(--accent) 12%, transparent);
+  --selection: color-mix(in srgb, var(--accent) 45%, transparent);
   --preview-bg: var(--cd-white);
   --preview-text: var(--cd-cold-grey-10);
   --scrollbar-thumb: #454b56;
@@ -77,7 +77,7 @@
   --accent-dim: color-mix(in srgb, var(--accent-60) 10%, transparent);
   --editor-bg: var(--cd-white);
   --line-number: var(--cd-cold-grey-70);
-  --selection: color-mix(in srgb, var(--accent) 20%, transparent);
+  --selection: color-mix(in srgb, var(--accent) 38%, transparent);
   --preview-bg: var(--cd-white);
   --preview-text: var(--cd-cold-grey-10);
   --scrollbar-thumb: var(--cd-cold-grey-70);
@@ -2868,7 +2868,10 @@ textarea.form-input {
  */
 .editor .cm-content ::selection {
   background: transparent;
-  color: inherit;
+
+  /* `inherit` would take the white of the rule above. */
+
+  color: currentcolor;
 }
 
 /* ── Clippy easter egg ── */
