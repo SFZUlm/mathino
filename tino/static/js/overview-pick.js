@@ -2,9 +2,10 @@ import { make } from './dom.js'
 import { t } from './i18n.js'
 
 /**
- * Choosing tasks in the overview for a package. While it is on, a click on a
- * card chooses it instead of opening the task. What was chosen stays, whatever
- * is searched or filtered, so a package can be put together step by step.
+ * Choosing tasks in the overview for a package. While it is on, every card has a
+ * box to tick, and a click on a card still shows the task beside the overview.
+ * What was chosen stays, whatever is searched or filtered, so a package can be
+ * put together step by step.
  */
 
 export class OverviewPick {
@@ -22,10 +23,16 @@ export class OverviewPick {
     this.isActive = false
     this._chosen = new Map()
     this._draft = {}
-    this.button = make('button', 'btn btn-secondary btn-small hidden')
-    this.button.append(make('span', 'material-symbols-outlined', 'inventory_2'), t('Make a package'))
-    this.button.title = t('Choose tasks for a package')
-    this.button.addEventListener('click', () => this.isActive ? this.stop() : this.start())
+
+    /** One for the filter bar and one for the bar above a single card. */
+
+    this.buttons = [0, 1].map(() => {
+      const button = make('button', 'btn btn-secondary btn-small hidden')
+      button.append(make('span', 'material-symbols-outlined', 'inventory_2'), t('Make a package'))
+      button.title = t('Choose tasks for a package')
+      button.addEventListener('click', () => this.isActive ? this.stop() : this.start())
+      return button
+    })
     this.bar = this._buildBar()
   }
 
@@ -45,7 +52,7 @@ export class OverviewPick {
     })
     bar.append(
       make('span', 'material-symbols-outlined', 'inventory_2'), this._count,
-      make('span', 'settings-hint', t('Click the cards. Search and filters help, what is chosen stays.')),
+      make('span', 'settings-hint', t('Tick the boxes. A click on a card shows the task.')),
       add('btn-secondary', t('Add all shown'), () => {
         this._visibleTasks().forEach(task => this._add(task))
         this._changed()
@@ -67,7 +74,6 @@ export class OverviewPick {
         await this.app.activateBucket(this.app.fileTree.slugs[0])
       await overview.open(this.app.bucket)
     }
-    this.app.viewPanes.hideBeside()
     this._changed()
   }
 
@@ -94,7 +100,7 @@ export class OverviewPick {
   _changed() {
     const count = this._chosen.size
     this.bar.hidden = !this.isActive
-    this.button.classList.toggle('active', this.isActive)
+    this.buttons.forEach(button => button.classList.toggle('active', this.isActive))
     this._count.textContent = count === 1 ? t('1 task chosen') : t('{count} tasks chosen', { count })
     this._next.disabled = !count
     this._none.disabled = !count

@@ -1834,7 +1834,7 @@ button.package-task:hover {
 }
 
 .pick-bar .settings-hint {
-  flex: 1;
+  flex: 1 1 260px;
 }
 
 .overview-filter .btn-small.active {
@@ -1845,16 +1845,46 @@ button.package-task:hover {
 .task-pick {
   display: none;
   flex-shrink: 0;
+  box-sizing: content-box;
+  align-self: flex-start;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  padding: 9px 0 8px 9px;
+  line-height: 1;
+  border: none;
+  background: none;
+  cursor: pointer;
   font-size: calc(20px * var(--font-scale));
   color: var(--text-muted);
 }
 
-.overview-grid.picking .task-pick {
+.picking .task-pick {
   display: block;
 }
 
-.overview-grid.picking .task-card.picked {
+.picking .task-card.picked {
   outline: 2px solid var(--accent);
+}
+
+/* The task that is shown beside the overview. */
+.picking .task-card.viewed .task-head {
+  background: var(--accent-dim);
+}
+
+/* More space than for the single card there is otherwise. */
+.workspace.preview-beside.picking .overview-panel {
+  flex: 0 0 46%;
+}
+
+.task-head {
+  display: flex;
+  align-items: stretch;
+}
+
+.task-head .task-open {
+  flex: 1;
+  min-width: 0;
 }
 
 .task-card.picked .task-pick {

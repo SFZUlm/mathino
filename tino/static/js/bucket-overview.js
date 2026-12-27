@@ -73,7 +73,7 @@ export class BucketOverview {
     this._packageBar = make('div', 'pick-bar')
     this._showAll = make('button', 'btn btn-secondary btn-small', t('Show all tasks'))
     this._focusBar = make('div', 'overview-filter')
-    this._focusBar.append(this._showAll)
+    this._focusBar.append(this._showAll, this.pick.buttons[1])
     this._none = make('p', 'preview-empty', t('No tasks for this selection.'))
   }
 
@@ -86,7 +86,7 @@ export class BucketOverview {
     document.getElementById('btn-overview-bucket')
       .addEventListener('click', () => this._choose(this._chosen ? null : this.app.fileTree.slugs))
     const right = make('div', 'overview-right')
-    right.append(this.pick.button, document.getElementById('btn-overview-export'), this._legend())
+    right.append(this.pick.buttons[0], document.getElementById('btn-overview-export'), this._legend())
     const row = make('div', 'overview-find')
     row.append(this._find.search, this._tags.bar, this._find.topics)
     this._filter.bar.append(right, row)
@@ -146,7 +146,7 @@ export class BucketOverview {
   /** Only administrators make packages. */
 
   showPicking(canEdit) {
-    this.pick.button.classList.toggle('hidden', !canEdit)
+    this.pick.buttons.forEach(button => button.classList.toggle('hidden', !canEdit))
   }
 
   /** Show only the tasks of a package, to work on them one after the other. */
@@ -170,13 +170,12 @@ export class BucketOverview {
     this._choose(null)
   }
 
-  /** Slugs of the buckets that are shown, the current one first. */
+  /** Slugs of the buckets that are shown, in the order of the list. */
 
   get _scope() {
     if (!this._chosen)
       return [this._slug]
-    const slugs = this.app.fileTree.slugs.filter(slug => this._chosen.has(slug))
-    return slugs.includes(this._slug) ? [this._slug, ...slugs.filter(slug => slug !== this._slug)] : slugs
+    return this.app.fileTree.slugs.filter(slug => this._chosen.has(slug))
   }
 
   _renderTitle() {
@@ -239,13 +238,17 @@ export class BucketOverview {
   /** The task in the preview changed: show only its card, or all without one. */
 
   focusTask() {
-    if (this.isOpen && this._focusPath() !== this._focused)
+    if (this.isOpen && (this.pick.isActive || this._focusPath() !== this._focused))
       this._sync()
   }
 
   /** Path of the task (also of a solution) in the preview beside, or null. */
 
   _focusPath() {
+    return this.pick.isActive ? null : this._shownId()
+  }
+
+  _shownId() {
     const file = this.app.viewPanes.isShown(this.app.viewPanes.active)
       ? this.app.preview.activeFile : null
     const id = file && file.slug === this._slug ? taskId(file.slug, taskPathOf(file.path)) : null
@@ -327,8 +330,7 @@ export class BucketOverview {
   /** Build all cards, below the name of their bucket. */
 
   _render() {
-    const slugs = [this._slug, ...[...this._groups.keys()].filter(slug => slug !== this._slug)]
-      .filter(slug => this._groups.has(slug))
+    const slugs = this.app.fileTree.slugs.filter(slug => this._groups.has(slug))
     this._tasks = slugs.flatMap(slug => this._groups.get(slug).tasks)
     this._find.render(this._tasks)
     this._cards = new Map(this._tasks.map(task => [task.id, this._card(task)]))
@@ -357,7 +359,9 @@ export class BucketOverview {
     const topic = this.app.topics.describe(task.topic)
     const card = make('article', 'task-card')
     TaskTopics.colour(card, topic)
-    card.append(this._head(task, topic), make('div', 'task-tags'))
+    const head = make('div', 'task-head')
+    head.append(this._check(task), this._head(task, topic))
+    card.append(head, make('div', 'task-tags'))
     if (this._tags.canSetAny)
       card.append(this._tagButton(task))
     if (task.sections.length) {
@@ -378,16 +382,19 @@ export class BucketOverview {
     const icon = make('span', 'material-symbols-outlined task-icon', topic.icon)
     icon.title = topic.name
     head.append(icon, text)
-    const check = make('span', 'material-symbols-outlined task-pick')
-    check.setAttribute('aria-hidden', 'true')
-    head.prepend(check)
-    head.addEventListener('click', () => {
-      if (this.pick.isActive)
-        this.pick.toggle(task)
-      else
-        this.app.fileTree.openIn(task.slug, task.path)
-    })
+    head.addEventListener('click', () => this.app.fileTree.openIn(task.slug, task.path))
     return head
+  }
+
+  /** Box to choose the task for a package. */
+
+  _check(task) {
+    const check = make('button', 'material-symbols-outlined task-pick')
+    check.setAttribute('role', 'checkbox')
+    check.setAttribute('aria-label', t('Choose {name}', { name: task.name }))
+    check.title = t('Choose this task')
+    check.addEventListener('click', () => this.pick.toggle(task))
+    return check
   }
 
   _tagButton(task) {
@@ -655,6 +662,7 @@ export class BucketOverview {
   _sync() {
     const focused = this._focusPath()
     this._focused = focused
+    const viewed = this._shownId()
     const all = this._filter.mode === 'all'
     const isUnfiltered = !this._isFiltered
     const scope = new Set(this._scope)
@@ -673,8 +681,10 @@ export class BucketOverview {
         visible.add(task.slug)
       const isPicked = this.pick.isActive && this.pick.has(task.id)
       card.classList.toggle('picked', isPicked)
-      card.querySelector('.task-pick').textContent = isPicked ? 'check_box' : 'check_box_outline_blank'
-      card.querySelector('.task-open').title = this.pick.isActive ? t('Choose this task') : t('Open task')
+      card.classList.toggle('viewed', this.pick.isActive && task.id === viewed)
+      const check = card.querySelector('.task-pick')
+      check.textContent = isPicked ? 'check_box' : 'check_box_outline_blank'
+      check.setAttribute('aria-checked', String(isPicked))
       card.querySelector('.task-tags').replaceChildren(...this._tags.labels(task))
       card.classList.toggle('complete', BucketOverview._isComplete(task, entry))
       const head = card.querySelector('.task-open')
@@ -705,7 +715,7 @@ export class BucketOverview {
     this._filter.bar.hidden = Boolean(focused) || (!this._chosen && this.app.fileTree.slugs.length < 2 && !this._tasks.some(task => task.sections.length))
     this._focusBar.hidden = !focused
     this._packageBar.hidden = !this._package || Boolean(focused)
-    this._grid.classList.toggle('picking', this.pick.isActive)
+    this._workspace.classList.toggle('picking', this.pick.isActive)
     this._headings.forEach((heading, slug) => {
       heading.hidden = !this._chosen || Boolean(focused) || !visible.has(slug)
     })
