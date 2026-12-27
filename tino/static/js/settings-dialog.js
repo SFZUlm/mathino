@@ -131,6 +131,7 @@ export class SettingsDialog {
         },
       )),
       this._cropRow(),
+      SettingsDialog._frameRow(),
       make('p', 'settings-hint', t('These settings are kept in this browser.')),
     ]
   }
@@ -157,6 +158,17 @@ export class SettingsDialog {
       t('Cut margins'), slider,
       t('Cuts white margins in the preview, so that the text gets larger. The PDF stays as it is.'),
     )
+  }
+
+  static _frameRow() {
+    const text = t('Frame of finished tasks')
+    const input = make('input', 'settings-colour')
+    Object.assign(input, { type: 'color', value: personal.frameColour })
+    input.setAttribute('aria-label', text)
+    input.addEventListener('input', () => {
+      personal.frameColour = input.value
+    })
+    return SettingsDialog._row(text, input, t('Appears around a card in the overview as soon as all parts are done and rated.'))
   }
 
   async _setLanguage(code) {

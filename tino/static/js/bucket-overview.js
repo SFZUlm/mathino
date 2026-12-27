@@ -291,6 +291,13 @@ export class BucketOverview {
     return task.sections.flatMap(section => section.parts.map(part => part.key))
   }
 
+  /** Whether all parts of a task are done and rated. */
+
+  static _isComplete(task, entry) {
+    const keys = BucketOverview._keys(task)
+    return keys.length > 0 && keys.every(key => isWorked(entry, key) && entry.ratings[key])
+  }
+
   /**
    * What the user just does with a task:
    * - `clearing`: the date was emptied, a click on a finished part reopens it
@@ -435,6 +442,7 @@ export class BucketOverview {
       const state = this.app.progress.state(this._slug, task.path)
       const shown = this._syncParts(task.path, entry, count)
       card.hidden = focused ? task.path !== focused : !shown && !all
+      card.classList.toggle('complete', BucketOverview._isComplete(task, entry))
       const head = card.querySelector('.task-open')
       const dot = this.app.progress.dot(this._slug, task.path)
       head.querySelectorAll('.task-dot').forEach(el => el.remove())
