@@ -87,6 +87,11 @@
 
 
 
+/* All parts are done and rated. The colour is a personal setting. */
+.task-card.complete {
+  box-shadow: 0 0 0 3px var(--frame);
+}
+
 .task-open {
   display: flex;
   align-items: flex-start;
@@ -543,6 +548,11 @@
   gap: 8px;
 }
 
+.settings-colour {
+  justify-self: start;
+}
+
+.settings-colour,
 .settings-topic input[type="color"] {
   width: 36px;
   height: 28px;

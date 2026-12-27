@@ -25,6 +25,8 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 Jede Auswahl gibt es auch als CSV-Datei für die Tabellenkalkulation.
 
+Sind alle Teile einer Aufgabe bearbeitet und eingeschätzt, bekommt ihre Kachel einen gelben Rahmen; die Farbe wählt jeder selbst in den Einstellungen.
+
 Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
 
 ## Was MATHINO anders macht als TINO
