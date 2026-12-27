@@ -2,13 +2,15 @@
 
 from logging import getLogger
 from pathlib import Path
+from urllib.parse import urlparse
 
+import httpx
 from authlib.integrations.starlette_client import OAuth
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketException
 from fastapi.responses import FileResponse, RedirectResponse
 from starlette.requests import HTTPConnection
 
-from . import config, membership
+from . import config, login_config, membership
 from .models import AccessEntry, User
 from .services.api_keys import ApiKeyService
 
@@ -43,9 +45,13 @@ async def setup_oauth():
         client_id=config.TINO_OIDC_CLIENT_ID,
         client_secret=config.TINO_OIDC_CLIENT_SECRET,
         server_metadata_url=config.TINO_OIDC_DISCOVERY_URL,
-        client_kwargs={'scope': 'openid email profile groups'},
+        client_kwargs={'scope': config.TINO_OIDC_SCOPES},
     )
-    await oauth.oidc.load_server_metadata()
+    try:
+        await oauth.oidc.load_server_metadata()
+    except httpx.HTTPError:
+        logger.warning('OIDC provider does not answer, it is asked again at the first login')
+        return
     logger.info('OIDC provider ready (client_id=%s)', config.TINO_OIDC_CLIENT_ID)
 
 
@@ -96,7 +102,9 @@ def get_current_user_for_websocket(websocket: WebSocket) -> User:
 
 
 def is_global_admin(user: User) -> bool:
-    '''Check if the user belongs to any of the configured admin groups.'''
+    '''Check if the user is an administrator by name or by group.'''
+    if user.api_key_access is None and user.username in config.TINO_ADMIN_USERS:
+        return True
     return bool(config.TINO_ADMIN_GROUPS & set(user.groups))
 
 
@@ -156,14 +164,18 @@ async def login_page():
 @router.get('/oidc/login', include_in_schema=False)
 async def login(request: Request):
     '''Redirect the user to the OIDC provider for authentication.'''
+    base = urlparse(config.TINO_BASE_URL)
+    if base.scheme == 'https' and request.url.hostname != base.hostname \
+            and 'moved' not in request.query_params:
+        # The session cookie has to belong to the public address, where the user returns to.
+        return RedirectResponse(f'{config.TINO_BASE_URL}/oidc/login?moved')
     redirect_uri = f'{config.TINO_BASE_URL}/oidc/callback'
     return await oauth.oidc.authorize_redirect(request, redirect_uri)
 
 
-@router.get('/oidc/callback', include_in_schema=False)
-async def callback(request: Request):
-    '''Handle the OIDC callback, exchange code for tokens, and create a session.'''
-    token = await oauth.oidc.authorize_access_token(request)
+async def _read_userinfo(client, request: Request) -> tuple[dict, dict]:
+    '''Exchange the code for tokens and collect what is known about the user.'''
+    token = await client.authorize_access_token(request)
 
     # Start from the ID-token claims, then enrich from the UserInfo endpoint
     # when the provider exposes one (it is only RECOMMENDED by OIDC Discovery).
@@ -171,9 +183,9 @@ async def callback(request: Request):
     # (e.g. Keycloak mapper set to "add to ID token") or only at UserInfo
     # (e.g. strict providers like Authelia) — reading just one drops the other.
     userinfo = dict(token.get('userinfo') or {})
-    if oauth.oidc.server_metadata.get('userinfo_endpoint'):
+    if client.server_metadata.get('userinfo_endpoint'):
         try:
-            userinfo.update(await oauth.oidc.userinfo(token=token))
+            userinfo.update(await client.userinfo(token=token))
         except Exception:  # pylint: disable=broad-exception-caught
             # A missing/failing UserInfo endpoint must not break login when the
             # ID token already carries the claims — degrade, don't 500.
@@ -182,12 +194,23 @@ async def callback(request: Request):
     if not userinfo:
         raise HTTPException(400, 'No user info in token response')
 
-    groups_claim = config.TINO_OIDC_GROUPS_CLAIM
+    return token, userinfo
+
+
+@router.get('/oidc/callback', include_in_schema=False)
+async def callback(request: Request):
+    '''Handle the OIDC callback, exchange code for tokens, and create a session.'''
+    from .routers import login as trial_login  # pylint: disable=import-outside-toplevel,cyclic-import
+
+    if trial_login.is_trial(request):
+        return await trial_login.finish_trial(request, _read_userinfo)
+
+    token, userinfo = await _read_userinfo(oauth.oidc, request)
 
     request.session['user'] = {
         'username': userinfo.get('preferred_username', userinfo.get('sub', '')),
         'email': userinfo.get('email', ''),
-        'groups': userinfo.get(groups_claim, []),
+        'groups': login_config.group_names(userinfo, config.TINO_OIDC_GROUPS_CLAIM),
     }
 
     user = request.session['user']

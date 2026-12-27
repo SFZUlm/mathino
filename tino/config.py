@@ -10,6 +10,7 @@ TINO allows configuration via environment variables.
 __all__ = (
     'TINO_ACCENT_COLOUR',
     'TINO_ADMIN_GROUPS',
+    'TINO_ADMIN_USERS',
     'TINO_AUTH_DISABLED',
     'TINO_BASE_URL',
     'TINO_BUCKET_DIR',
@@ -27,6 +28,7 @@ __all__ = (
     'TINO_OIDC_DISCOVERY_URL',
     'TINO_OIDC_GROUPS_CLAIM',
     'TINO_OIDC_ISSUER_URL',
+    'TINO_OIDC_SCOPES',
     'TINO_PACKAGE_DIR',
     'TINO_ROOM_TTL',
     'TINO_ROOT_PATH',
@@ -41,6 +43,8 @@ from pathlib import Path
 from secrets import token_hex
 from sys import exit as sys_exit
 from urllib.parse import urlparse
+
+from . import login_config
 
 _TRUEISH = {'1', 'true', 'yes'}
 
@@ -239,6 +243,36 @@ TINO_ROOM_TTL = int(environ.get('TINO_ROOM_TTL', '300'))
 TINO_LOG_LEVEL = environ.get('TINO_LOG_LEVEL', 'INFO')
 
 
+# ----- Login from the settings of MATHINO -----
+
+#: ⭕ The OIDC scopes to request.
+TINO_OIDC_SCOPES = environ.get('TINO_OIDC_SCOPES', 'openid email profile groups')
+
+#: ⭕ Comma-separated user names that are administrators, besides :attr:`TINO_ADMIN_GROUPS`.
+TINO_ADMIN_USERS: set[str] = {
+    name.strip() for name in environ.get('TINO_ADMIN_USERS', '').split(',') if name.strip()
+}
+
+# Switched on in the settings, this replaces the variables of the environment. An
+# unreadable file stops the start: without it everybody could be an administrator.
+_login = login_config.load(TINO_DATA_DIR)
+if _login.get('active'):
+    _active = _login['active']
+    TINO_AUTH_DISABLED = False
+    TINO_BASE_URL = _active['base_url']
+    TINO_ROOT_PATH = urlparse(TINO_BASE_URL).path.rstrip('/')
+    TINO_OIDC_ISSUER_URL = _active['issuer']
+    TINO_OIDC_DISCOVERY_URL = _active['issuer'] + login_config.DISCOVERY
+    _OIDC_DISCOVERY_URL_ENV = None
+    TINO_OIDC_CLIENT_ID = _active['client_id']
+    TINO_OIDC_CLIENT_SECRET = _active['client_secret']
+    TINO_OIDC_SCOPES = _active['chosen_scopes']
+    TINO_OIDC_GROUPS_CLAIM = _active['groups_claim'] or ','.join(login_config.GROUP_SCOPES)
+    TINO_ADMIN_USERS = set(_active['admin_users'])
+    TINO_ADMIN_GROUPS = set(_active['admin_groups'])
+    TINO_SECRET_KEY = environ.get('TINO_SECRET_KEY') or _login['secret_key']
+
+
 # ----- Sanity checks -----
 
 def sanity_checks():  # pylint: disable=too-complex,too-many-branches
@@ -263,7 +297,7 @@ def sanity_checks():  # pylint: disable=too-complex,too-many-branches
             'Must start with https:// (or http://localhost / http://127.0.0.1 for development)'
         )
 
-    if not TINO_ADMIN_GROUPS:
+    if not (TINO_ADMIN_GROUPS or TINO_ADMIN_USERS):
         errors['TINO_ADMIN_GROUPS'] = 'Set to a comma-separated list of admin groups'
 
     if not TINO_AUTH_DISABLED:

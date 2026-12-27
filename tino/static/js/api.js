@@ -38,6 +38,24 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/settings/check', settings)
   }
 
+  // ── Login with the school server (admin only) ──
+
+  loginSettings() {
+    return this._fetch('api/login')
+  }
+
+  /** Save a draft and check it, the login itself does not change. */
+
+  saveLoginSettings(draft) {
+    return this._json('PUT', 'api/login', draft)
+  }
+
+  /** Switch the login on; MATHINO starts again. */
+
+  switchLoginOn(takeOver) {
+    return this._json('POST', 'api/login/on', { take_over: takeOver })
+  }
+
   // ── Groups (admin only) ──
 
   groups() {

@@ -1,6 +1,7 @@
 import { AdminSettings } from './admin-settings.js'
 import { CROPS, FONT_SIZES, personal } from './personal-settings.js'
 import { GroupSettings } from './group-settings.js'
+import { LoginSettings } from './login-settings.js'
 import { LANGUAGES, language, saveLanguage, t } from './i18n.js'
 import { make } from './dom.js'
 
@@ -23,6 +24,7 @@ export class SettingsDialog {
     this.app = app
     this._admin = new AdminSettings(app)
     this._groups = new GroupSettings(app)
+    this._login = new LoginSettings(app)
     this._overlay = make('div', 'dialog-overlay settings-overlay')
     this._tabs = new Map()
     this._body = make('div', 'settings-body')
@@ -41,6 +43,7 @@ export class SettingsDialog {
       ['personal', t('Personal')],
       ['admin', t('Administration')],
       ['groups', t('Groups')],
+      ['login', t('Login')],
       ['about', t('About')],
     ].forEach(([name, text]) => {
       const tab = make('button', 'template-tab', text)
@@ -75,6 +78,7 @@ export class SettingsDialog {
   open(name = 'personal') {
     this._lock(this._tabs.get('admin'), t('Administration'))
     this._lock(this._tabs.get('groups'), t('Groups'))
+    this._lock(this._tabs.get('login'), t('Login'))
     this._show(name)
     this._overlay.classList.add('visible')
     this._tabs.get(name).focus()
@@ -90,9 +94,17 @@ export class SettingsDialog {
       tab.prepend(make('span', 'material-symbols-outlined', 'lock'))
   }
 
-  /** Open the settings again after the language was changed in them. */
+  /** Open the settings again after the language was changed or a trial login. */
 
   reopen() {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('settings') === 'login') {
+      url.searchParams.delete('settings')
+      window.history.replaceState(null, '', url)
+      if (this.app.isAdmin)
+        this.open('login')
+      return
+    }
     if (!sessionStorage.getItem(REOPEN))
       return
     sessionStorage.removeItem(REOPEN)
@@ -109,6 +121,7 @@ export class SettingsDialog {
       about: () => this._about(),
       admin: () => this._admin.render(),
       groups: () => this._groups.render(),
+      login: () => this._login.render(),
       personal: () => this._personal(),
     }
     this._body.replaceChildren(...render[name]())
