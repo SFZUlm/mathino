@@ -822,22 +822,22 @@
 /* ── Tags ── */
 
 .task-tag {
-  padding: 1px 7px;
+  padding: 0 5px;
   border: 1px solid var(--tag);
   border-radius: 999px;
   background: color-mix(in srgb, var(--tag) 22%, transparent);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: calc(10px * var(--font-scale));
-  line-height: 1.5;
+  font-size: calc(8px * var(--font-scale));
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .task-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 10px 8px;
+  gap: 3px;
+  padding: 0 10px 5px;
 }
 
 .task-tags:empty {
@@ -899,6 +899,11 @@ button.task-tag.active {
 .tag-menu {
   position: fixed;
   right: auto;
+}
+
+.tag-menu .task-tag {
+  padding: 1px 7px;
+  font-size: calc(10px * var(--font-scale));
 }
 
 .tag-menu input {
