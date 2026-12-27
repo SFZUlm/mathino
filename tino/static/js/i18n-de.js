@@ -538,7 +538,7 @@ export const GERMAN = {
   'Simulations': 'Simulationen',
   'Web pages to try things out': 'Webseiten zum Ausprobieren',
   'Simulation {name}': 'Simulation {name}',
-  'There is no simulation “{name}” in this bucket.': 'In diesem Bucket gibt es keine Simulation „{name}“.',
+  'There is no simulation “{name}” in this bucket. Is the file named differently?': 'In diesem Bucket gibt es keine Simulation „{name}“. Heißt die Datei anders?',
   'since {date}': 'seit {date}',
   'so far {parts}': 'bisher {parts}',
   'some gaps': 'noch Lücken',
