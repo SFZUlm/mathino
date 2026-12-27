@@ -1,12 +1,14 @@
 import { RATINGS, colourRating, isLit, ratingLabel, ratingText } from './task-rating.js'
 import { buildTask, taskPaths } from './task-parser.js'
 import { activity, byTopic, collectParts, neglected, summarize, toRepeat, weakest } from './statistics.js'
-import { formatDate, formatDay, t } from './i18n.js'
+import { MIN_WEEKS, regularity } from './regularity.js'
+import { formatDate, formatDay, formatNumber, t } from './i18n.js'
 import { TaskTopics } from './task-topics.js'
 import { make } from './dom.js'
 
 const STEPS = [1, 1.5, 2, 2.5, 3]
 const PERCENT = 100
+const TENTH = 10
 
 /** At most this many dates are written below the bars. */
 
@@ -19,6 +21,15 @@ const MAX_REPEAT = 12
 /** Share of a bar from which on there is space for a number in it. */
 
 const LABEL_SHARE = 0.06
+
+/** How the types of regularity are shown, with a hint on what to do. */
+
+const WORKERS = {
+  occasional: { hint: 'Start small: two parts every week help more than twelve at once.', icon: '🦥', name: 'Occasional worker' },
+  seasonal: { hint: 'You get a lot done, but in bursts. Spread over the weeks you remember more of it.', icon: '🌾', name: 'Seasonal worker' },
+  steady: { hint: 'You keep at it regularly. If you can, do one more part every week.', icon: '🐢', name: 'Steady runner' },
+  workhorse: { hint: 'You work a lot and regularly. Keep going!', icon: '🐝', name: 'Workhorse' },
+}
 
 const percent = (count, total) => total ? Math.round(PERCENT * count / total) : 0
 
@@ -107,13 +118,18 @@ export class StatisticsDialog {
     }
     const all = summarize(parts)
     const topics = byTopic(parts, this.app.settings.topics)
+
+    /* Who changes between buckets still works regularly, so all of them count. */
+
+    const regular = regularity(this._parts, new Date().toLocaleDateString('sv'), this.app.settings)
     this._body.replaceChildren(
-      StatisticsDialog._tiles(parts, all),
+      StatisticsDialog._tiles(parts, all, regular),
       ...this._advice(all, topics),
       make('h3', 'form-label', t('By topic')),
       StatisticsDialog._legend(),
       ...topics.map(topic => this._topic(topic)),
       ...StatisticsDialog._activity(parts),
+      ...StatisticsDialog._regularity(regular),
       ...this._repeat(parts),
       make('p', 'settings-hint', t('Only you see these statistics. They come from your own ratings.')),
     )
@@ -122,7 +138,7 @@ export class StatisticsDialog {
 
   // ── Numbers ──
 
-  static _tiles(parts, all) {
+  static _tiles(parts, all, regular) {
     const tasks = new Map()
     parts.forEach(({ done, path, slug }) => {
       const key = slug + '/' + path
@@ -138,6 +154,11 @@ export class StatisticsDialog {
     add(percent(all.done, all.total) + ' %', t('worked on'), t('{done} of {all} parts', { all: all.total, done: all.done }))
     add(String(finished), t('tasks finished'), t('of {all} tasks', { all: tasks.size }))
     add(all.average ? ratingText(all.average) : '–', t('own rating on average'), t('1 is mastered, 3 is difficult'))
+    const worker = WORKERS[regular?.type]
+    add(
+      worker ? worker.icon : '–', worker ? t(worker.name) : t('Regularity'),
+      worker ? t('{count} of {all} weeks active', { all: regular.weeks, count: regular.active }) : t('from {count} weeks on', { count: MIN_WEEKS }),
+    )
     return row
   }
 
@@ -252,6 +273,25 @@ export class StatisticsDialog {
     return [
       make('h3', 'form-label', t(isWeekly ? 'Parts per week' : 'Parts per day')), chart,
       make('p', 'settings-hint', facts.join(' · ')),
+    ]
+  }
+
+  /** What the type is made of, and what would help. */
+
+  static _regularity(regular) {
+    if (!regular?.type)
+      return []
+    const { hint, icon, name } = WORKERS[regular.type]
+    const box = make('div', 'settings-result')
+    box.append(make('p', '', icon + ' ' + t(name) + ': ' + t(hint)))
+    const facts = [
+      t('{count} of the last {all} weeks active', { all: regular.weeks, count: regular.active }),
+      t('{share} % in the strongest week', { share: Math.round(regular.strongest) }),
+      t('parts per week on average: {count}', { count: formatNumber(Math.round(regular.perWeek * TENTH) / TENTH) }),
+    ]
+    return [
+      make('h3', 'form-label', t('Regularity')), box,
+      make('p', 'settings-hint', facts.join(' · ') + '. ' + t('All buckets count. Holidays are not a gap.')),
     ]
   }
 
