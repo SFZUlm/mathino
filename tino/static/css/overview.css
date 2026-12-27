@@ -364,7 +364,7 @@
   margin-left: auto;
 }
 
-/* A row of its own: the search on the left, the types on the right. */
+/* A row of its own: the search and the tags on the left, the types on the right. */
 .overview-find {
   display: flex;
   flex-basis: 100%;
@@ -954,7 +954,6 @@
 
 .tag-filter {
   display: flex;
-  flex-basis: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;

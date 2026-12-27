@@ -65,8 +65,8 @@ export class BucketOverview {
     const right = make('div', 'overview-right')
     right.append(document.getElementById('btn-overview-export'), this._legend())
     const row = make('div', 'overview-find')
-    row.append(this._find.search, this._find.topics)
-    this._filter.bar.append(right, row, this._tags.bar)
+    row.append(this._find.search, this._tags.bar, this._find.topics)
+    this._filter.bar.append(right, row)
     this._filter.bar.after(this._focusBar)
     this._showAll.addEventListener('click', () => this.app.viewPanes.hideBeside())
     document.getElementById('btn-overview-export')
@@ -157,7 +157,7 @@ export class BucketOverview {
     if (slug !== this._slug || signature !== this._signature)
       return
     this._tasks = tasks
-    this._find.render(tasks)
+    this._find.render(tasks, slug)
     this._cards = new Map(tasks.map(task => [task.path, this._card(task)]))
     this._grid.replaceChildren(...this._cards.values())
     if (!tasks.length)
