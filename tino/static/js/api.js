@@ -183,11 +183,11 @@ export class TinoAPI extends GitAPI {
     return this._fetch(`${bucketPath(slug)}/files/${path}`)
   }
 
-  /** Save (overwrite) a file's content. */
+  /** Save (overwrite) a file's content; it comes from the shared document. */
 
   saveFile(slug, path, content) {
     return this._json(
-      'PUT', `${bucketPath(slug)}/files/${path}`, { content },
+      'PUT', `${bucketPath(slug)}/files/${path}`, { content, live: true },
     )
   }
 
