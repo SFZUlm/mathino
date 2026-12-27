@@ -7,87 +7,77 @@ import {
 const STORAGE_KEY = 'tino:panel-widths'
 
 /**
- * Manages drag-to-resize handles for workspace panels.
- * Panel widths are persisted in localStorage across sessions.
+ * Manages drag-to-resize handles for workspace panels, with mouse, pen and
+ * touch. Panel widths are persisted in localStorage across sessions.
  */
 
 export class PanelResize {
-
-  constructor() {
-    this.handles = []
-    this.activeHandle = null
-    this._panels = {}
-  }
 
   /**
    * Attach a resize handle to a target panel and restore any saved width.
    * @param {string} handleId - DOM id of the drag handle.
    * @param {Function} getTarget - Returns the panel element.
-   * @param {string} direction - 'left' or 'right'.
-   * @param {number} minWidth - Smallest width of a right panel in px.
+   * @param {string} direction - 'left' for the file list, 'right' for a window.
    */
 
-  init(handleId, getTarget, direction, minWidth = PANEL_MIN_WIDTH_RIGHT) {
+  init(handleId, getTarget, direction) {
     const handle = document.getElementById(handleId)
-    this.handles.push(handle)
-    this._panels[handleId] = { direction, getTarget }
-    PanelResize._restoreWidth(handleId, getTarget())
-    handle.addEventListener('mousedown', evt => {
-      this._onDragStart(evt, handle, getTarget, { dir: direction, handleId, minWidth })
+    const saved = PanelResize._loadWidths()[handleId]
+    if (saved)
+      PanelResize._setWidth(getTarget(), saved, direction)
+    handle.addEventListener('pointerdown', evt => {
+      if (!evt.button)
+        PanelResize._drag(evt, handle, getTarget(), direction)
     })
   }
 
-  static _restoreWidth(handleId, target) {
-    const saved = PanelResize._loadWidths()
-    if (saved[handleId]) {
-      target.style.width = `${saved[handleId]}px`
-      target.style.flex = 'none'
-    }
-  }
-
-  _onDragStart(evt, handle, getTarget, options) {
+  static _drag(evt, handle, target, direction) {
     evt.preventDefault()
-    this.activeHandle = handle
-    const target = getTarget()
     const startX = evt.clientX
-    const startWidth = target.getBoundingClientRect().width
-    handle.classList.add('active')
-    document.body.style.cursor = 'col-resize'
-    document.body.style.userSelect = 'none'
-    this._attachDragListeners(
-      handle, target, startX, startWidth, options,
-    )
-  }
-
-  _attachDragListeners(handle, target, startX, startWidth, options) {
-    const { dir, handleId } = options
-    const isLeft = dir === 'left'
-    const HALF = 2
+    const { left, width } = target.getBoundingClientRect()
 
     /* Swapped windows have their handle on the other side. */
 
-    const isBefore = target.getBoundingClientRect().left < startX
-    const maxWidth = isLeft ? PANEL_MAX_WIDTH : window.innerWidth / HALF
-    const minWidth = isLeft ? PANEL_MIN_WIDTH_LEFT : options.minWidth
+    const sign = left + width / 2 < startX ? 1 : -1
+    const { max, min } = PanelResize._limits(target, width, direction)
+    let current = width
     const move = moveEvt => {
-      const dx = moveEvt.clientX - startX
-      const nw = isBefore ? startWidth + dx : startWidth - dx
-      if (nw >= minWidth && nw <= maxWidth) {
-        target.style.width = `${nw}px`
-        target.style.flex = 'none'
-      }
+      current = Math.max(min, Math.min(max, width + sign * (moveEvt.clientX - startX)))
+      PanelResize._setWidth(target, current, direction)
     }
-    const up = () => {
-      this.activeHandle = null
+    const stop = () => {
       handle.classList.remove('active')
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-      document.removeEventListener('mousemove', move)
-      document.removeEventListener('mouseup', up)
-      PanelResize._saveWidth(handleId, target.getBoundingClientRect().width)
+      document.body.classList.remove('panel-resizing')
+      handle.removeEventListener('pointermove', move)
+      handle.removeEventListener('pointerup', stop)
+      handle.removeEventListener('pointercancel', stop)
+      PanelResize._saveWidth(handle.id, current)
     }
-    document.addEventListener('mousemove', move)
-    document.addEventListener('mouseup', up)
+    handle.classList.add('active')
+    document.body.classList.add('panel-resizing')
+    handle.setPointerCapture(evt.pointerId)
+    handle.addEventListener('pointermove', move)
+    handle.addEventListener('pointerup', stop)
+    handle.addEventListener('pointercancel', stop)
+  }
+
+  /** Two windows share their space freely, each one keeps a minimum. */
+
+  static _limits(target, width, direction) {
+    if (direction === 'left')
+      return { max: PANEL_MAX_WIDTH, min: PANEL_MIN_WIDTH_LEFT }
+    const others = [...document.querySelectorAll('.panel[data-window]')]
+      .filter(panel => panel !== target)
+      .reduce((sum, panel) => sum + panel.getBoundingClientRect().width, 0)
+    const max = Math.max(width, width + others - PANEL_MIN_WIDTH_RIGHT)
+    return { max, min: Math.min(width, PANEL_MIN_WIDTH_RIGHT) }
+  }
+
+  /** Windows may shrink, for example when a tablet is turned. */
+
+  static _setWidth(target, width, direction) {
+    target.style.width = `${width}px`
+    target.style.flex = direction === 'left' ? 'none' : `0 1 ${width}px`
   }
 
   static _loadWidths() {

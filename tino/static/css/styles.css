@@ -634,12 +634,69 @@ a.toolbar-btn {
   transition: background var(--transition);
   flex-shrink: 0;
   position: relative;
+  z-index: 2;
+  touch-action: none;
 }
 
 .resize-handle::after {
   content: "";
   position: absolute;
-  inset: 0 -3px;
+  inset: 0 -4px;
+}
+
+/* Fingers need a wider handle, with a visible grip in the middle. */
+@media (any-pointer: coarse) {
+  .resize-handle {
+    width: 12px;
+  }
+
+  .resize-handle::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    width: 4px;
+    height: 44px;
+    margin-top: -22px;
+    border-radius: 2px;
+    background: var(--text-muted);
+  }
+
+  .resize-handle::after {
+    inset: 0 -10px;
+  }
+}
+
+.panel-resizing * {
+  cursor: col-resize !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* File list folded to a narrow strip. */
+#btn-explorer-toggle {
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+.workspace.explorer-collapsed .file-explorer {
+  width: 36px !important;
+  cursor: pointer;
+}
+
+.workspace.explorer-collapsed .file-explorer .panel-header {
+  justify-content: center;
+  padding: 0;
+}
+
+.workspace.explorer-collapsed #btn-explorer-toggle {
+  margin: 0;
+}
+
+.workspace.explorer-collapsed .file-explorer .panel-header > :not(#btn-explorer-toggle),
+.workspace.explorer-collapsed .file-tree,
+.workspace.explorer-collapsed #resize-left {
+  display: none;
 }
 
 .resize-handle:hover,
@@ -1399,6 +1456,24 @@ a.toolbar-btn {
 .zoom-level:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+}
+
+/* In a narrow window the name of the file is more useful than the labels. */
+.preview-panel {
+  container-type: inline-size;
+}
+
+@container (width <= 420px) {
+  .btn-pdf {
+    gap: 0;
+    padding: 4px 6px;
+    font-size: 0;
+  }
+
+  .preview-label,
+  .zoom-level {
+    display: none;
+  }
 }
 
 /* The title takes all free space, so the buttons stay packed against the zoom
