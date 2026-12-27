@@ -134,7 +134,7 @@ export class EditorManager {
   _showTextEditor(content) {
     this.app.els.binaryPreview.classList.add('hidden')
     this.app.els.binaryPreview.innerHTML = ''
-    const canEdit = ['editor', 'committer'].includes(this.app.bucketRole)
+    const canEdit = this.app.bucketRole === 'editor'
     this.app.els.editor.setContent(content)
     this.app.els.editor.setEditable(canEdit)
     this.app.els.editor.setHidden(false)

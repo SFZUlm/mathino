@@ -130,9 +130,9 @@ TINO_SECRET_KEY = environ.get('TINO_SECRET_KEY', token_hex(32))
 TINO_AUTH_DISABLED = environ.get('TINO_AUTH_DISABLED', '').lower() in _TRUEISH
 
 #: ⭕ The default role for authenticated users on buckets without an access list.
-#: Must be one of ``reader``, ``viewer``, ``editor``, ``committer``, or ``none``.
+#: Must be one of ``reader``, ``viewer``, ``editor``, or ``none``.
 #: When set to ``none``, only global admins can access buckets without an ACL.
-TINO_DEFAULT_ROLE = environ.get('TINO_DEFAULT_ROLE', 'none')
+TINO_DEFAULT_ROLE = environ.get('TINO_DEFAULT_ROLE', 'none').replace('committer', 'editor')
 
 _ADMIN_GROUPS_RAW = environ.get('TINO_ADMIN_GROUPS', 'admins')
 #: ⭕ Comma-separated list of OIDC groups whose members are TINO administrators.
@@ -290,7 +290,7 @@ def sanity_checks():  # pylint: disable=too-complex,too-many-branches
                 "Set to TINO's public base URL (or disable MCP with TINO_MCP_ENABLED=false)"
             )
 
-    _valid_roles = {'reader', 'viewer', 'editor', 'committer', 'none'}
+    _valid_roles = {'reader', 'viewer', 'editor', 'none'}
     if TINO_DEFAULT_ROLE not in _valid_roles:
         errors['TINO_DEFAULT_ROLE'] = f'Must be one of: {", ".join(sorted(_valid_roles))}'
 

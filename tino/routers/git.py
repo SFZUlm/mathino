@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
 from ..collab import CollabManager
-from ..dependencies import get_collab_manager, get_git_service, get_notifier, require_committer, \
-    require_editor, require_viewer
+from ..dependencies import get_collab_manager, get_git_service, get_notifier, require_editor, \
+    require_viewer
 from ..models import CommitInfo, CommitRequest, DiffEntry, FileStatus, RestoreRequest
 from ..services.git import GitService
 
@@ -35,7 +35,7 @@ async def git_status(
 @router.post('/commit', response_model=CommitInfo)
 async def git_commit(
     slug: str, body: CommitRequest,
-    user=Depends(require_committer),
+    user=Depends(require_editor),
     svc: GitService = Depends(get_git_service),
 ):
     '''Stage the selected files and create a new commit.'''

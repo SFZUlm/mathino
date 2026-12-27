@@ -95,3 +95,20 @@ def test_check(acl_bucket, app_env, login):
     assert [path.split(': ')[1] for path in result['without_parts']] == ['T2-A.typ']
     both = BODY | {'parts': ['#teil("{x}")', '*{x})*']}
     assert client.post(f'{URL}/check', json=both).json()['parts'] == 3
+
+
+def test_colours(client, login, data_dir):
+    css = client.get('/api/theme.css').text
+    assert '--accent-60:var(--cd-' in css and '--frame:#ffd400' in css
+    assert '#006be1' in client.get('/api/icon.svg').text
+    colours = {'accent': '#AA0000', 'logo': None, 'frame': '#00ff00'}
+    admin = login(ADMIN)
+    assert admin.put(URL, json=BODY | {'colours': colours}).json()['colours']['accent'] == '#aa0000'
+    client.cookies.clear()
+    css = client.get('/api/theme.css').text
+    assert '--accent-60:#aa0000;' in css and '--frame:#00ff00' in css
+    assert '#aa0000' in client.get('/api/icon.svg').text
+    bad = {'accent': 'red}body{display:none'}
+    assert login(ADMIN).put(URL, json=BODY | {'colours': bad}).status_code == 422
+    (data_dir / 'mathino.json').write_text('{"topics": [], "parts": ["a{x}"]}')
+    assert client.get(URL).json()['colours'] == BODY['colours']

@@ -99,7 +99,7 @@ def test_api_key_grants_bucket_access(client, acl_bucket):  # pylint: disable=un
     resp = client.post('/api/buckets/proj/files', json={'path': 'k.typ'}, headers=headers)
     assert resp.status_code == 201
     assert client.post('/api/buckets/proj/git/commit', headers=headers,
-                       json={'files': ['k.typ'], 'message': 'm'}).status_code == 403
+                       json={'files': ['k.typ'], 'message': 'm'}).status_code == 200
 
 
 def test_revoked_api_key_is_rejected(client, acl_bucket):  # pylint: disable=unused-argument

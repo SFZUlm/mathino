@@ -188,7 +188,6 @@ export class ApiKeyManager {
         `<option value="reader">${t('Reader (preview only)')}</option>` +
         '<option value="viewer">Viewer</option>' +
         '<option value="editor">Editor</option>' +
-        '<option value="committer">Committer</option>' +
       '</select>' +
       `<button class="icon-btn access-remove" title="${t('Remove')}">` +
         '<span class="material-symbols-outlined">close</span>' +

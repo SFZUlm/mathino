@@ -25,7 +25,7 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 Jede Auswahl gibt es auch als CSV-Datei für die Tabellenkalkulation.
 
-Sind alle Teile einer Aufgabe bearbeitet und eingeschätzt, bekommt ihre Kachel einen gelben Rahmen; die Farbe wählt jeder selbst in den Einstellungen.
+Sind alle Teile einer Aufgabe bearbeitet und eingeschätzt, bekommt ihre Kachel einen gelben Rahmen; die Farbe legen Administratoren fest.
 
 Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätzung gehört dem Schüler: Jeder sieht nur seine eigene Liste.
 
@@ -37,7 +37,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Vorschau 1 und Vorschau 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet
 - **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung; bei Bedarf eingeklappt
 - **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
-- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
+- **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Ränder der Vorschau abschneiden; für Administratoren auch Farben, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus

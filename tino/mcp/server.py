@@ -740,11 +740,11 @@ def git_log(bucket: str, path: str | None = None, max_count: int = 20) -> list[d
 
 
 async def commit(bucket: str, message: str, files: list[str] | None = None) -> dict:
-    '''Commit changes in a bucket. Requires the committer role.
+    '''Commit changes in a bucket. Requires the editor role.
 
     If *files* is omitted, all changed files in the working tree are committed.
     '''
-    user = _require(bucket, 'committer')
+    user = _require(bucket, 'editor')
 
     if files is None:
         files = [s.path for s in get_git_service().status(bucket)]

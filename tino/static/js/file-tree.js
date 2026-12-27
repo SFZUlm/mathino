@@ -139,7 +139,7 @@ export class FileTree {
   /** Whether the user may change files in a bucket. */
 
   canEdit(slug) {
-    return ['editor', 'committer'].includes(this.roleOf(slug))
+    return this.roleOf(slug) === 'editor'
   }
 
   /** Whether the user may read source files in at least one bucket. */

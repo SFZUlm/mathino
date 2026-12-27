@@ -114,7 +114,6 @@ def source_access(
     return bucket is not None and can_read_source(user, bucket.access, slug)
 
 
-require_reader    = _require_role('reader')
-require_viewer    = _require_role('viewer')
-require_editor    = _require_role('editor')
-require_committer = _require_role('committer')
+require_reader = _require_role('reader')
+require_viewer = _require_role('viewer')
+require_editor = _require_role('editor')

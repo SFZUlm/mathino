@@ -12,10 +12,10 @@ from .conftest import ADMIN, COMMIT, EDITOR, NOBODY, VIEWER
 def test_list_shows_resolved_roles(login, acl_bucket, app_buckets):
     app_buckets.create('secret', access=[])
     for user, expected in [
-        (ADMIN, {'proj': 'committer', 'secret': 'committer'}),
+        (ADMIN, {'proj': 'editor', 'secret': 'editor'}),
         (VIEWER, {'proj': 'viewer'}),
         (EDITOR, {'proj': 'editor'}),
-        (COMMIT, {'proj': 'committer'}),
+        (COMMIT, {'proj': 'editor'}),
         (NOBODY, {}),
     ]:
         listed = login(user).get('/api/buckets').json()

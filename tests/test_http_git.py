@@ -96,10 +96,10 @@ def test_restore_unknown_ref_is_404(login, repo):  # pylint: disable=unused-argu
 
 # ── commit ──
 
-def test_commit_requires_committer(login, repo):  # pylint: disable=unused-argument
+def test_commit_requires_editor(login, repo):  # pylint: disable=unused-argument
     dependencies.get_file_service().write('proj', 'b.typ', 'x')
     body = {'files': ['b.typ'], 'message': 'add b'}
-    assert login(EDITOR).post(f'{BASE}/commit', json=body).status_code == 403
+    assert login(VIEWER).post(f'{BASE}/commit', json=body).status_code == 403
 
     resp = login(COMMIT).post(f'{BASE}/commit', json=body)
     assert resp.status_code == 200
