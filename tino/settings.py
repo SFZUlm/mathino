@@ -9,13 +9,12 @@ import logging
 import os
 import re
 import tempfile
-from datetime import date
 from functools import lru_cache
 from threading import Lock
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from . import config
 from .auth import get_current_user
@@ -76,19 +75,6 @@ DEFAULT_TAGS = [
 ]
 
 
-class Holiday(BaseModel):
-    '''Days without school; both days belong to them.'''
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
-    first: str = Field(pattern=r'^\d{4}-\d\d-\d\d$')
-    last: str = Field(pattern=r'^\d{4}-\d\d-\d\d$')
-
-    @model_validator(mode='after')
-    def _check_days(self):
-        if date.fromisoformat(self.first) > date.fromisoformat(self.last):
-            raise ValueError('Holidays cannot end before they start')
-        return self
-
-
 class Regularity(BaseModel):
     '''From when on somebody works regularly, and from when on much.'''
     active_weeks: int = Field(70, ge=10, le=100)
@@ -99,22 +85,6 @@ class Regularity(BaseModel):
     '''Parts per week that count as much.'''
 
 
-# Baden-Württemberg, from the calendar of the KMK.
-DEFAULT_HOLIDAYS = [Holiday(name=name, first=first, last=last) for name, first, last in (
-    ('Sommerferien 2026', '2026-07-30', '2026-09-12'),
-    ('Herbstferien 2026', '2026-10-26', '2026-10-31'),
-    ('Weihnachtsferien 2026/27', '2026-12-23', '2027-01-09'),
-    ('Osterferien 2027', '2027-03-25', '2027-04-03'),
-    ('Pfingstferien 2027', '2027-05-18', '2027-05-29'),
-    ('Sommerferien 2027', '2027-07-29', '2027-09-11'),
-    ('Herbstferien 2027', '2027-11-02', '2027-11-06'),
-    ('Weihnachtsferien 2027/28', '2027-12-23', '2028-01-08'),
-    ('Osterferien 2028', '2028-04-13', '2028-04-22'),
-    ('Pfingstferien 2028', '2028-06-06', '2028-06-17'),
-    ('Sommerferien 2028', '2028-07-27', '2028-09-09'),
-)]
-
-
 class Settings(BaseModel):
     '''Settings for all users.'''
     topics: list[Topic] = Field(max_length=20)
@@ -123,7 +93,6 @@ class Settings(BaseModel):
     colours: Colours = Colours()
     tags: list[Tag] = Field(DEFAULT_TAGS, max_length=MAX_TAGS)
     regularity: Regularity = Regularity()
-    holidays: list[Holiday] = Field(DEFAULT_HOLIDAYS, max_length=60)
 
     @field_validator('tags')
     @classmethod

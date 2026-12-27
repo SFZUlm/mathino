@@ -581,23 +581,6 @@
   cursor: text;
 }
 
-.settings-holiday {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 136px 136px 28px;
-  align-items: center;
-  gap: 8px;
-}
-
-@media (max-width: 600px) {
-  .settings-holiday {
-    grid-template-columns: 1fr 1fr 28px;
-  }
-
-  .settings-holiday input:first-child {
-    grid-column: 1 / -1;
-  }
-}
-
 .settings-pattern {
   display: grid;
   grid-template-columns: 1fr 28px;
@@ -1417,5 +1400,6 @@ button.task-tag.active {
 
 /* On a phone the tabs can be moved sideways. */
 .settings-dialog .template-tabs {
+  flex-shrink: 0;
   overflow-x: auto;
 }

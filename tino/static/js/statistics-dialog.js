@@ -318,7 +318,7 @@ export class StatisticsDialog {
     ]
     return [
       make('h3', 'form-label', t('Regularity')),
-      make('p', 'settings-hint', facts.join(' · ') + '. ' + t('All buckets count. Holidays are not a gap.')),
+      make('p', 'settings-hint', facts.join(' · ') + '. ' + t('All buckets count.')),
     ]
   }
 
