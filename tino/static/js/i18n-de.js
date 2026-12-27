@@ -307,6 +307,7 @@ export const GERMAN = {
   'Show all tasks': 'Alle Aufgaben zeigen',
   'Show editor': 'Editor einblenden',
   'Show only parts with “{rating}”': 'Nur Teile mit „{rating}“ zeigen',
+  'Show these tasks in the list': 'Diese Aufgaben links in der Liste zeigen',
   'Show {name}': '{name} einblenden',
   'Slug must be lowercase alphanumeric with hyphens (e.g. "my-bucket").': 'Der Kurzname darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten (z. B. „mein-bucket“).',
   'Slug': 'Kurzname',

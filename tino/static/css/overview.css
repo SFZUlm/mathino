@@ -1154,6 +1154,19 @@ button.task-tag.active {
 .feedback-note-text {
   flex: 1;
   min-width: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feedback-note-text:hover,
+.feedback-note-text[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
 }
 
 .feedback-part .settings-hint {

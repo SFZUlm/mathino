@@ -147,8 +147,6 @@ export class FileTree {
     this._renderTree()
   }
 
-  /** Role of the user in a bucket, or null if unknown. */
-
   bucketOf(slug) {
     return this._buckets.find(item => item.slug === slug) || null
   }
@@ -162,6 +160,8 @@ export class FileTree {
   taskPaths(slug) {
     return taskPaths(this.orderedFiles(slug))
   }
+
+  /** Role of the user in a bucket, or null if unknown. */
 
   roleOf(slug) {
     const bkt = this._buckets.find(item => item.slug === slug)
@@ -292,6 +292,27 @@ export class FileTree {
       .querySelector(`[data-bucket="${CSS.escape(slug)}"] ${selector}`)
   }
 
+  /** Point out some tasks in the list, wherever they are; null for none any more. */
+
+  async pointOut(slug, paths) {
+    this._asked = slug ? { paths: new Set(paths), slug } : null
+    if (!slug) {
+      this.highlight()
+      return
+    }
+    this.expandBucket(slug)
+    await this._loadMissingTrees([slug])
+    const tree = this._trees.get(slug)
+    if (tree)
+      [...tree.collapsed].filter(folder => paths.some(path => path.startsWith(folder + '/')))
+        .forEach(folder => tree.collapsed.delete(folder))
+    this.app.els.fileSearch.value = ''
+    if (document.querySelector('.workspace.explorer-collapsed'))
+      document.getElementById('btn-explorer-toggle').click()
+    this._renderTree()
+    this.app.els.fileTree.querySelector('.file-item.asked')?.scrollIntoView({ block: 'center' })
+  }
+
   /** Mark the files shown in the preview windows. */
 
   highlight() {
@@ -303,6 +324,7 @@ export class FileTree {
     const mark = this.app.preview.markOf(slug, item.dataset.file)
     item.classList.toggle('active', mark === 'active')
     item.classList.toggle('active-other', mark === 'other')
+    item.classList.toggle('asked', Boolean(this._asked) && this._asked.slug === slug && this._asked.paths.has(item.dataset.file))
   }
 
   /** Re-render all buckets, applying the current search filter. */

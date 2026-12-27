@@ -53,6 +53,7 @@ export class FeedbackPanel {
     this._onChange = onChange
     this.rounds = { can_ask: false, min_answers: 0, mine: [], open: [] }
     this._isAsking = false
+    this._pointedOut = null
   }
 
   /** Get the rounds. Without an answer there are none, the statistics go on. */
@@ -81,13 +82,21 @@ export class FeedbackPanel {
     const round = this.rounds.open.find(({ id, until }) => !this._store.isSent(id) && !this._store.isHidden(id)
       && !(until && new Date(until) <= new Date()))
     note.hidden = !round
+    if (this._pointedOut && this._pointedOut !== round?.id)
+      this._pointOut(null)
     if (!round)
       return
-    const text = make('span', 'feedback-note-text')
+    const text = make('button', 'feedback-note-text')
+    text.title = t('Show these tasks in the list')
+    text.setAttribute('aria-pressed', String(this._pointedOut === round.id))
+    text.addEventListener('click', () => {
+      this._pointOut(this._pointedOut === round.id ? null : round)
+      text.setAttribute('aria-pressed', String(this._pointedOut === round.id))
+    })
     text.append(
       make('strong', '', t('Voluntary and anonymous') + ': '),
-      t('{name} asks how {tasks} went', { name: round.owner, tasks: Object.keys(round.tasks).map(baseOf).join(', ') })
-        + (round.until ? ' (' + t('until {date}', { date: formatMoment(round.until) }) + ')' : ''),
+      t('{name} asks how {tasks} went', { name: round.owner, tasks: Object.keys(round.tasks).map(baseOf).join(', ') }),
+      round.until ? ' (' + t('until {date}', { date: formatMoment(round.until) }) + ')' : '',
     )
     const close = make('button', 'icon-btn')
     close.title = t('Do not show this note any more')
@@ -100,6 +109,13 @@ export class FeedbackPanel {
     const look = make('button', 'btn btn-secondary btn-small', t('Have a look'))
     look.addEventListener('click', onLook)
     note.replaceChildren(make('span', 'material-symbols-outlined', 'shield_person'), text, look, close)
+  }
+
+  /** Mark the tasks of a round in the file list, or none any more. */
+
+  _pointOut(round) {
+    this._pointedOut = round && round.id
+    this.app.fileTree.pointOut(round && round.bucket, round ? Object.keys(round.tasks) : [])
   }
 
   /** @returns {HTMLElement[]} Contents of the tab. */
