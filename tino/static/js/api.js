@@ -67,8 +67,12 @@ export class TinoAPI extends GitAPI {
 
   /** Switch the login on; MATHINO starts again. */
 
-  switchLoginOn(takeOver) {
-    return this._json('POST', 'api/login/on', { take_over: takeOver })
+  switchLoginOn(server, takeOver) {
+    return this._json('POST', 'api/login/on', { server, take_over: takeOver })
+  }
+
+  removeLoginServer(id) {
+    return this._fetch('api/login/others/' + encodeURIComponent(id), { method: 'DELETE' })
   }
 
   // ── Groups (admin only) ──

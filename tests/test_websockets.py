@@ -1,9 +1,14 @@
 '''Tests for the WebSocket endpoints (events + collab) and the BucketNotifier.'''
 
+import json
+
 import pytest
+from pycrdt import Decoder, Doc, Encoder, YMessageType, create_awareness_message, read_message
+from pycrdt.websocket import YRoom
 from starlette.websockets import WebSocketDisconnect
 
 from tino import auth, dependencies
+from tino.collab import CollabManager, FastAPIChannel
 from tino.notifier import BucketNotifier
 
 from .conftest import EDITOR, NOBODY, VIEWER
@@ -101,3 +106,49 @@ async def test_notifier_broadcasts_and_prunes_dead_clients():
 @pytest.mark.anyio
 async def test_notifier_unknown_bucket_is_noop():
     await BucketNotifier().notify('ghost')
+
+
+def _cursor(client_id, clock, state):
+    encoder = Encoder()
+    encoder.write_var_uint(1)
+    encoder.write_var_uint(client_id)
+    encoder.write_var_uint(clock)
+    encoder.write_var_string(json.dumps(state))
+    return create_awareness_message(encoder.to_bytes())
+
+
+class _Editor:
+    """Stand-in for the connection of somebody with the file open."""
+
+    def __init__(self, *messages):
+        self.incoming = list(messages)
+        self.sent = []
+
+    async def receive_bytes(self):
+        return self.incoming.pop(0)
+
+    async def send_bytes(self, message):
+        decoder = Decoder(read_message(message[1:]))
+        assert (message[0], decoder.read_var_uint()) == (YMessageType.AWARENESS, 1)
+        self.sent.append((decoder.read_var_uint(), decoder.read_var_uint(),
+                          json.loads(decoder.read_var_string())))
+
+
+@pytest.mark.anyio
+async def test_cursors_come_and_go_with_their_editors():
+    """Who comes later sees all cursors at once, and nobody leaves one behind."""
+    room = YRoom(ydoc=Doc())
+    own, passed_on = _cursor(7, 1, {'user': 'mia'}), _cursor(8, 1, {'user': 'tom'})
+    leaving = FastAPIChannel(_Editor(own, passed_on), 'a')
+    staying = FastAPIChannel(_Editor(), 'b')
+    room.clients = {leaving, staying}
+    for _ in range(2):
+        message = await leaving.recv()
+        room.awareness.apply_awareness_update(read_message(message[1:]), 'test')
+    assert leaving.cursor_ids == [7, 8]
+    await CollabManager._remove_cursor(room, leaving)
+    assert leaving._websocket.sent == []
+    assert staying._websocket.sent == [(7, 1, None)]
+    late = FastAPIChannel(_Editor(), 'c')
+    await CollabManager._send_cursors(room, late)
+    assert late._websocket.sent == [(8, 1, {'user': 'tom'})]

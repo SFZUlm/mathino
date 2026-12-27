@@ -12,12 +12,26 @@ from pathlib import Path
 
 from anyio import Lock as AnyioLock
 from fastapi import WebSocket, WebSocketDisconnect
-from pycrdt import Channel, Doc, Text
+from pycrdt import Channel, Decoder, Doc, Text, YMessageType, create_awareness_message, read_message
 from pycrdt.websocket import YRoom
 
 from .services.file import FileService
 
 logger = logging.getLogger(__name__)
+
+
+def _cursor_ids(message: bytes) -> list[int]:
+    '''Ids of the editors in a message about cursors.'''
+    try:
+        decoder = Decoder(read_message(message[1:]))
+        ids = []
+        for _ in range(decoder.read_var_uint()):
+            ids.append(decoder.read_var_uint())
+            decoder.read_var_uint()
+            decoder.read_var_string()
+        return ids
+    except (IndexError, ValueError):
+        return []
 
 
 class FastAPIChannel(Channel):
@@ -27,6 +41,9 @@ class FastAPIChannel(Channel):
         self._websocket = websocket
         self._path = path
         self._send_lock = AnyioLock()
+
+        #: Ids of all editors whose cursor this client told about.
+        self.cursor_ids: list[int] = []
 
     @property
     def path(self) -> str:
@@ -39,7 +56,11 @@ class FastAPIChannel(Channel):
 
     async def recv(self) -> bytes:
         '''Receive a binary message from the client.'''
-        return bytes(await self._websocket.receive_bytes())
+        message = bytes(await self._websocket.receive_bytes())
+        if message[:1] == bytes([YMessageType.AWARENESS]):
+            self.cursor_ids.extend(
+                item for item in _cursor_ids(message) if item not in self.cursor_ids)
+        return message
 
     async def __anext__(self) -> bytes:
         try:
@@ -341,8 +362,35 @@ class CollabManager:
 
         channel = FastAPIChannel(websocket, f'{slug}/{path}')
         try:
+            await self._send_cursors(room, channel)
             await room.serve(channel)
         except WebSocketDisconnect:
             pass
         finally:
+            await self._remove_cursor(room, channel)
             await self._cleanup_room(slug, path)
+
+    @staticmethod
+    async def _send_cursors(room: YRoom, channel: FastAPIChannel) -> None:
+        '''Show somebody new the cursors of the others at once, not when they move next.'''
+        others = [item for item in room.awareness.states if item != room.awareness.client_id]
+        if others:
+            await channel.send(create_awareness_message(room.awareness.encode_awareness_update(others)))
+
+    @staticmethod
+    async def _remove_cursor(room: YRoom, channel: FastAPIChannel) -> None:
+        '''Tell the others that somebody left. Else the cursor stays there for half a minute.
+
+        Clients also pass on the cursors of others, but always start with their own.
+        '''
+        gone = [item for item in channel.cursor_ids[:1] if item in room.awareness.states]
+        if not gone:
+            return
+        room.awareness.remove_awareness_states(gone, 'left')
+        message = create_awareness_message(room.awareness.encode_awareness_update(gone))
+        for client in list(room.clients):
+            if client is not channel:
+                try:
+                    await client.send(message)
+                except Exception:  # pylint: disable=broad-exception-caught
+                    logger.debug('Client left at the same time', exc_info=True)
