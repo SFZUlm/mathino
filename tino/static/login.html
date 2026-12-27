@@ -35,13 +35,12 @@
       border: 1px solid var(--cd-cold-grey-30);
       border-radius: 12px;
       box-shadow: 0 4px 24px rgb(0 0 0 / 30%);
-      max-width: 760px;
+      max-width: 600px;
       width: 90%;
     }
 
     .login-mascot {
-      width: 190px;
-      max-width: 40%;
+      width: 80px;
       flex-shrink: 0;
     }
 
@@ -111,8 +110,9 @@
       right: 0;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       padding: 16px 24px;
+      text-align: center;
       font-size: 12px;
       color: var(--cd-cold-grey-50);
     }
@@ -129,20 +129,19 @@
       color: var(--cd-cold-grey-80);
     }
 
-    .login-footer img {
-      height: 18px;
-      opacity: 0.5;
-      transition: opacity 150ms ease;
-    }
-
-    .login-footer a:hover img {
-      opacity: 0.8;
+    @media (max-width: 600px) {
+      .login-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 24px;
+        padding: 32px;
+      }
     }
   </style>
 </head>
 <body>
   <div class="login-card">
-    <img class="login-mascot" src="img/dino.svg" width="190" alt="Blue dinosaur with a traffic light and a set square">
+    <img class="login-mascot" src="img/dino.svg" width="80" alt="Blue dinosaur with a traffic light and a set square">
     <div class="login-content">
       <span class="login-logo">MATHINO</span>
       <h1 class="login-heading">Welcome to MATHINO</h1>
@@ -157,11 +156,7 @@
   </div>
 
   <footer class="login-footer">
-    <a href="https://confirm.ch" target="_blank" rel="noopener">
-      <img src="https://assets.confirm.ch/logo/mono-light.svg" alt="confirm IT">
-    </a>
     <span>MATHINO is a modified version of <a href="https://github.com/confirm/tino" target="_blank" rel="noopener">TINO</a> (AGPL-3.0) – <a href="https://github.com/SFZUlm/mathino" target="_blank" rel="noopener">source code</a></span>
-    <span>No trees were harmed in the making. Pages may contain traces of Typst.<br>Swiss-made 🇨🇭 by <a href="https://confirm.ch" target="_blank" rel="noopener">confirm IT</a>, powered by caffeine ☕, and beautiful typography ♥️.</span>
   </footer>
   <script type="module" src="js/login-page.js"></script>
 </body>
