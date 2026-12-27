@@ -35,6 +35,27 @@ def test_list_for_api_key(client, acl_bucket, app_buckets):  # pylint: disable=u
     assert [(b['slug'], b['role']) for b in listed] == [('proj', 'editor')]
 
 
+# ── order ──
+
+def test_admins_order_the_buckets_for_everybody(login, app_buckets, monkeypatch):
+    monkeypatch.setattr(config, 'TINO_DEFAULT_ROLE', 'viewer')
+    for slug in ('a', 'b', 'c'):
+        app_buckets.create(slug)
+    assert login(EDITOR).put('/api/buckets', json={'slugs': ['c', 'a']}).status_code == 403
+    assert login(ADMIN).put('/api/buckets', json={'slugs': ['c', 'gone', 'a']}).status_code == 204
+    app_buckets.create('aa')
+    listed = login(NOBODY).get('/api/buckets').json()
+    assert [b['slug'] for b in listed] == ['c', 'a', 'aa', 'b']
+
+
+@pytest.mark.parametrize('broken', ['[', '{}', '[1, null]'])
+def test_broken_order_is_ignored(admin_client, app_buckets, broken):
+    for slug in ('b', 'a'):
+        app_buckets.create(slug)
+    (app_buckets.data_dir / '.order.json').write_text(broken)
+    assert [b['slug'] for b in admin_client.get('/api/buckets').json()] == ['a', 'b']
+
+
 # ── get ──
 
 def test_get_bucket(login, acl_bucket):

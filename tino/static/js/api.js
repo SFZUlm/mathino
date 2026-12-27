@@ -22,6 +22,12 @@ export class TinoAPI extends GitAPI {
     return this._fetch('api/settings')
   }
 
+  /** Change the order of the buckets for everybody (admin only). */
+
+  orderBuckets(slugs) {
+    return this._json('PUT', 'api/buckets', { slugs })
+  }
+
   /** Change them (admin only). */
 
   saveSettings(settings) {

@@ -94,8 +94,13 @@ export class ImageGallery {
     card.className = 'gallery-card'
     card.dataset.file = path
     card.draggable = true
-    const thumb = document.createElement('button')
+
+    /* No button: Firefox would not let the card be dragged by it. */
+
+    const thumb = document.createElement('div')
     thumb.className = 'gallery-thumb'
+    thumb.tabIndex = 0
+    thumb.setAttribute('role', 'button')
     thumb.title = name
     const img = document.createElement('img')
     Object.assign(img, {
@@ -103,6 +108,12 @@ export class ImageGallery {
     })
     thumb.append(img)
     thumb.addEventListener('click', () => this._enlarge(slug, path, name))
+    thumb.addEventListener('keydown', evt => {
+      if (['Enter', ' '].includes(evt.key)) {
+        evt.preventDefault()
+        this._enlarge(slug, path, name)
+      }
+    })
     const caption = document.createElement('span')
     caption.className = 'gallery-name'
     caption.textContent = name
