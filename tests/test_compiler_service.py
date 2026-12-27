@@ -253,14 +253,20 @@ def test_strip_paths_normalizes_backslashes_only_on_windows(compiler, monkeypatc
 
 
 @needs_typst
-def test_cropped_pdf(compiler, files, bucket):
-    files.create(bucket, 'a.typ', '#set page(width: 200pt, height: 300pt, margin: 40pt)\nA\n#pagebreak()\nB')
-    pdf = compiler.compile_pdf(bucket, 'a.typ', 0.1)
+def test_enlarged_pdf(compiler, files, bucket):
+    files.create(bucket, 'a.typ', '#set page(width: 200pt, height: 200pt, margin: 40pt)\n'
+                                  '#link("https://example.org")[A]\n#pagebreak()\nB')
+    plain = compiler.compile_pdf(bucket, 'a.typ')
+    large = compiler.compile_pdf(bucket, 'a.typ', 0.1)
     try:
-        pages = PdfReader(pdf).pages
-        assert [page.extract_text().strip() for page in pages] == ['A', 'B']
-        for page in pages:
-            for box in (page.mediabox, page.cropbox):
-                assert [round(float(item)) for item in box] == [20, 20, 180, 280]
+        before, after = PdfReader(plain).pages, PdfReader(large).pages
+        assert [page.extract_text().strip() for page in after] == ['A', 'B']
+        for page in after:
+            assert [round(float(item)) for item in page.mediabox] == [0, 0, 200, 200]
+        old = before[0]['/Annots'][0].get_object()['/Rect']
+        new = after[0]['/Annots'][0].get_object()['/Rect']
+        assert [float(item) for item in new] == pytest.approx(
+            [(float(item) - 100) * 1.25 + 100 for item in old], abs=0.01)
     finally:
-        pdf.unlink()
+        plain.unlink()
+        large.unlink()

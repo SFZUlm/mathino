@@ -7,8 +7,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from pypdf import PdfWriter
-from pypdf.generic import RectangleObject
+from pypdf import PdfWriter, Transformation
+from pypdf.generic import ArrayObject, FloatObject, NameObject
 
 logger = logging.getLogger(__name__)
 
@@ -61,16 +61,31 @@ def parse_diagnostics(stderr: str) -> list[dict]:
     return diagnostics
 
 
-def _crop_pages(path: Path, crop: float) -> None:
-    '''Cut a strip from every side of all pages of a PDF.'''
+def _enlarge_pages(path: Path, crop: float) -> None:
+    '''Enlarge the content of all pages of a PDF until the margins are cut.
+
+    The pages keep their size, so that they can be printed as they are. The
+    content grows until the area left after cutting the strips fits the page.
+    '''
     writer = PdfWriter(clone_from=path)
     for page in writer.pages:
         box = page.mediabox
-        strip = min(float(box.width), float(box.height)) * crop
-        inner = RectangleObject((float(box.left) + strip, float(box.bottom) + strip,
-                                 float(box.right) - strip, float(box.top) - strip))
-        for name in ('mediabox', 'cropbox', 'trimbox', 'bleedbox', 'artbox'):
-            setattr(page, name, inner)
+        width, height = float(box.width), float(box.height)
+        strip = min(width, height) * crop
+        scale = min(width / (width - 2 * strip), height / (height - 2 * strip))
+        shift_x = (1 - scale) * (float(box.left) + width / 2)
+        shift_y = (1 - scale) * (float(box.bottom) + height / 2)
+        page.add_transformation(Transformation((scale, 0, 0, scale, shift_x, shift_y)))
+
+        # Links are not part of the content and have to follow it.
+        for item in page.get('/Annots') or []:
+            link = item.get_object()
+            for key in ('/Rect', '/QuadPoints'):
+                if key in link:
+                    link[NameObject(key)] = ArrayObject(
+                        FloatObject(float(value) * scale + (shift_y if index % 2 else shift_x))
+                        for index, value in enumerate(link[key])
+                    )
     writer.write(path)
 
 
@@ -108,7 +123,8 @@ class CompilerService:
         '''Compile a Typst file and return the path to the resulting PDF.
 
         ``crop`` is the strip to cut from every side, as a fraction of the shorter
-        side of a page, like in the preview.
+        side of a page, like in the preview. The pages keep their size, the
+        content is enlarged instead.
 
         Writes to a temporary file; the caller is responsible for deleting it
         (typically via a BackgroundTask on the FileResponse).
@@ -124,7 +140,7 @@ class CompilerService:
         try:
             self._run(source, output, bucket_dir)
             if crop:
-                _crop_pages(output, crop)
+                _enlarge_pages(output, crop)
         except Exception:
             output.unlink(missing_ok=True)
             raise

@@ -69,7 +69,7 @@ export const GERMAN = {
   'Create': 'Anlegen',
   'Custom': 'Eigene',
   'Cut margins': 'Ränder abschneiden',
-  'Cuts white margins in the preview and in the PDF, so that the text gets larger.': 'Schneidet weiße Ränder in der Vorschau und im PDF ab, dadurch wird der Text größer.',
+  'Cuts white margins, so that the text gets larger. In the PDF, the text is enlarged too and the page keeps its size.': 'Schneidet weiße Ränder ab, dadurch wird der Text größer. Auch im PDF wird der Text vergrößert, das Seitenformat bleibt gleich.',
   'Dark': 'Dunkel',
   'Date for {parts}': 'Datum für {parts}',
   'Date': 'Datum',

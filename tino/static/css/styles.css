@@ -162,6 +162,14 @@ html, body {
   letter-spacing: 0.04em;
   line-height: 1;
   user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo img {
+  height: 30px;
+  width: auto;
 }
 
 .material-symbols-outlined {
