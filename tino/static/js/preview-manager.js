@@ -1,4 +1,5 @@
 import { PreviewPane } from './preview-pane.js'
+import { isSimulation } from './simulation.js'
 import { t } from './i18n.js'
 
 const STORAGE_KEY = 'mathino:previews'
@@ -91,7 +92,12 @@ export class PreviewManager {
 
   async showCurrent(isNew = true) {
     const { active } = this.app.viewPanes
-    this.assign(active, { path: this.app.currentFile, slug: this.app.bucket })
+    const file = { path: this.app.currentFile, slug: this.app.bucket }
+
+    /* A simulation keeps its values when its window only becomes the active one. */
+
+    if (isNew || !this.isIn(active, file))
+      this.assign(active, file)
     this._isPaused = true
     this.app.viewPanes.revealActive()
     this.app.viewPanes.render()
@@ -130,6 +136,16 @@ export class PreviewManager {
     const file = this.activeFile
     if (file)
       this.app.fileTree.openIn(file.slug, file.path, false)
+  }
+
+  /** Simulations of a bucket were uploaded again: start the shown ones anew. */
+
+  reloadSimulations(slug) {
+    this._panes.forEach((pane, index) => {
+      const file = this._wanted(index + 1)
+      if (this.app.viewPanes.isShown(index + 1) && file && file.slug === slug && isSimulation(file.path))
+        pane.show(file, true)
+    })
   }
 
   /** Files of a bucket may be gone. */

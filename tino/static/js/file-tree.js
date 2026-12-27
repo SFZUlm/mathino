@@ -25,6 +25,7 @@ import { TreeBuilder } from './tree-builder.js'
 import { TreeDrag } from './tree-drag.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
+import { SIMULATION_DIR, isSimulation, simulationName } from './simulation.js'
 import { TASK, canHaveKind, kindOf, shownName } from './task-kind.js'
 import { taskPaths } from './task-parser.js'
 import { t } from './i18n.js'
@@ -32,6 +33,10 @@ import { t } from './i18n.js'
 /** `detail` of the second click of a double click. */
 
 const DOUBLE_CLICK = 2
+
+/** Folders with their own kind of files, in the order in which they are shown. */
+
+const OWN_FOLDERS = [IMAGE_DIR, SIMULATION_DIR]
 
 /**
  * Manages the file explorer tree and bucket loading.
@@ -361,7 +366,7 @@ export class FileTree {
   _renderBucket(parent, bkt, query) {
     const tree = this._trees.get(bkt.slug)
     const nodes = tree
-      ? filterNodes(FileTree._withImageFolder(tree.nodes, this.canEdit(bkt.slug)), query) : []
+      ? filterNodes(FileTree._withOwnFolders(tree.nodes, this.canEdit(bkt.slug)), query) : []
     if (query && !nodes.length)
       return
 
@@ -377,16 +382,13 @@ export class FileTree {
     parent.appendChild(li)
   }
 
-  /** Put the image folder first and offer it even before it exists. */
+  /** Put the folders for images and simulations first and offer them even before they exist. */
 
-  static _withImageFolder(nodes, canEdit) {
-    const isImageFolder = node => node.path === IMAGE_DIR && node.type === 'directory'
-    const existing = nodes.find(isImageFolder)
-    if (!existing && !canEdit)
-      return nodes
-    const folder = existing
-      || { children: [], name: IMAGE_DIR, path: IMAGE_DIR, type: 'directory' }
-    return [folder, ...nodes.filter(node => !isImageFolder(node))]
+  static _withOwnFolders(nodes, canEdit) {
+    const isOwn = node => OWN_FOLDERS.includes(node.path) && node.type === 'directory'
+    const folders = OWN_FOLDERS.map(path => nodes.find(node => isOwn(node) && node.path === path)
+      || (canEdit && { children: [], name: path, path, type: 'directory' })).filter(Boolean)
+    return [...folders, ...nodes.filter(node => !isOwn(node))]
   }
 
   _bucketNode(bkt, query) {
@@ -428,9 +430,8 @@ export class FileTree {
     const li = document.createElement('li')
     li.className = 'folder-item'
     li.dataset.folder = node.path
-    const isImages = node.path === IMAGE_DIR
-    li.classList.toggle('image-folder', isImages)
-    if (this._canEditCached && !isImages)
+    li.classList.toggle('image-folder', node.path === IMAGE_DIR)
+    if (this._canEditCached && !OWN_FOLDERS.includes(node.path))
       li.draggable = true
     if (collapsed.has(node.path))
       li.classList.add('collapsed')
@@ -441,6 +442,8 @@ export class FileTree {
   _buildFolderContent(li, node, collapsed) {
     if (node.path === IMAGE_DIR)
       li.innerHTML = FileTree._imageFolderHtml(this.filesOf(this._renderSlug))
+    else if (node.path === SIMULATION_DIR)
+      li.innerHTML = FileTree._simulationFolderHtml(this.filesOf(this._renderSlug))
     else
       li.innerHTML = this._folderHtml(node)
     const childList = document.createElement('ul')
@@ -456,6 +459,15 @@ export class FileTree {
     return `<div class="folder-header" title="${t('Show all images')}">${TOGGLE_ICON}` +
       '<span class="material-symbols-outlined folder-icon">photo_library</span>' +
       `<span>${t('Images')}</span><span class="image-count">${count}</span></div>`
+  }
+
+  static _simulationFolderHtml(filePaths) {
+    const count = [...filePaths].filter(
+      path => path.startsWith(`${SIMULATION_DIR}/`) && isSimulation(path),
+    ).length
+    return `<div class="folder-header" title="${t('Web pages to try things out')}">${TOGGLE_ICON}` +
+      '<span class="material-symbols-outlined folder-icon">tune</span>' +
+      `<span>${t('Simulations')}</span><span class="image-count">${count}</span></div>`
   }
 
   _folderHtml(node) {
@@ -492,10 +504,12 @@ export class FileTree {
   }
 
   _fileItemHtml(node) {
-    const icon = BinaryPreview.isImage(node.path)
-      ? FILE_ICON.replace('description', 'image') : FILE_ICON
+    const symbol = (BinaryPreview.isImage(node.path) && 'image')
+      || (isSimulation(node.path) && 'tune') || 'description'
+    const icon = FILE_ICON.replace('description', symbol)
+    const name = isSimulation(node.path) ? simulationName(node.name) : shownName(node.name)
     const actions = this._canEditCached ? FileTree._fileActionsHtml(canHaveKind(node.path)) : ''
-    return `${icon}<span title="${escapeHtml(node.name)}">${escapeHtml(shownName(node.name))}</span>${actions}`
+    return `${icon}<span title="${escapeHtml(node.name)}">${escapeHtml(name)}</span>${actions}`
   }
 
   static _btnHtml(cls, title, icon) {

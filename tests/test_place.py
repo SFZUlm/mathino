@@ -8,7 +8,7 @@ from .conftest import EDITOR, VIEWER
 
 URL = '/api/place'
 PLACE = {
-    'files': [{'slug': 'proj', 'path': 'x/T-A.typ'}, None], 'active': 1, 'bucket': 'proj',
+    'files': [{'slug': 'proj', 'path': 'x/T.html', 'query': '?n=5'}, None], 'active': 1, 'bucket': 'proj',
     'is_overview': True, 'is_beside': False,
 }
 
