@@ -1,3 +1,4 @@
+import { isBright } from './colours.js'
 import { make } from './dom.js'
 import { t } from './i18n.js'
 
@@ -14,9 +15,10 @@ const readFiles = () => {
 }
 
 /**
- * The classes of a teacher, above the list of buckets. With one of them chosen
- * only its buckets and packages are shown, and new ones are meant for it. A
- * class is a group; this changes nothing about who may see what.
+ * The classes of a teacher, in a rail beside the list of buckets. With one of
+ * them chosen MATHINO gets its colour, only its buckets and packages are shown,
+ * and new ones are meant for it. A class is a group; this changes nothing about
+ * who may see what.
  */
 
 export class Classes {
@@ -25,7 +27,8 @@ export class Classes {
 
   constructor(app) {
     this.app = app
-    this._root = document.getElementById('class-list')
+    this._root = document.getElementById('class-rail')
+    this._title = document.getElementById('class-title')
     this._list = []
     this._name = localStorage.getItem(KEY) || ''
   }
@@ -63,17 +66,41 @@ export class Classes {
 
   _render() {
     this._root.hidden = !this._list.length
-    this._root.replaceChildren(this._button('', t('All')), ...this._list.map(({ name }) => this._button(name, name)))
+    this._root.replaceChildren(
+      this._button({ name: '', short: t('All') }), ...this._list.map(item => this._button(item)),
+    )
+    this._title.hidden = !this._current
+    this._title.textContent = this._current ? this._name : ''
+    this._colour()
     this.app.fileTree.refreshDots()
     this.app.packages.list.render()
   }
 
-  _button(name, text) {
+  /** The colour of the class replaces the usual blue everywhere. */
+
+  _colour() {
+    const { dataset, style } = document.documentElement
+    if (this._current) {
+      dataset.class = this._name
+      style.setProperty('--class', this._current.colour)
+    }
+    else {
+      delete dataset.class
+      style.removeProperty('--class')
+    }
+  }
+
+  _button({ colour, name, short }) {
     const isActive = name === (this._current ? this._name : '')
-    const button = make('button', 'class-button', text)
+    const button = make('button', 'class-button', short)
     button.classList.toggle('active', isActive)
     button.setAttribute('aria-pressed', String(isActive))
-    button.title = name ? t('Show only the buckets and packages of this class') : t('Show the buckets and packages of all classes')
+    if (colour) {
+      button.style.setProperty('--own', colour)
+      button.style.setProperty('--on-own', isBright(colour) ? '#14161a' : '#fff')
+    }
+    button.title = name || t('Show the buckets and packages of all classes')
+    button.setAttribute('aria-label', name || t('All classes'))
     button.addEventListener('click', () => this._choose(name))
     return button
   }

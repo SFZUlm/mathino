@@ -805,7 +805,7 @@ a.toolbar-btn {
 }
 
 .workspace.explorer-collapsed .file-explorer .panel-header > :not(#btn-explorer-toggle),
-.workspace.explorer-collapsed .class-list,
+.workspace.explorer-collapsed .class-title,
 .workspace.explorer-collapsed .file-tree,
 .workspace.explorer-collapsed #resize-left {
   display: none;
@@ -1700,34 +1700,64 @@ a.toolbar-btn {
   margin-bottom: 6px;
 }
 
-/* ── Classes above the buckets ── */
+/* ── Classes beside the buckets ── */
 
-.class-list {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+/* The colour of the chosen class instead of the usual blue. */
+html[data-class] {
+  --accent-50: color-mix(in srgb, var(--class) 85%, black);
+  --accent-60: var(--class);
+  --accent-70: color-mix(in srgb, var(--class) 80%, white);
+  --logo-main-colour: var(--accent-60);
 }
 
-.class-list[hidden] {
+html[data-class][data-theme="light"] {
+  --accent-50: color-mix(in srgb, var(--class) 65%, black);
+  --accent-60: color-mix(in srgb, var(--class) 80%, black);
+  --accent-70: var(--class);
+}
+
+html[data-class] .toolbar {
+  border-bottom: 3px solid var(--accent);
+}
+
+.class-rail {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  align-items: center;
+  width: 56px;
+  padding: 8px 0;
+  overflow-y: auto;
+  background: var(--bg-primary);
+  border-right: 1px solid var(--border);
+}
+
+.class-rail[hidden],
+.class-title[hidden] {
   display: none;
 }
 
 .class-button {
+  --own: var(--cd-azure-60);
+  --on-own: #fff;
+
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
   overflow: hidden;
-  max-width: 100%;
-  padding: 3px 10px;
-  color: var(--text-secondary);
+  color: var(--own);
   font: inherit;
-  font-size: calc(12px * var(--font-scale));
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  background: transparent;
-  border: 1px solid var(--border-light);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg-tertiary);
+  border: 0;
   border-radius: 12px;
   cursor: pointer;
+}
+
+[data-theme="light"] .class-button {
+  color: color-mix(in srgb, var(--own) 75%, black);
 }
 
 .class-button:hover {
@@ -1735,9 +1765,59 @@ a.toolbar-btn {
 }
 
 .class-button.active {
+  color: var(--on-own);
+  background: var(--own);
+}
+
+.class-button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.class-title {
+  flex-shrink: 0;
+  padding: 8px 12px;
   color: var(--accent);
-  background: var(--accent-dim);
-  border-color: var(--accent);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.class-look[hidden] {
+  display: none;
+}
+
+.class-look {
+  margin-bottom: 12px;
+}
+
+.class-look .form-input {
+  display: block;
+  width: 110px;
+  margin-top: 6px;
+}
+
+.class-colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0 12px;
+}
+
+.class-swatch,
+.class-colours input {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.class-swatch[aria-pressed="true"],
+.class-colours input.active {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }
 
 .settings-class {
@@ -3183,8 +3263,12 @@ textarea.form-input {
 }
 
 /* Upright tablets: the name gives way, so that all buttons fit. */
+/* Room for the more important buttons on a tablet held upright. */
 @media (max-width: 900px) {
-  #user-label {
+  #user-label,
+  #btn-download,
+  #btn-fonts,
+  .toolbar-sep {
     display: none;
   }
 }

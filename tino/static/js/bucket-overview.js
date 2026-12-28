@@ -118,7 +118,13 @@ export class BucketOverview {
     button.setAttribute('aria-pressed', String(!slugs))
     button.title = slugs ? t('Show only the current bucket') : t('Show all buckets')
     this._renderTitle()
-    this._sync()
+
+    /* Only the buckets chosen before may be loaded, without the current one. */
+
+    if (!slugs && this._slug && !this._groups.has(this._slug))
+      this._load()
+    else
+      this._sync()
     this.app.fileTree.refreshDots()
   }
 
