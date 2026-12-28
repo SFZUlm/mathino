@@ -23,6 +23,7 @@ ORDER_FILE = '.order.json'
 
 #: Folder in every bucket for web pages and PDF files that tasks link to.
 MATERIAL_DIR = 'material'
+IMAGE_DIR = 'bilder'
 _FORMER_MATERIAL_DIR = 'simulationen'
 
 #: Limits for the contents of a ZIP archive.
@@ -366,7 +367,8 @@ class FileService:
         '''Extract a ZIP archive into the bucket. Returns list of extracted paths.
 
         Hidden files are left out, as in :meth:`zip`; above all nothing may get
-        into the git repository of the bucket.
+        into the git repository of the bucket. The folders for images and material
+        belong to the bucket: documents look for them there, whatever *prefix* is.
         '''
         root = self._bucket_path(slug)
         extracted = []
@@ -378,7 +380,8 @@ class FileService:
                 raise ValueError('The ZIP archive is too large')
             for info in infos:
 
-                file_path = f'{prefix}/{info.filename}' if prefix else info.filename
+                is_shared = info.filename.startswith((f'{IMAGE_DIR}/', f'{MATERIAL_DIR}/'))
+                file_path = f'{prefix}/{info.filename}' if prefix and not is_shared else info.filename
                 target = self._safe_path(root, file_path)
 
                 if target is None:

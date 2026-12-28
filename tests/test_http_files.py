@@ -295,3 +295,12 @@ def test_set_topic(login, pupil):
     for path, topic, status in (('x-A.typ', 'Nix', 400), ('x.png', 'Ana', 400), ('y.typ', 'Ana', 404),
                                 ('../x.typ', 'Ana', 404)):
         assert teacher.post(url, json={'path': path, 'topic': topic}).status_code == status
+
+
+def test_zip_in_a_folder_keeps_images_in_the_bucket(editor):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as zf:
+        for name in ('a.typ', 'bilder/a.svg', 'material/a.pdf', 'teil/bilder/b.svg'):
+            zf.writestr(name, 'x')
+    resp = editor.post(f'{BASE}/upload?prefix=Ordner', files={'files': ('a.zip', buf.getvalue())})
+    assert resp.json()['uploaded'] == ['Ordner/a.typ', 'bilder/a.svg', 'material/a.pdf', 'Ordner/teil/bilder/b.svg']
