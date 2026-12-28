@@ -17,6 +17,7 @@ import { PreviewManager } from './preview-manager.js'
 import { SearchModal } from './search-modal.js'
 import { SettingsDialog } from './settings-dialog.js'
 import { SharedSimulations } from './simulation.js'
+import { HelpDialog } from './help-dialog.js'
 import { StatisticsDialog } from './statistics-dialog.js'
 import { TaskProgress } from './task-progress.js'
 import { TaskTopics } from './task-topics.js'
@@ -104,6 +105,7 @@ class TinoApp {
     this.clippy = new Clippy(this)
     this.settingsDialog = new SettingsDialog(this)
     this.statistics = new StatisticsDialog(this)
+    this.help = new HelpDialog()
     this.packages = new Packages(this)
     this.wishes = new Wishes(this)
   }
@@ -183,6 +185,7 @@ class TinoApp {
     this.settingsDialog.bind()
     this.packages.bind()
     this.statistics.bind()
+    this.help.bind()
   }
 
   _bindFileTree() {
