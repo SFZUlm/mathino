@@ -418,6 +418,8 @@ export const GERMAN = {
   'Show {name}': '{name} einblenden',
   'Slug must be lowercase alphanumeric with hyphens (e.g. "my-bucket").': 'Der Kurzname darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten (z. B. „mein-bucket“).',
   'Slug': 'Kurzname',
+  'Show the solution': 'Lösung zeigen',
+  'Hide the solution': 'Lösung verstecken',
   'Script (-S)': 'Skript (-S)',
   'Solution (-L)': 'Lösung (-L)',
   'Somebody asks for voluntary and anonymous feedback': 'Jemand bittet um eine freiwillige und anonyme Rückmeldung',
