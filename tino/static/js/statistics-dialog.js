@@ -32,6 +32,24 @@ const WORKERS = {
   workhorse: { icon: '🐝', name: 'Workhorse' },
 }
 
+/** What the values of the list of buckets and classes start with. */
+
+const BUCKET = 'bucket:'
+const CLASS = 'class:'
+
+const option = (value, text) => {
+  const el = make('option', '', text)
+  el.value = value
+  return el
+}
+
+const optionGroup = (label, options) => {
+  const group = make('optgroup')
+  group.label = label
+  group.append(...options)
+  return group
+}
+
 const percent = (count, total) => total ? Math.round(PERCENT * count / total) : 0
 
 /**
@@ -134,20 +152,39 @@ export class StatisticsDialog {
       this._parts = (await Promise.all(buckets.map(({ slug }) => this._load(slug)))).flat()
       this._packages = (await this.app.packages.details()).filter(item => item.is_mine)
       await this._feedback.load()
-      const used = buckets.filter(({ slug }) => this._parts.some(part => part.slug === slug))
-      const option = (value, text) => {
-        const el = make('option', '', text)
-        el.value = value
-        return el
-      }
-      this._select.replaceChildren(
-        option('', t('All buckets')), ...used.map(({ name, slug }) => option(slug, name || slug)),
-      )
+      this._fillSelect(buckets.filter(({ slug }) => this._parts.some(part => part.slug === slug)))
       this._render()
     }
     catch (err) {
       this._body.replaceChildren(make('p', 'settings-hint', err.message))
     }
+  }
+
+  /** Classes with tasks and all buckets; the class chosen in the rail comes first. */
+
+  _fillSelect(buckets) {
+    const names = this.app.classes.all
+      .filter(item => buckets.some(({ slug }) => item.buckets.includes(slug))).map(({ name }) => name)
+    const single = buckets.map(({ name, slug }) => option(BUCKET + slug, name || slug))
+    this._select.setAttribute('aria-label', names.length ? t('Classes and buckets') : t('Buckets'))
+    this._select.replaceChildren(option('', t('All buckets')), ...names.length ? [
+      optionGroup(t('Classes'), names.map(name => option(CLASS + name, name))),
+      optionGroup(t('Buckets'), single),
+    ] : single)
+    const [chosen] = this.app.classes.names
+    this._select.value = names.includes(chosen) ? CLASS + chosen : ''
+  }
+
+  /** The class whose buckets are shown, or null. */
+
+  get _class() {
+    const { value } = this._select
+    return this.app.classes.all.find(({ name }) => value === CLASS + name) || null
+  }
+
+  _isShown(slug) {
+    const { value } = this._select
+    return this._class ? this._class.buckets.includes(slug) : !value || value === BUCKET + slug
   }
 
   close() {
@@ -169,7 +206,7 @@ export class StatisticsDialog {
         return
     }
     this._drawTabs()
-    const parts = this._parts.filter(({ slug }) => !this._select.value || slug === this._select.value)
+    const parts = this._parts.filter(({ slug }) => this._isShown(slug))
     if (!parts.length) {
       this._body.replaceChildren(make('p', 'settings-hint', t('There are no tasks yet.')))
       return
@@ -249,15 +286,18 @@ export class StatisticsDialog {
   /** Which packages are finished and which are still open. */
 
   _workPackages() {
-    if (!this._packages.length)
+    const { _class: chosen } = this
+    const packages = this._packages
+      .filter(({ groups = [] }) => !chosen || groups.some(group => chosen.groups.includes(group)))
+    if (!packages.length)
       return []
-    const finished = this._packages.filter(({ isDone }) => isDone).length
-    const open = Packages.sorted(this._packages.filter(({ isDone }) => !isDone))
+    const finished = packages.filter(({ isDone }) => isDone).length
+    const open = Packages.sorted(packages.filter(({ isDone }) => !isDone))
     return [
       make('h3', 'form-label', t('Work packages')),
       make('p', 'settings-hint', open.length
-        ? t('{done} of {all} packages finished. Still open:', { all: this._packages.length, done: finished })
-        : t('All {all} packages finished. Well done!', { all: this._packages.length })),
+        ? t('{done} of {all} packages finished. Still open:', { all: packages.length, done: finished })
+        : t('All {all} packages finished. Well done!', { all: packages.length })),
       ...open.map(item => {
         const row = make('button', 'stat-package')
         row.title = t('Show the packages')

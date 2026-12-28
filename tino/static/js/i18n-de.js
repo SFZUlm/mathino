@@ -136,6 +136,8 @@ export const GERMAN = {
   'Admin only': 'nur Admin',
   'Administration': 'Verwaltung',
   'Administrators': 'Administratoren',
+  'Classes and buckets': 'Klassen und Buckets',
+  'Buckets': 'Buckets',
   'All buckets': 'Alle Buckets',
   'All': 'Alle',
   'All buckets count.': 'Alle Buckets zählen mit.',

@@ -182,6 +182,10 @@ Ab fünf Personen in der Klasse zeigt MATHINO, wie viele fertig sind. Wer das is
 
 Möchte ein Schüler eine Aufgabe genauer besprechen, schickt er dir einen Wunsch, mit seinem Namen. Am Zahnrad erscheint dann ein roter Punkt. Die Liste steht unter **Einstellungen → Wünsche**, mit **Erledigt** verschwindet der Eintrag bei euch beiden.
 
+**Statistik**
+
+Unter **Statistik** wählst du oben eine Klasse oder einen Bucket. Du siehst dort deine eigenen Ampeln, nicht die der Schüler.
+
 **Rückmeldung einholen**
 
 Unter **Statistik → Rückmeldung** fragst du eine Klasse, wie bestimmte Aufgaben gelaufen sind. Das ist freiwillig und ohne Namen. Ein Ergebnis gibt es erst nach dem Ende und ab fünf Abgaben.
