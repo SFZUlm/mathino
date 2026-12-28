@@ -1,6 +1,6 @@
 import { BinaryPreview } from './editor-binary.js'
 import { bucketPath } from './git-api.js'
-import { isSimulation } from './simulation.js'
+import { MATERIAL_DIR, isMaterial, isPdf } from './simulation.js'
 import { t } from './i18n.js'
 
 /** Folder inside every bucket that holds its images. */
@@ -117,8 +117,12 @@ export class ImageManager {
     /* Dropped into a word, go behind it instead of tearing it apart. */
 
     const word = view.state.wordAt(near)
-    const at = word && near > word.from ? word.to : near
-    const line = view.state.doc.lineAt(at)
+    const behindWord = word && near > word.from ? word.to : near
+    const line = view.state.doc.lineAt(behindWord)
+
+    /* A line with a call would be torn apart, too: go behind it. */
+
+    const at = behindWord > line.from && line.text.trimStart().startsWith('#') ? line.to : behindWord
 
     /* Dropped behind a text, start a new line, else a heading would swallow it. */
 
@@ -159,11 +163,13 @@ export class ImageManager {
 
   _onDrop(evt) {
     const path = evt.dataTransfer.getData(PATH_TYPE)
-    const images = [...evt.dataTransfer.files].filter(file => BinaryPreview.isImage(file.name))
+    const files = [...evt.dataTransfer.files]
+    const images = files.filter(file => BinaryPreview.isImage(file.name))
+    const material = files.filter(file => isMaterial(file.name))
 
     /* Anything else, e.g. a dropped text file, stays with CodeMirror. */
 
-    if (!path && !images.length)
+    if (!path && !images.length && !material.length)
       return
     evt.preventDefault()
     evt.stopPropagation()
@@ -173,17 +179,41 @@ export class ImageManager {
       this._insertStored(pos, () => this.store(this.app.bucket, images))
     else if (BinaryPreview.isImage(path))
       this.insert(this.app.fileTree.drag.dragBucket, path, pos)
-    else if (isSimulation(path))
-      this._linkSimulation(this.app.fileTree.drag.dragBucket, path, pos)
+    else if (material.length)
+      this._storeMaterial(material, pos)
+    else if (isMaterial(path))
+      this._linkMaterial(this.app.fileTree.drag.dragBucket, [path], pos)
   }
 
-  /** Write a link to a simulation into the document. */
+  /** Material dropped from the desktop is stored first. */
 
-  _linkSimulation(slug, path, pos) {
+  async _storeMaterial(files, pos) {
+    const { bucket, currentFile } = this.app
+    if (!this.canInsert()) {
+      this.app.toast.error(t('Open a Typst document first.'))
+      return
+    }
+    try {
+      const { uploaded } = await this.app.api.uploadFiles(bucket, files.map(ImageManager.cleanFile), MATERIAL_DIR, true)
+      await this.app.fileTree.reloadBuckets([bucket])
+      if (bucket === this.app.bucket && currentFile === this.app.currentFile)
+        this._linkMaterial(bucket, uploaded, pos)
+    }
+    catch (err) {
+      this.app.toast.error(err.message)
+    }
+  }
+
+  /** Write links to simulations or PDF files into the document. */
+
+  _linkMaterial(slug, paths, pos) {
     if (![this.app.bucket, this.app.simulations.slug].includes(slug))
-      this.app.toast.error(t('Only simulations of the same bucket or those for all buckets can be linked.'))
+      this.app.toast.error(t('Only material of the same bucket or that for all buckets can be linked.'))
     else if (this.canInsert())
-      this._write(`#underline(link("${path.split('/').pop()}")[Simulation öffnen])`, pos)
+      this._write(paths.map(path => {
+        const name = path.split('/').pop()
+        return `#underline(link("${name}")[${isPdf(name) ? 'PDF' : 'Simulation'} öffnen])`
+      }).join('\n\n'), pos)
   }
 
   /** A file dropped next to a target would otherwise replace the whole app. */

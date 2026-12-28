@@ -57,7 +57,7 @@ Ein Klick in der Liste öffnet die Datei immer im Fenster mit dem farbigen Rahme
 **Gut zu wissen**
 
 - Mit **PDF** über der Seite lädst du eine Aufgabe zum Ausdrucken herunter.
-- Manche Aufgaben haben einen Link zu einer Simulation. Sie öffnet sich neben der Aufgabe.
+- Manche Aufgaben haben einen Link zu einer Simulation oder einem PDF. Ein Klick öffnet es neben der Aufgabe.
 - MATHINO merkt sich, wo du aufgehört hast, und öffnet diese Stelle beim nächsten Mal wieder.
 
 ## Ampeln: dich selbst einschätzen

@@ -1,5 +1,6 @@
 '''Typst compiler service. Shells out to the system `typst` binary to produce SVG or PDF output.'''
 
+import json
 import logging
 import os
 import re
@@ -7,12 +8,17 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from pypdf import PdfWriter, Transformation
+from pypdf import PdfReader, PdfWriter, Transformation
+from pypdf.errors import PyPdfError
 from pypdf.generic import ArrayObject, FloatObject, NameObject
 
 logger = logging.getLogger(__name__)
 
 _COMPILE_TIMEOUT = 30
+
+#: So many pages of a PDF file are shown, with this resolution.
+MAX_PDF_PAGES = 200
+_PDF_PPI = 180
 
 # Typst error/warning header and its `  ┌─ file:line:col` location line.
 _SEVERITY_RE = re.compile(r'^(error|warning): ?(.*)$')
@@ -146,6 +152,42 @@ class CompilerService:
             raise
 
         return output
+
+    def pdf_pages(self, slug: str, path: str) -> list[tuple[float, float]]:
+        '''Width and height of the pages of a PDF file in the bucket, in points.
+
+        Raises FileNotFoundError or RuntimeError, like compiling.
+        '''
+        _bucket_dir, source = self._resolve_source(slug, path)
+        try:
+            sizes = []
+            for page in PdfReader(source).pages[:MAX_PDF_PAGES]:
+                box = page.cropbox
+                size = (round(float(box.width), 1), round(float(box.height), 1))
+                sizes.append(size[::-1] if page.rotation % 180 else size)
+            return sizes
+        # Broken files make pypdf fail in many ways.
+        except (PyPdfError, ArithmeticError, AttributeError, KeyError, NotImplementedError,
+                RecursionError, TypeError, ValueError) as err:
+            logger.warning('Unreadable PDF %s/%s: %s', slug, path, err)
+            raise RuntimeError('This PDF file cannot be shown') from err
+
+    def pdf_page(self, slug: str, path: str, number: int) -> bytes:
+        '''One page of a PDF file in the bucket as a PNG image.'''
+        bucket_dir, source = self._resolve_source(slug, path)
+        name = json.dumps('/' + source.relative_to(bucket_dir).as_posix(), ensure_ascii=False)
+        markup = f'#set page(width: auto, height: auto, margin: 0pt)\n#image({name}, page: {number:d})'
+        result = subprocess.run(
+            ['typst', 'compile', '--format', 'png', '--ppi', str(_PDF_PPI),
+             '--root', str(bucket_dir), '-', '-'],
+            input=markup.encode(), cwd=str(bucket_dir),
+            capture_output=True, timeout=_COMPILE_TIMEOUT, check=False,
+        )
+        if result.returncode:
+            logger.warning('Page %d of %s/%s failed: %s', number, slug, path,
+                           result.stderr.decode('utf-8', 'replace')[:500])
+            raise RuntimeError('This PDF file cannot be shown')
+        return result.stdout
 
     # ── Internal ──
 

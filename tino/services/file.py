@@ -20,6 +20,10 @@ IGNORED = {'.git', '.meta.yml'}
 #: Order of the files, by folder; hidden like all files with a dot.
 ORDER_FILE = '.order.json'
 
+#: Folder in every bucket for web pages and PDF files that tasks link to.
+MATERIAL_DIR = 'material'
+_FORMER_MATERIAL_DIR = 'simulationen'
+
 #: Limits for the contents of a ZIP archive.
 MAX_ZIP_FILES = 5000
 MAX_ZIP_BYTES = 500 * 1024 * 1024
@@ -67,6 +71,24 @@ class FileService:
             ))
 
         return entries
+
+    # ── Material ──
+
+    def rename_former_folders(self) -> None:
+        '''The folder for the material was called ``simulationen`` once.'''
+        for root in sorted(self.data_dir.iterdir()):
+            former = root / _FORMER_MATERIAL_DIR
+            if not former.is_dir() or former.is_symlink():
+                continue
+            if not (root / MATERIAL_DIR).exists():
+                self.rename_dir(root.name, _FORMER_MATERIAL_DIR, MATERIAL_DIR)
+                continue
+            for item in sorted(former.iterdir()):
+                if item.is_file():
+                    self.rename(root.name, f'{_FORMER_MATERIAL_DIR}/{item.name}',
+                                f'{MATERIAL_DIR}/{item.name}')
+            if not any(former.iterdir()):
+                former.rmdir()
 
     # ── Order ──
 

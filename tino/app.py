@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from . import config
 from .auth import router as auth_router
 from .auth import setup_oauth
-from .dependencies import get_collab_manager
+from .dependencies import get_collab_manager, get_file_service
 from .feedback import router as feedback_router
 from .mcp.server import mcp as mcp_server
 from .mcp.server import mcp_asgi_app
@@ -43,6 +43,7 @@ async def lifespan(_app: FastAPI):
     config.TINO_FONT_DIR.mkdir(parents=True, exist_ok=True)
 
     config.sanity_checks()
+    get_file_service().rename_former_folders()
 
     if not config.TINO_AUTH_DISABLED:
         await setup_oauth()

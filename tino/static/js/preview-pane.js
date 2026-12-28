@@ -1,7 +1,8 @@
 import { PreviewZoom } from './preview-zoom.js'
 import { SINGLE_ITEM } from './constants.js'
-import { followLink, isSimulation, simulationFrame } from './simulation.js'
+import { followLink, isPdf, isSimulation, pdfUrl, simulationFrame } from './simulation.js'
 import { cropPage } from './page-crop.js'
+import { pdfPages } from './pdf-pages.js'
 import { personal } from './personal-settings.js'
 import { t } from './i18n.js'
 
@@ -64,13 +65,15 @@ export class PreviewPane {
     this._renderGen = (this._renderGen || 0) + SINGLE_ITEM
     const isTyp = Boolean(file && file.path.endsWith(TYPST))
     this._showSimulation(file && isSimulation(file.path) ? file : null)
-    this._pdf.classList.toggle('hidden', !isTyp)
+    this._pdf.classList.toggle('hidden', !isTyp && !(file && isPdf(file.path)))
     this._wish.classList.toggle('hidden', !isTyp)
     this.markWish()
-    this._name.textContent = file ? file.path.split('/').pop().replace(/\.(?:typ|html)$/u, '') : ''
+    this._name.textContent = file ? file.path.split('/').pop().replace(/\.(?:typ|html|pdf)$/u, '') : ''
     this._name.title = file ? this.app.bucketDisplayName(file.slug) + ': ' + file.path : ''
     if (isTyp)
-      await this._compile(!isSame)
+      await this._fill(!isSame, async () => PreviewPane._drawn((await this.app.api.compile(file.slug, file.path)).pages))
+    else if (file && isPdf(file.path))
+      await this._fill(!isSame, async () => pdfPages(file, await this.app.api.pdfPages(file.slug, file.path)))
     else if (this._frame)
       this._page.replaceChildren()
     else
@@ -124,16 +127,15 @@ export class PreviewPane {
     this._page.querySelectorAll('.preview-svg-page > svg').forEach(cropPage)
   }
 
-  /** Compile the file via the API and render SVG pages. */
+  /** Get the pages via the API and show them. */
 
-  async _compile(isNew) {
+  async _fill(isNew, getPages) {
     const gen = this._renderGen
-    const { path, slug } = this._file
     try {
-      const result = await this.app.api.compile(slug, path)
+      const pages = await getPages()
       if (gen !== this._renderGen)
         return
-      PreviewPane._renderPages(this._page, result.pages)
+      PreviewPane._renderPages(this._page, pages)
       if (isNew)
         this._zoom.toTop()
       this._zoom.refit()
@@ -151,7 +153,7 @@ export class PreviewPane {
     if (diagnostics.length)
       preview.replaceChildren(this._renderDiagnostics(diagnostics))
     else
-      preview.replaceChildren(PreviewPane._renderRawError(err.message))
+      preview.replaceChildren(PreviewPane._renderRawError(t(err.message)))
   }
 
   /** Build the list of diagnostics. */
@@ -210,29 +212,40 @@ export class PreviewPane {
     return pre
   }
 
-  /** Build all SVG pages off-DOM and swap them in with a single reflow. */
+  /** Make elements of compiled pages. */
+
+  static _drawn(pages) {
+    const box = document.createElement('div')
+    return pages.map(svg => {
+      box.innerHTML = svg
+      return box.firstElementChild
+    })
+  }
+
+  /** Put all SVG pages together off-DOM and swap them in with a single reflow. */
 
   static _renderPages(preview, pages) {
     const fragment = document.createDocumentFragment()
     pages.forEach(svg => {
       const page = document.createElement('div')
       page.className = 'preview-svg-page'
-      page.innerHTML = svg
+      page.append(svg)
       cropPage(page.firstElementChild)
       fragment.appendChild(page)
     })
     preview.replaceChildren(fragment)
   }
 
-  /** Download the shown .typ file compiled to PDF. */
+  /** Download the shown .typ file compiled to PDF, or the PDF file itself. */
 
   _downloadPdf() {
     if (!this._file)
       return
     const path = this._file.path.split('/').map(encodeURIComponent).join('/')
     const link = document.createElement('a')
-    link.href = `api/buckets/${encodeURIComponent(this._file.slug)}/compile/pdf/${path}`
-      + (personal.isCropped ? '?crop=' + personal.crop : '')
+    link.href = isPdf(this._file.path) ? pdfUrl(this._file) + '?download=true'
+      : `api/buckets/${encodeURIComponent(this._file.slug)}/compile/pdf/${path}`
+        + (personal.isCropped ? '?crop=' + personal.crop : '')
     link.download = ''
     link.click()
   }

@@ -1,5 +1,5 @@
 import { PreviewPane } from './preview-pane.js'
-import { isSimulation } from './simulation.js'
+import { isMaterial } from './simulation.js'
 import { t } from './i18n.js'
 
 const STORAGE_KEY = 'mathino:previews'
@@ -158,7 +158,7 @@ export class PreviewManager {
   reloadSimulations(slug) {
     this._panes.forEach((pane, index) => {
       const file = this._wanted(index + 1)
-      if (this.app.viewPanes.isShown(index + 1) && file && file.slug === slug && isSimulation(file.path))
+      if (this.app.viewPanes.isShown(index + 1) && file && file.slug === slug && isMaterial(file.path))
         pane.show(file, true)
     })
   }

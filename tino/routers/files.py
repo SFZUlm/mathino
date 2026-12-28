@@ -17,7 +17,7 @@ from ..dependencies import get_bucket_service, get_collab_manager, get_file_serv
 from ..models import FileCreate, FileEntry, FileOrder, FileSave, FileTransfer, User
 from ..services import word
 from ..services.bucket import BucketService
-from ..services.file import FileService
+from ..services.file import MATERIAL_DIR, FileService
 
 logger = logging.getLogger(__name__)
 
@@ -35,12 +35,14 @@ async def list_files(
 ):
     '''List all files and directories in a bucket (excludes .git and .meta.yml).
 
-    Readers only get the documents and simulations, the only files they can open.
+    Readers only get the documents and the material, the only files they can open.
     '''
     logger.debug('Listing files for %s (user: %s)', slug, user.username)
     files = svc.list_ordered(slug)
     return files if source else [
-        entry for entry in files if entry.type == 'file' and entry.path.endswith(('.typ', '.html'))
+        entry for entry in files if entry.type == 'file' and (
+            entry.path.endswith(('.typ', '.html'))
+            or (entry.path.startswith(f'{MATERIAL_DIR}/') and entry.path.endswith('.pdf')))
     ]
 
 

@@ -1,23 +1,35 @@
 import { t } from './i18n.js'
 
-/** Folder inside every bucket that holds its simulations. */
+/** Folder inside every bucket for simulations and PDF files that its tasks link to. */
 
-export const SIMULATION_DIR = 'simulationen'
+export const MATERIAL_DIR = 'material'
 
 const HTML = '.html'
+const PDF = '.pdf'
 
-/** An address like `binomial.html?n=50`, without a server in front. */
+/** An address like `binomial.html?n=50` or `formulas.pdf`, without a server in front. */
 
-const RELATIVE = /^[^:?#]+\.html(?:\?[^#]*)?$/iu
+const RELATIVE = /^[^:?#]+\.(?:html|pdf)(?:\?[^#]*)?$/iu
 const EXTERNAL = /^(?:https?:|mailto:)/iu
 
 /** Whether a file is a simulation: a web page that is shown beside a task. */
 
 export const isSimulation = path => path.endsWith(HTML)
 
+export const isPdf = path => path.endsWith(PDF)
+
+/** Files that belong into the folder for material. */
+
+export const isMaterial = path => isSimulation(path) || isPdf(path)
+
 export const simulationName = path => path.split('/').pop().slice(0, -HTML.length)
 
 const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+
+/** Address of a PDF file or a part of it: `file`, `pages` or `page/3`. */
+
+export const pdfUrl = ({ path, slug }, part = 'file') => `api/buckets/${encodeURIComponent(slug)}/pdf/${part}/`
+  + path.split('/').map(encodeURIComponent).join('/')
 
 /** Address of a simulation; it can read the colours of MATHINO behind the `#`. */
 
@@ -55,16 +67,18 @@ new MutationObserver(() => {
  */
 
 const numbered = (path, files) => {
-  const base = path.slice(0, -HTML.length)
+  const ending = path.slice(path.lastIndexOf('.'))
+  const base = path.slice(0, -ending.length)
   const numberOf = name => Number(
-    name.startsWith(base) && (/^(?:[_-]| ?\()(\d{1,3})\)?\.html$/u.exec(name.slice(base.length)) || [])[1],
+    name.startsWith(base) && name.endsWith(ending)
+      && (/^(?:[_-]| ?\()(\d{1,3})\)?$/u.exec(name.slice(base.length, -ending.length)) || [])[1],
   )
   return [...files].filter(name => numberOf(name) > 0)
     .sort((nameA, nameB) => numberOf(nameB) - numberOf(nameA))[0] || null
 }
 
 /**
- * Simulations in the bucket with the Typst packages, which all buckets can use.
+ * Material in the bucket with the Typst packages, which all buckets can use.
  * New ones are kept in the bucket of their tasks, unless somebody puts them there.
  */
 
@@ -93,16 +107,16 @@ export class SharedSimulations {
 }
 
 /**
- * The simulation that a link in a file means, seen from the folder of that file:
- * one of the same bucket, else one for all buckets. The folder for simulations
- * need not be named.
+ * The simulation or PDF file that a link in a file means, seen from the folder of that file:
+ * one of the same bucket, else one for all buckets. The folder for
+ * material need not be named.
  */
 
 const target = (app, file, href) => {
   const folder = 'http://bucket/' + file.path.split('/').map(encodeURIComponent).join('/')
   const url = new URL(href, folder)
   const named = decodeURIComponent(url.pathname.slice(1))
-  const inFolder = `${SIMULATION_DIR}/${decodeURIComponent(new URL(href, 'http://bucket/').pathname.slice(1))}`
+  const inFolder = `${MATERIAL_DIR}/${named.split('/').pop()}`
   const find = files => [named, inFolder].find(name => files.has(name))
     || numbered(named, files) || numbered(inFolder, files)
   const own = find(app.fileTree.filesOf(file.slug))
@@ -111,7 +125,7 @@ const target = (app, file, href) => {
 }
 
 /**
- * Follow a link on a page: a simulation opens beside it, a web address in a new
+ * Follow a link on a page: a simulation or a PDF file opens beside it, a web address in a new
  * tab, so that nobody leaves MATHINO by accident.
  */
 
@@ -126,12 +140,12 @@ export const followLink = (app, file, evt) => {
   }
   else if (RELATIVE.test(href)) {
     evt.preventDefault()
-    const { isFound, ...simulation } = target(app, file, href)
+    const { isFound, ...found } = target(app, file, href)
     if (!isFound)
-      app.toast.error(t('There is no simulation “{name}”. Is the file named differently?', { name: simulation.path }))
+      app.toast.error(t('There is no file “{name}” in the material. Is it named differently?', { name: found.path.split('/').pop() }))
     else if (app.viewPanes.isEditorMode)
-      window.open(urlOf(simulation), '_blank', 'noopener')
+      window.open(isPdf(found.path) ? pdfUrl(found) : urlOf(found), '_blank', 'noopener')
     else
-      app.viewPanes.openBeside(simulation)
+      app.viewPanes.openBeside(found)
   }
 }

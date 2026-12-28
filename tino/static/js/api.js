@@ -1,4 +1,5 @@
 import { GitAPI, bucketPath } from './git-api.js'
+import { pdfUrl } from './simulation.js'
 
 /**
  * HTTP client for the TINO REST API.
@@ -191,7 +192,13 @@ export class TinoAPI extends GitAPI {
     return this._fetch('api/groups')
   }
 
-  /** Simulations for all buckets: `{ bucket, paths }`. */
+  /** Sizes of the pages of a PDF file: `{ pages, version }`. */
+
+  pdfPages(slug, path) {
+    return this._fetch(pdfUrl({ path, slug }, 'pages'))
+  }
+
+  /** Material for all buckets: `{ bucket, paths }`. */
 
   simulations() {
     return this._fetch('api/simulations')

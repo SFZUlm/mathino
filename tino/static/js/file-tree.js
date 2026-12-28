@@ -27,7 +27,7 @@ import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
 import { bindLongPress } from './long-press.js'
 import { make } from './dom.js'
-import { SIMULATION_DIR, isSimulation, simulationName } from './simulation.js'
+import { MATERIAL_DIR, isMaterial, isPdf, isSimulation, simulationName } from './simulation.js'
 import { SOLUTION, TASK, canHaveKind, kindOf, pathForKind, shownName, taskPathOf } from './task-kind.js'
 import { taskPaths } from './task-parser.js'
 import { t } from './i18n.js'
@@ -38,7 +38,7 @@ const DOUBLE_CLICK = 2
 
 /** Folders with their own kind of files, in the order in which they are shown. */
 
-const OWN_FOLDERS = [IMAGE_DIR, SIMULATION_DIR]
+const OWN_FOLDERS = [IMAGE_DIR, MATERIAL_DIR]
 const isInOwnFolder = path => OWN_FOLDERS.includes(path.split('/')[0])
 
 /**
@@ -283,7 +283,7 @@ export class FileTree {
     const collapsed = pruneCollapsedPaths(nodes, loadCollapsedPaths(slug))
     const before = this._trees.get(slug)
 
-    // Images and simulations are closed at every start and stay as they are from then on.
+    // Images and material are closed at every start and stay as they are from then on.
     OWN_FOLDERS.forEach(folder => {
       if (!before || before.collapsed.has(folder))
         collapsed.add(folder)
@@ -449,10 +449,10 @@ export class FileTree {
     parent.appendChild(li)
   }
 
-  /** Students open simulations from their tasks, so they don't see the folder. */
+  /** Students open material from their tasks, so they don't see the folder. */
 
   _visibleNodes(slug, nodes) {
-    return this.roleOf(slug) === 'reader' ? nodes.filter(({ path }) => path !== SIMULATION_DIR) : nodes
+    return this.roleOf(slug) === 'reader' ? nodes.filter(({ path }) => path !== MATERIAL_DIR) : nodes
   }
 
   /** Folders that are shown before they exist, so that files can be dropped on them. */
@@ -463,7 +463,7 @@ export class FileTree {
     return slug === this.app.simulations.slug ? [IMAGE_DIR] : OWN_FOLDERS
   }
 
-  /** Put the folders for images and simulations first. */
+  /** Put the folders for images and material first. */
 
   static _withOwnFolders(nodes, offered) {
     const isOwn = node => OWN_FOLDERS.includes(node.path) && node.type === 'directory'
@@ -524,8 +524,8 @@ export class FileTree {
   _buildFolderContent(li, node, collapsed) {
     if (node.path === IMAGE_DIR)
       li.innerHTML = FileTree._imageFolderHtml(this.filesOf(this._renderSlug))
-    else if (node.path === SIMULATION_DIR)
-      li.innerHTML = FileTree._simulationFolderHtml(this.filesOf(this._renderSlug))
+    else if (node.path === MATERIAL_DIR)
+      li.innerHTML = FileTree._materialFolderHtml(this.filesOf(this._renderSlug))
     else
       li.innerHTML = this._folderHtml(node)
     const childList = document.createElement('ul')
@@ -543,13 +543,13 @@ export class FileTree {
       `<span>${t('Images')}</span><span class="image-count">${count}</span></div>`
   }
 
-  static _simulationFolderHtml(filePaths) {
+  static _materialFolderHtml(filePaths) {
     const count = [...filePaths].filter(
-      path => path.startsWith(`${SIMULATION_DIR}/`) && isSimulation(path),
+      path => path.startsWith(`${MATERIAL_DIR}/`) && isMaterial(path),
     ).length
-    return `<div class="folder-header" title="${t('Web pages to try things out')}">${TOGGLE_ICON}` +
-      '<span class="material-symbols-outlined folder-icon">tune</span>' +
-      `<span>${t('Simulations')}</span><span class="image-count">${count}</span></div>`
+    return `<div class="folder-header" title="${t('Simulations and PDF files, to link them in tasks')}">${TOGGLE_ICON}` +
+      '<span class="material-symbols-outlined folder-icon">attach_file</span>' +
+      `<span>${t('Material')}</span><span class="image-count">${count}</span></div>`
   }
 
   _folderHtml(node) {
@@ -591,7 +591,7 @@ export class FileTree {
 
   _fileItemHtml(node) {
     const symbol = (BinaryPreview.isImage(node.path) && 'image')
-      || (isSimulation(node.path) && 'tune') || 'description'
+      || (isSimulation(node.path) && 'tune') || (isPdf(node.path) && 'picture_as_pdf') || 'description'
     const icon = FILE_ICON.replace('description', symbol)
     const name = isSimulation(node.path) ? simulationName(node.name) : shownName(node.name)
     const actions = this._canEditCached ? FileTree._fileActionsHtml(canHaveKind(node.path)) : ''

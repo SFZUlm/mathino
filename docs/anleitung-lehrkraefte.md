@@ -12,7 +12,7 @@ In MATHINO stellst du Aufgaben mit Lösungen für deine Klassen bereit. Die Sch�
 - [Klassen anlegen und Buckets freigeben](#klassen-anlegen-und-buckets-freigeben)
 - [Aufgaben schreiben](#aufgaben-schreiben)
 - [Word-Dokumente umwandeln](#word-dokumente-umwandeln)
-- [Simulationen einbinden](#simulationen-einbinden)
+- [Material verlinken: PDFs und Simulationen](#material-verlinken-pdfs-und-simulationen)
 - [Arbeitspakete, Wünsche und Rückmeldungen](#arbeitspakete-wünsche-und-rückmeldungen)
 - [Aufgabentypen und Tags](#aufgabentypen-und-tags)
 - [Häufige Fragen](#häufige-fragen)
@@ -133,25 +133,29 @@ Mit welchen Zeilen die neuen Dateien beginnen, etwa für Ränder, Schriftgröße
 
 Vergleiche das Ergebnis einmal mit deinem Dokument, vor allem die Formeln. Ältere `.doc`-Dateien speicherst du vorher in Word als `.docx`.
 
-## Simulationen einbinden
+## Material verlinken: PDFs und Simulationen
 
-Eine Simulation ist eine einzelne HTML-Datei, die sich neben der Aufgabe öffnet.
+Im Ordner „Material“ jedes Buckets liegen PDF-Dateien und Simulationen. Eine Simulation ist eine einzelne HTML-Datei.
 
-1. Ziehe die HTML-Datei auf den Bucket mit der Aufgabe. Sie landet dort im Ordner „Simulationen“.
+1. Ziehe die Datei auf den Bucket mit der Aufgabe. Sie landet von selbst im Ordner „Material“.
 2. Öffne die Aufgabe im Editor.
-3. Ziehe die Simulation aus der Liste an die gewünschte Stelle. MATHINO schreibt den Link hinein.
+3. Ziehe die Datei aus der Liste an die gewünschte Stelle. MATHINO schreibt den Link hinein.
 
-Von Hand sieht der Link so aus, auf Wunsch mit Startwerten hinter dem Fragezeichen, wenn die Simulation sie auswertet:
+Du kannst die Datei auch direkt vom Rechner in den Editor ziehen. Ein Klick auf den Link öffnet sie neben der Aufgabe.
+
+Von Hand sehen die Links so aus. Bei einer Simulation sind hinter dem Fragezeichen Startwerte möglich, wenn sie diese auswertet:
 
 ```typst
+#link("formelsammlung.pdf")[Formelsammlung öffnen]
 #link("binomial.html?n=50&p=0.3")[Simulation öffnen]
 ```
 
-Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte.
+Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte, wenn du sie auf den Bucket ziehst.
 
-- Alles muss in dieser einen Datei stehen. Simulationen haben keinen Zugriff auf das Internet, deshalb funktionieren eingebettete GeoGebra-Applets nicht.
-- Die Schüler sehen den Ordner „Simulationen“ nicht. Sie öffnen eine Simulation über den Link in der Aufgabe.
-- Eine Simulation gilt für ihren Bucket. Brauchst du sie in mehreren, ziehe sie auf jeden davon.
+- Die Schüler sehen den Ordner „Material“ nicht in der Liste, dürfen die Dateien darin aber öffnen. Lösungen gehören erst hinein, wenn sie sichtbar sein dürfen.
+- Material gilt für seinen Bucket. Brauchst du es in mehreren, ziehe es auf jeden davon.
+- Eine Simulation muss alles in dieser einen Datei enthalten. Sie hat keinen Zugriff auf das Internet, deshalb funktionieren eingebettete GeoGebra-Applets nicht.
+- Von einem PDF zeigt MATHINO höchstens die ersten 200 Seiten. Herunterladen lässt es sich vollständig.
 
 ## Arbeitspakete, Wünsche und Rückmeldungen
 

@@ -1,6 +1,6 @@
 import { BinaryPreview } from './editor-binary.js'
 import { IMAGE_DIR, ImageManager } from './image-manager.js'
-import { SIMULATION_DIR, isSimulation } from './simulation.js'
+import { MATERIAL_DIR, isMaterial } from './simulation.js'
 import { isWord } from './word-import.js'
 import { t } from './i18n.js'
 
@@ -121,7 +121,7 @@ export class TreeDrag {
   async _transfer(srcPath, target, dropFolder) {
     const source = this.dragBucket
     const isImage = BinaryPreview.isImage(srcPath)
-    const folder = dropFolder || (isImage && IMAGE_DIR) || (isSimulation(srcPath) && SIMULATION_DIR) || ''
+    const folder = dropFolder || (isImage && IMAGE_DIR) || (isMaterial(srcPath) && MATERIAL_DIR) || ''
     const name = srcPath.split('/').pop()
     const label = this.app.bucketDisplayName(target)
     if (!this._savedForTransfer(srcPath, source))
@@ -189,7 +189,7 @@ export class TreeDrag {
     }
   }
 
-  /** Images and simulations go to their folders unless dropped on another specific one. */
+  /** Images and material go to their folders unless dropped on another specific one. */
 
   async _uploadFiles(files, evt) {
     const target = this._targetBucket(evt)
@@ -197,21 +197,21 @@ export class TreeDrag {
     const toGallery = file =>
       BinaryPreview.isImage(file.name) && (!folder || folder === IMAGE_DIR)
     const images = files.filter(toGallery)
-    const toSimulations = file =>
-      isSimulation(file.name) && [IMAGE_DIR, SIMULATION_DIR, ''].includes(folder)
-    const simulations = files.filter(toSimulations).map(ImageManager.cleanFile)
+    const toMaterial = file =>
+      isMaterial(file.name) && [IMAGE_DIR, MATERIAL_DIR, ''].includes(folder)
+    const material = files.filter(toMaterial).map(ImageManager.cleanFile)
     const documents = files.filter(isWord)
-    const others = files.filter(file => !toGallery(file) && !toSimulations(file) && !isWord(file))
+    const others = files.filter(file => !toGallery(file) && !toMaterial(file) && !isWord(file))
     this.app.fileTree.expandBucket(target)
     if (others.length)
       await this.app.api.uploadFiles(target, others, folder)
-    if (simulations.length)
-      await this.app.api.uploadFiles(target, simulations, SIMULATION_DIR)
+    if (material.length)
+      await this.app.api.uploadFiles(target, material, MATERIAL_DIR)
     if (images.length)
       await this.app.images.store(target, images)
     else
       await this.app.fileTree.reloadBuckets([target])
-    if (simulations.length)
+    if (material.length)
       this.app.preview.reloadSimulations(target)
     if (documents.length)
       this.app.wordImport.open(target, documents, folder)

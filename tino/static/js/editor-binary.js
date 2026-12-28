@@ -1,4 +1,5 @@
 import { escapeHtml } from './constants.js'
+import { t } from './i18n.js'
 
 const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp']
 
@@ -41,10 +42,10 @@ export class BinaryPreview {
       `<a class="btn-download" href="${rawUrl}" ` +
       `download="${escapeHtml(name)}">` +
       '<span class="material-symbols-outlined">download</span>' +
-      `Download ${escapeHtml(name)}</a>`
+      `${escapeHtml(t('Download {name}', { name }))}</a>`
     if (BinaryPreview.isImage(path))
       return `<img src="${rawUrl}" alt="${escapeHtml(path)}">${dl}`
-    return `<p>Binary file — cannot be edited here.</p>${dl}`
+    return `<p>${t('This file cannot be edited here.')}</p>${dl}`
   }
 
   /** Check whether a path has an image extension. */
