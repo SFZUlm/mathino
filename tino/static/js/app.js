@@ -18,6 +18,7 @@ import { SearchModal } from './search-modal.js'
 import { SettingsDialog } from './settings-dialog.js'
 import { SharedSimulations } from './simulation.js'
 import { HelpDialog } from './help-dialog.js'
+import { WordImport } from './word-import.js'
 import { StatisticsDialog } from './statistics-dialog.js'
 import { TaskProgress } from './task-progress.js'
 import { TaskTopics } from './task-topics.js'
@@ -106,6 +107,7 @@ class TinoApp {
     this.settingsDialog = new SettingsDialog(this)
     this.statistics = new StatisticsDialog(this)
     this.help = new HelpDialog()
+    this.wordImport = new WordImport(this)
     this.packages = new Packages(this)
     this.wishes = new Wishes(this)
   }

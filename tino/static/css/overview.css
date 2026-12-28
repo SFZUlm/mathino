@@ -2052,3 +2052,21 @@ button.package-task:hover {
 .package-task.sort-after {
   box-shadow: 0 2px 0 var(--accent);
 }
+
+/* ── Word documents ── */
+
+.word-dialog {
+  width: 480px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 48px);
+}
+
+.word-dialog .form-input {
+  width: 100%;
+}
+
+.word-notes {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.5;
+}
