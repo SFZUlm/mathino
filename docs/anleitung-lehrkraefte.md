@@ -192,7 +192,7 @@ Unter **Statistik → Rückmeldung** fragst du eine Klasse, wie bestimmte Aufgab
 
 Beides legst du unter **Einstellungen → Verwaltung** fest.
 
-**Aufgabentypen** haben ein Kürzel, einen Namen und eine Farbe, zum Beispiel „Aku“ für Akustik. MATHINO erkennt den Typ am Namen hinter dem Mittelpunkt oder am Kürzel im Dateinamen. Die Übersicht zeigt nur Typen, die in den gewählten Buckets vorkommen.
+**Aufgabentypen** haben ein Kürzel, einen Namen und eine Farbe, zum Beispiel „Aku“ für Akustik. Du wählst den Typ über den Stift neben der Datei. Erkannt wird er auch am Kürzel im Dateinamen. Die Übersicht zeigt nur Typen, die in den gewählten Buckets vorkommen.
 
 Jede Klasse kann eigene Typen haben: Wähle über der Liste die Klasse und füge sie dort hinzu. Unter **Für alle Klassen** stehen die Typen, die überall gelten. Mit dem Symbol mit den Personen legst du fest, welche Klassen einen Typ haben. In einem Bucket erkennt MATHINO dann nur die Typen der Klassen, für die er freigegeben ist. Solange er für keine Klasse freigegeben ist, erkennt es alle.
 

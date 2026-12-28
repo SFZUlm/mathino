@@ -52,7 +52,7 @@ export class OverviewFind {
     return this._words.length > 0 || this._chosen.size > 0
   }
 
-  /** Show a button for each type that these tasks have, unless all have the same. */
+  /** Show a button for each type that these tasks have, unless none has one. */
 
   render(tasks) {
     this._slugs = [...new Set(tasks.map(({ slug }) => slug))]
@@ -61,7 +61,7 @@ export class OverviewFind {
     const all = this.app.settings ? this.app.settings.topics : []
     const found = [...all, { colour: '', name: t('without type'), short: NO_TOPIC }]
       .filter(({ short }) => used.has(short))
-    const list = found.length > 1 ? found : []
+    const list = found.some(({ short }) => short !== NO_TOPIC) ? found : []
     this._chosen = new Set(list.map(({ short }) => short).filter(short => this._chosen.has(short)))
     this.topics.hidden = !list.length
     this.topics.replaceChildren(...list.map(topic => this._button(topic)))
