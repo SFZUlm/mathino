@@ -9,7 +9,7 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 *English: MATHINO is based on TINO, a collaborative Typst editor, and was changed substantially for use at school: a reader role without access to the source, two previews side by side, and a personal progress overview for every student. Licensed under the AGPL-3.0, like TINO.*
 
-**[Anleitung für Schüler](docs/anleitung-schueler.md)**
+**[Anleitung für Schüler](docs/anleitung-schueler.md)** · **[Anleitung für Lehrkräfte](docs/anleitung-lehrkraefte.md)**
 
 ![Aufgabe und Lösung nebeneinander](bilder/vergleich.png)
 
