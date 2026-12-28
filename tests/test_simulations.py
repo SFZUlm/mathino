@@ -6,11 +6,11 @@ import shutil
 import pytest
 from pypdf import PdfWriter
 
-from tino import config, dependencies
+from tino import config, dependencies, settings
 from tino.models import AccessEntry
 from tino.services.file import FileService
 
-from .conftest import NOBODY, VIEWER
+from .conftest import ADMIN, NOBODY, VIEWER
 
 URL = '/api/buckets/proj/simulation'
 
@@ -123,7 +123,7 @@ def test_pages(pdfs, reader):  # pylint: disable=unused-argument
 @pytest.mark.skipif(not shutil.which('typst'), reason='needs Typst')
 def test_page_as_image(pdfs, reader):  # pylint: disable=unused-argument
     resp = reader.get(f'{PDF}/page/2/material/a.pdf?v=1')
-    assert resp.content.startswith(b'\x89PNG')
+    assert resp.headers['content-type'] == 'image/png'
     assert resp.headers['cache-control'].startswith('private, max-age')
     assert reader.get(f'{PDF}/page/3/material/a.pdf').status_code == 422
     assert reader.get(f'{PDF}/page/0/material/a.pdf').status_code == 422
@@ -145,3 +145,70 @@ def test_former_folders_are_renamed(tmp_path):
     assert svc.read('two', 'material/a.html')['content'] == 'new'
     assert svc.read('two', 'material/b.html')['content'] == 'b'
     assert svc.read('two', 'simulationen/a.html')['content'] == 'old'
+
+
+# ── Pages that are kept ──
+
+
+def _drawn(monkeypatch):
+    calls = []
+    compiler = dependencies.get_compiler_service()
+    real = compiler.pdf_page
+    monkeypatch.setattr(compiler, 'pdf_page', lambda *args: calls.append(args) or real(*args))
+    return calls
+
+
+def _wait():
+    dependencies.get_page_images()._queue.join()  # pylint: disable=protected-access
+
+
+def _keep(is_on):
+    current = settings.load()
+    return current.model_copy(update={'pdf': settings.Pdf(keep_pages=is_on)}).model_dump()
+
+
+@pytest.mark.skipif(not shutil.which('typst'), reason='needs typst')
+def test_pages_are_drawn_once_after_the_upload(seeded, login, monkeypatch):  # pylint: disable=unused-argument
+    calls = _drawn(monkeypatch)
+    admin = login(ADMIN)
+    upload = admin.post('/api/buckets/proj/files/upload?prefix=material',
+                        files={'files': ('neu.pdf', _pdf(), 'application/pdf')})
+    assert upload.status_code == 201
+    _wait()
+    assert len(calls) == 2
+    for _ in range(2):
+        resp = admin.get(f'{PDF}/page/1/material/neu.pdf')
+        assert resp.headers['content-type'] == 'image/webp'
+    files = dependencies.get_file_service()
+    files.upload('proj', 'material/kopie.pdf', files.resolve('proj', 'material/neu.pdf').read_bytes())
+    assert admin.get(f'{PDF}/page/2/material/kopie.pdf').status_code == 200
+    assert len(calls) == 2
+
+
+@pytest.mark.skipif(not shutil.which('typst'), reason='needs typst')
+def test_a_changed_file_gets_new_images(pdfs, login):  # pylint: disable=unused-argument
+    admin = login(ADMIN)
+    before = admin.get(f'{PDF}/page/1/material/a.pdf').content
+    writer = PdfWriter()
+    writer.add_blank_page(width=300, height=50)
+    changed = io.BytesIO()
+    writer.write(changed)
+    dependencies.get_file_service().upload('proj', 'material/a.pdf', changed.getvalue())
+    assert admin.get(f'{PDF}/page/1/material/a.pdf').content != before
+
+
+@pytest.mark.skipif(not shutil.which('typst'), reason='needs typst')
+def test_switching_off_deletes_the_images(pdfs, login):  # pylint: disable=unused-argument
+    admin = login(ADMIN)
+    folder = config.TINO_DATA_DIR / 'pdf-seiten'
+    admin.get(f'{PDF}/page/1/material/a.pdf')
+    assert folder.is_dir()
+    assert admin.put('/api/settings', json=_keep(False)).status_code == 200
+    assert not folder.exists()
+    assert admin.get(f'{PDF}/pages/material/a.pdf').status_code == 200
+    assert admin.get(f'{PDF}/page/1/material/a.pdf').headers['content-type'] == 'image/png'
+    assert not folder.exists()
+    admin.put('/api/settings', json=_keep(True))
+    admin.get(f'{PDF}/pages/material/a.pdf')
+    _wait()
+    assert admin.get(f'{PDF}/page/1/material/a.pdf').headers['content-type'] == 'image/webp'

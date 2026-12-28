@@ -49,6 +49,7 @@ _FACTORIES = (
     dependencies.get_font_service,
     dependencies.get_git_service,
     dependencies.get_notifier,
+    dependencies.get_page_images,
     dependencies.get_search_service,
     dependencies.get_template_service,
 )

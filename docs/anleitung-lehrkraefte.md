@@ -178,6 +178,7 @@ Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die al
 - Material gilt für seinen Bucket. Brauchst du es in mehreren, ziehe es auf jeden davon.
 - Eine Simulation muss alles in dieser einen Datei enthalten. Sie hat keinen Zugriff auf das Internet, deshalb funktionieren eingebettete GeoGebra-Applets nicht.
 - Von einem PDF zeigt MATHINO höchstens die ersten 200 Seiten. Herunterladen lässt es sich vollständig.
+- Damit PDFs schnell aufgehen, bereitet der Server die Seiten gleich nach dem Hochladen vor und hebt sie auf. Abschalten lässt sich das unter **Einstellungen → Verwaltung → PDF-Dateien**, dann löscht er die vorbereiteten Bilder wieder.
 
 ## Arbeitspakete, Wünsche und Rückmeldungen
 

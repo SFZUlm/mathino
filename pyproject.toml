@@ -1,7 +1,7 @@
 [project]
 
 name = 'tino'
-version = '1.50.0'
+version = '1.51.0'
 description = 'MATHINO: math tasks and solutions in Typst for school, based on TINO.'
 readme = 'README.md'
 
@@ -27,6 +27,7 @@ dependencies = [
     'gunicorn==26.2.0',
     'httpx==0.28.1',
     'itsdangerous==2.2.0',
+    'pillow==13.0.0',
     'pycrdt==0.14.13',
     'pycrdt-websocket==0.16.9',
     'pypdf==7.4.2',

@@ -17,10 +17,12 @@ from fastapi.responses import FileResponse, Response
 
 from .. import config
 from ..auth import check_access, get_current_user
-from ..dependencies import get_bucket_service, get_compiler_service, get_file_service
+from ..dependencies import get_bucket_service, get_compiler_service, get_file_service, \
+    get_page_images
 from ..services.bucket import BucketService
 from ..services.compiler import CompilerService
 from ..services.file import MATERIAL_DIR, FileService
+from ..services.page_images import PageImages, media_type
 
 SUFFIX = '.html'
 PDF = '.pdf'
@@ -120,22 +122,25 @@ def read_pdf(target=Depends(_pdf), download: bool = False):
 
 @router.get('/buckets/{slug}/pdf/pages/{path:path}')
 def list_pdf_pages(slug: str, path: str, target=Depends(_pdf),
-                   svc: CompilerService = Depends(get_compiler_service)):
+                   svc: CompilerService = Depends(get_compiler_service),
+                   images: PageImages = Depends(get_page_images)):
     '''Sizes of the pages, and a version that changes with the file.'''
     try:
-        return {'pages': svc.pdf_pages(slug, path), 'version': str(target.stat().st_mtime_ns)}
+        pages = svc.pdf_pages(slug, path)
     except RuntimeError as err:
         raise HTTPException(422, str(err)) from err
+    images.prepare(slug, path, target)
+    return {'pages': pages, 'version': str(target.stat().st_mtime_ns)}
 
 
 @router.get('/buckets/{slug}/pdf/page/{number}/{path:path}')
 def show_pdf_page(slug: str, path: str, number: int = Path(ge=1, le=9999),
-                  v: str = Query('', max_length=30), _target=Depends(_pdf),
-                  svc: CompilerService = Depends(get_compiler_service)):
+                  v: str = Query('', max_length=30), target=Depends(_pdf),
+                  images: PageImages = Depends(get_page_images)):
     '''One page as an image. With a version the browser may keep it.'''
     try:
-        image = svc.pdf_page(slug, path, number)
+        image = images.get(slug, path, target, number)
     except RuntimeError as err:
         raise HTTPException(422, str(err)) from err
-    return Response(image, media_type='image/png', headers={
+    return Response(image, media_type=media_type(image), headers={
         'Cache-Control': 'private, max-age=604800' if v else 'private, no-cache'})

@@ -14,6 +14,7 @@ from .services.compiler import CompilerService
 from .services.file import FileService
 from .services.font import FontService
 from .services.git import GitService
+from .services.page_images import PageImages
 from .services.search import SearchService
 from .services.template import TemplateService
 
@@ -73,6 +74,18 @@ def get_compiler_service() -> CompilerService:
     '''Singleton CompilerService bound to the configured bucket directory.'''
     return CompilerService(config.TINO_BUCKET_DIR, config.TINO_PACKAGE_DIR,
                            config.TINO_FONT_DIR)
+
+
+def _keeps_pages() -> bool:
+    # The settings themselves need this module.
+    from . import settings  # pylint: disable=import-outside-toplevel,cyclic-import
+    return settings.load().pdf.keep_pages
+
+
+@lru_cache
+def get_page_images() -> PageImages:
+    '''Singleton PageImages with its folder beside the buckets.'''
+    return PageImages(config.TINO_DATA_DIR / 'pdf-seiten', get_compiler_service(), _keeps_pages)
 
 
 @lru_cache

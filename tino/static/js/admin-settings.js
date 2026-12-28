@@ -59,6 +59,7 @@ export class AdminSettings {
     this._patterns = make('div', 'settings-patterns')
     this._limits = this._limitRows()
     const word = this._wordRows()
+    const keepPages = this._keepPagesRow()
     this._addPattern = AdminSettings._iconTextButton('add', t('Add another text'), () => this._pattern(''))
     this._result = make('div', 'settings-result')
     this._fill(this.app.settings)
@@ -80,6 +81,9 @@ export class AdminSettings {
       make('h3', 'form-label', t('Word documents')),
       make('p', 'settings-hint', t('Every file made of a Word document begins with these lines, for example for margins, font size and tables. Files that exist already stay as they are.')),
       ...word,
+      make('h3', 'form-label', t('PDF files')),
+      keepPages,
+      make('p', 'settings-hint', t('The server draws every page once and keeps it, so that PDF files open at once for everybody. Switched off, it deletes these images and draws the pages again each time. The PDF files themselves never change.')),
       make('h3', 'form-label', t('Colours')),
       this._colours,
       make('h3', 'form-label', t('API Keys')),
@@ -182,6 +186,12 @@ export class AdminSettings {
     ]
   }
 
+  _keepPagesRow() {
+    const { box, label } = makeTick(t('Keep the pages of PDF files ready'), true)
+    this._keepPages = box
+    return label
+  }
+
   _tag({ colour, id, is_admin_only: isAdminOnly, name }) {
     const row = make('div', 'settings-tag-row')
     row.dataset.id = id || 'tag-' + Math.random().toString(36).slice(2, 10)
@@ -214,9 +224,10 @@ export class AdminSettings {
     }
   }
 
-  _fill({ colours, parts, regularity, tags, topics, word }) {
+  _fill({ colours, parts, pdf, regularity, tags, topics, word }) {
     this._wordHeader.value = word.header
     this._wordOriginal.checked = word.original
+    this._keepPages.checked = pdf.keep_pages
     Object.entries(this._limitInputs).forEach(([key, input]) => {
       input.value = regularity[key]
     })
@@ -270,7 +281,7 @@ export class AdminSettings {
     })
     if (tags.some(({ name }) => !name) || new Set(tags.map(({ name }) => name.toLowerCase())).size < tags.length)
       throw new Error(t('Each tag needs a name of its own.'))
-    return { colours, ...this._readRegularity(), parts, tags, topics, word: { header: this._wordHeader.value, original: this._wordOriginal.checked } }
+    return { colours, ...this._readRegularity(), parts, pdf: { keep_pages: this._keepPages.checked }, tags, topics, word: { header: this._wordHeader.value, original: this._wordOriginal.checked } }
   }
 
   _readRegularity() {

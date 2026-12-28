@@ -18,7 +18,8 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from . import config, membership
 from .auth import get_current_user, is_global_admin, resolve_role
-from .dependencies import get_bucket_service, get_file_service, require_global_admin
+from .dependencies import get_bucket_service, get_file_service, get_page_images, \
+    require_global_admin
 from .models import BucketInfo, User
 from .services.word import DEFAULT_HEADER
 
@@ -97,6 +98,12 @@ class Word(BaseModel):
     '''Suggest to take margins and size of the text from the document.'''
 
 
+class Pdf(BaseModel):
+    '''How PDF files are shown.'''
+    keep_pages: bool = True
+    '''Draw the pages only once, and keep them for everybody.'''
+
+
 class Settings(BaseModel):
     '''Settings for all users.'''
     topics: list[Topic] = Field(max_length=60)
@@ -106,6 +113,7 @@ class Settings(BaseModel):
     tags: list[Tag] = Field(DEFAULT_TAGS, max_length=MAX_TAGS)
     regularity: Regularity = Regularity()
     word: Word = Word()
+    pdf: Pdf = Pdf()
 
     @field_validator('tags')
     @classmethod
@@ -302,10 +310,13 @@ def read_settings(user=Depends(get_current_user)):
 
 
 @router.put('')
-def save_settings(body: Settings, user=Depends(require_global_admin)):
+def save_settings(body: Settings, user=Depends(require_global_admin),
+                  images=Depends(get_page_images)):
     '''Change the settings for everybody.'''
     logger.info('Settings changed (user: %s)', user.username)
     _store(body)
+    if not body.pdf.keep_pages:
+        images.clear()
     return body
 
 

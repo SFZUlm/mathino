@@ -13,12 +13,13 @@ from .. import settings
 from ..auth import check_access
 from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
-    get_notifier, require_editor, require_global_admin, require_reader, require_viewer, source_access
+    get_notifier, get_page_images, require_editor, require_global_admin, require_reader, require_viewer, source_access
 from ..models import FileCreate, FileEntry, FileOrder, FileRelease, FileSave, \
     FileTopic, FileTransfer, User
 from ..services import word
 from ..services.bucket import BucketService
 from ..services.file import MATERIAL_DIR, FileService
+from ..services.page_images import PageImages
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +158,7 @@ async def upload_files(
     user=Depends(require_editor),
     svc: FileService = Depends(get_file_service),
     collab: CollabManager = Depends(get_collab_manager),
+    images: PageImages = Depends(get_page_images),
 ):
     '''Upload one or more binary/text files via multipart form data. ZIP files are extracted.
 
@@ -187,6 +189,9 @@ async def upload_files(
             uploaded.append(path)
 
     await collab.reload_rooms(slug, uploaded)
+    for path in uploaded:
+        if path.endswith('.pdf') and (source := svc.resolve(slug, path)):
+            images.prepare(slug, path, source)
     logger.info('Uploaded %d file(s) to %s (user: %s)', len(uploaded), slug, user.username)
     await get_notifier().notify(slug)
     return {'uploaded': uploaded}
