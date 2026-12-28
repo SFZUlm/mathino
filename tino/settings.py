@@ -16,9 +16,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from . import config
-from .auth import get_current_user
+from . import config, membership
+from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_global_admin
+from .models import BucketInfo, User
 from .services.word import DEFAULT_HEADER
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,8 @@ class Topic(BaseModel):
     short: str = Field(pattern=r'^[^\W_]{1,12}$')
     name: str = Field(min_length=1, max_length=60)
     colour: str = Field(pattern=r'^#[0-9a-f]{6}$')
+    classes: list[Annotated[str, Field(max_length=100)]] = Field([], max_length=100)
+    '''Classes that have this type; without any it is for all of them.'''
 
     @field_validator('name', mode='before')
     @classmethod
@@ -169,6 +172,39 @@ def _store(settings: Settings) -> None:
         os.replace(name, _file())
 
 
+# ── Classes ──
+
+
+def for_bucket(settings: Settings, bucket: BucketInfo | None) -> Settings:
+    '''The settings with only those types that the classes of a bucket have.
+
+    As long as no class may open the bucket it is still being prepared, so all
+    types are found in it.
+    '''
+    if bucket is None or not any(topic.classes for topic in settings.topics):
+        return settings
+    classes = {
+        name for name in membership.classes()
+        if resolve_role(User(username='', email='', groups=membership.groups_of_class(name)),
+                        bucket.access, bucket.slug) is not None
+    }
+    if not classes:
+        return settings
+    return settings.model_copy(update={'topics': [
+        topic for topic in settings.topics if not topic.classes or classes.intersection(topic.classes)]})
+
+
+def rename_class(old: str, new: str | None) -> None:
+    '''A class has another name, or is none any more. A type left without one is for all.'''
+    settings = load()
+    if not any(old in topic.classes for topic in settings.topics):
+        return
+    _store(settings.model_copy(update={'topics': [
+        topic.model_copy(update={'classes': [
+            new if name == old else name for name in topic.classes if new or name != old]})
+        for topic in settings.topics]}))
+
+
 # ── Reading tasks ──
 
 _TITLE = re.compile(r'// [^:]+: (.+?)(?: \([^()]*\))?')
@@ -225,9 +261,13 @@ def describe(source: str, path: str, settings: Settings) -> dict:
 
 
 @router.get('')
-def read_settings(_user=Depends(get_current_user)):
-    '''Types of tasks and texts that mark their parts.'''
-    return load()
+def read_settings(user=Depends(get_current_user)):
+    '''Types of tasks and texts that mark their parts. Only administrators see the classes.'''
+    settings = load()
+    if is_global_admin(user):
+        return settings
+    return settings.model_copy(update={
+        'topics': [topic.model_copy(update={'classes': []}) for topic in settings.topics]})
 
 
 @router.put('')
@@ -250,11 +290,12 @@ def check_settings(body: Settings, _user=Depends(require_global_admin),
     '''Try settings without saving them: what would be found in the tasks of all buckets?'''
     result = {'tasks': 0, 'without_parts': [], 'parts': 0, 'topics': {}}
     for bucket in buckets.list():
+        current = for_bucket(body, bucket)
         for entry in files.list(bucket.slug):
             if entry.type != 'file' or not entry.path.endswith('-A.typ'):
                 continue
             source = (files.read(bucket.slug, entry.path) or {}).get('content') or ''
-            found = describe(source, entry.path, body)
+            found = describe(source, entry.path, current)
             parts = sum(len(section['parts']) for section in found['sections'])
             result['tasks'] += 1
             result['parts'] += parts

@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-from .. import config, membership, packages
+from .. import config, membership, packages, settings
 from ..auth import resolve_role
 from ..dependencies import get_bucket_service, require_global_admin
 from ..models import User
@@ -103,8 +103,11 @@ def save_group(body: Group, user=Depends(require_global_admin),
     if body.old_name not in (None, body.name):
         _rename_in_buckets(buckets, body.old_name, body.name, user)
         packages.rename_group(body.old_name, body.name)
+        settings.rename_class(body.old_name, body.name)
     if body.is_class is not None:
         membership.set_class(body.name, body.is_class, body.look and body.look.model_dump())
+        if not body.is_class:
+            settings.rename_class(body.name, None)
     logger.info('Group saved: %s (user: %s)', body.name, user.username)
     return _overview(buckets)
 
@@ -138,6 +141,8 @@ def mark_class(body: ClassMark, user=Depends(require_global_admin),
     if body.name in config.TINO_ADMIN_GROUPS:
         raise HTTPException(409, 'Administrators are no class')
     membership.set_class(body.name, body.is_class, body.look and body.look.model_dump())
+    if not body.is_class:
+        settings.rename_class(body.name, None)
     logger.info('Class %s: %s (user: %s)', body.name, body.is_class, user.username)
     return _overview(buckets)
 
@@ -149,6 +154,7 @@ def delete_group(name: str, user=Depends(require_global_admin),
     if name not in membership.own_groups():
         raise HTTPException(404, 'Group not found')
     membership.delete_group(name)
+    settings.rename_class(name, None)
     logger.info('Group deleted: %s (user: %s)', name, user.username)
     return _overview(buckets)
 

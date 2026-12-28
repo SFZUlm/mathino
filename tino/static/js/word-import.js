@@ -114,7 +114,7 @@ export class WordImport {
       [TASK, t('Task (-A)')], [SOLUTION, t('Solution (-L)')], [CONTENT, t('Content')],
     ], (IS_SOLUTION.test(base) && SOLUTION) || (IS_CONTENT.test(base) && CONTENT) || TASK)
     this._topic = WordImport._select(t('Type of task'), [
-      ['', t('no type')], ...this.app.topics.all.map(({ name, short }) => [short, name]),
+      ['', t('no type')], ...this.app.topics.forBucket(this._slug).map(({ name, short }) => [short, name]),
     ], '')
     const { box, label } = makeTick(t('Take margins and font size from the Word document'), this.app.settings.word.original)
     this._original = box

@@ -1,7 +1,7 @@
+import { TopicList } from './topic-list.js'
 import { make, makeTick } from './dom.js'
 import { t } from './i18n.js'
 
-const NEW_COLOUR = '#a05cff'
 const NEW_TAG_COLOUR = '#12a594'
 const MAX_PATTERNS = 5
 
@@ -48,12 +48,12 @@ export class AdminSettings {
 
   constructor(app) {
     this.app = app
+    this._topics = new TopicList(app)
   }
 
   /** @returns {HTMLElement[]} Contents of the tab with the saved settings. */
 
   render() {
-    this._topics = make('div', 'settings-topics')
     this._colours = this._colourRows()
     this._tags = make('div', 'settings-topics')
     this._patterns = make('div', 'settings-patterns')
@@ -65,8 +65,7 @@ export class AdminSettings {
     return [
       make('h3', 'form-label', t('Types of tasks')),
       make('p', 'settings-hint', t('MATHINO finds the type behind the middle dot in the header of a task (“· Analysis”) or by the short name in the file name (“2024-Ana-1-A”).')),
-      this._topics,
-      AdminSettings._iconTextButton('add', t('Add type'), () => this._topic({ colour: NEW_COLOUR, name: '', short: '' }).focus()),
+      this._topics.root,
       make('h3', 'form-label', t('Parts of a task')),
       make('p', 'settings-hint', t('This text at the start of a line marks a part that gets its own traffic light. {x} stands for its name, for example #teil("{x}") or *{x})*.')),
       this._patterns,
@@ -226,27 +225,9 @@ export class AdminSettings {
     this._accent.value = colours.accent || colourOf('--default-accent')
     this._logo.value = colours.logo || this._accent.value
     this._frame.value = colours.frame
-    this._topics.replaceChildren()
     this._patterns.replaceChildren()
-    topics.forEach(topic => this._topic(topic))
+    this._topics.fill(topics)
     parts.forEach(pattern => this._pattern(pattern))
-  }
-
-  _topic({ colour, name, short }) {
-    const row = make('div', 'settings-topic')
-    const picker = make('input', '')
-    picker.type = 'color'
-    picker.value = colour
-    picker.title = t('Colour')
-    picker.setAttribute('aria-label', t('Colour'))
-    const shortInput = textInput(short, { 'aria-label': t('Short name'), 'maxlength': 12, 'placeholder': t('Short name') })
-    row.append(
-      picker, shortInput,
-      textInput(name, { 'aria-label': t('Meaning'), 'maxlength': 60, 'placeholder': t('Meaning') }),
-      iconButton('delete', t('Delete'), () => row.remove()),
-    )
-    this._topics.append(row)
-    return shortInput
   }
 
   _pattern(value) {
@@ -273,15 +254,8 @@ export class AdminSettings {
   /** What was entered; throws an error with an explanation if it is not valid. */
 
   _read() {
-    const topics = [...this._topics.children].map(row => {
-      const [colour, short, name] = [...row.querySelectorAll('input')].map(input => input.value.trim())
-      return { colour, name, short }
-    })
+    const topics = this._topics.read()
     const parts = [...this._patterns.querySelectorAll('input')].map(input => input.value.trim())
-    if (topics.some(({ name, short }) => !name || !/^[\p{L}\p{N}]+$/u.test(short)))
-      throw new Error(t('Each type needs a meaning and a short name of letters and digits.'))
-    if (new Set(topics.map(({ short }) => short.toLowerCase())).size < topics.length)
-      throw new Error(t('Every short name may be used only once.'))
     if (parts.some(text => text.split('{x}').length !== 2 || text === '{x}'))
       throw new Error(t('Each text needs {x} exactly once and something else around it.'))
     const [accent, logo, frame] = [this._accent, this._logo, this._frame].map(({ value }) => value)

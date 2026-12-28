@@ -154,9 +154,9 @@ def read_progress(slug: str, user=Depends(require_member)):
 
 @router.get('/tasks')
 def read_tasks(slug: str, _user=Depends(require_member), source=Depends(source_access),
-               files=Depends(get_file_service)):
+               files=Depends(get_file_service), buckets=Depends(get_bucket_service)):
     '''Title, topic and names of the parts of every document, but not its text.'''
-    current = settings.load()
+    current = settings.for_bucket(settings.load(), buckets.get(slug))
     locked = {} if source else files.releases.times(slug)
     return {
         entry.path: settings.describe(
@@ -179,7 +179,8 @@ def _searchable(source: str) -> str:
 
 @router.get('/find')
 def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_member),
-               source=Depends(source_access), files=Depends(get_file_service)):
+               source=Depends(source_access), files=Depends(get_file_service),
+               buckets=Depends(get_bucket_service)):
     '''Paths of the tasks that have all words in their name, title, type, text or solution.
 
     Readers may use it, too: it only tells about text that they can see anyway.
@@ -187,7 +188,7 @@ def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_
     words = _plain(q).split()
     if not words:
         return []
-    current = settings.load()
+    current = settings.for_bucket(settings.load(), buckets.get(slug))
     names = {topic.short: topic.name for topic in current.topics}
     found = []
     locked = {} if source else files.releases.times(slug)

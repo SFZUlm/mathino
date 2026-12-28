@@ -2146,3 +2146,56 @@ button.package-task:hover {
   font-size: calc(14px * var(--font-scale));
   color: var(--text-muted);
 }
+
+/* ── Types of tasks by class ── */
+
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.topic-list .settings-topics {
+  width: 100%;
+}
+
+.settings-topic.has-classes {
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 2.4fr) 28px 28px;
+}
+
+.topic-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topic-tabs[hidden] {
+  display: none;
+}
+
+.topic-tab {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--own, var(--border));
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: calc(12px * var(--font-scale));
+  cursor: pointer;
+}
+
+.topic-tab.active {
+  border-color: var(--own, var(--accent));
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Opened from the settings, so above them. */
+.tree-new-menu.topic-classes {
+  z-index: 1200;
+  right: auto;
+  width: max-content;
+  max-width: 280px;
+}

@@ -43,6 +43,18 @@ export class Classes {
     return this._current ? [this._name] : []
   }
 
+  /** All classes: `{ name, short, colour, buckets }`; empty for anybody but administrators. */
+
+  get all() {
+    return this._list
+  }
+
+  /** Names of the classes that may open a bucket. */
+
+  ofBucket(slug) {
+    return this._list.filter(({ buckets }) => buckets.includes(slug)).map(({ name }) => name)
+  }
+
   /** Whether a bucket belongs to what is chosen. */
 
   has(slug) {

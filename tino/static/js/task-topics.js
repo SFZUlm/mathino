@@ -32,10 +32,12 @@ export class TaskTopics {
     await this.app.fileTree.reloadTopics()
   }
 
-  /** All topics, in the order of the settings. */
+  /** Topics that tasks of a bucket can have, in the order of the settings. */
 
-  get all() {
-    return this._list
+  forBucket(slug) {
+    const classes = this.app.classes.ofBucket(slug)
+    return this._list.filter(topic => !classes.length || !topic.classes.length
+      || topic.classes.some(name => classes.includes(name)))
   }
 
   /** Name, icon and colour of a topic, for tasks without one the defaults. */

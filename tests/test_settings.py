@@ -4,10 +4,11 @@ import json
 
 import pytest
 
-from tino import settings
+from tino import dependencies, membership, settings
+from tino.models import AccessEntry
 from tino.settings import DEFAULTS, Settings, describe
 
-from .conftest import ADMIN, EDITOR, NOBODY
+from .conftest import ADMIN, EDITOR, NOBODY, VIEWER
 
 URL = '/api/settings'
 BODY = DEFAULTS.model_dump()
@@ -37,7 +38,7 @@ def test_only_admins_may_change_them(client, login):
     new = BODY | {'topics': [{'short': 'Alg', 'name': ' Algebra ', 'colour': '#AA00FF'}]}
     assert client.put(URL, json=new).status_code == 200
     assert client.get(URL).json()['topics'] == [
-        {'short': 'Alg', 'name': 'Algebra', 'colour': '#aa00ff'}]
+        {'short': 'Alg', 'name': 'Algebra', 'colour': '#aa00ff', 'classes': []}]
 
 
 def test_broken_file_falls_back_to_the_defaults(client, login, data_dir):
@@ -124,3 +125,47 @@ def test_old_settings_still_work(client, login, data_dir):
     assert login(NOBODY).get(URL).json() == BODY
     assert login(ADMIN).put(URL, json=old | {'holidays': holidays}).status_code == 200
     assert 'holidays' not in client.get(URL).json()
+
+
+# ── Types of tasks by class ──
+
+
+def _with_classes(**classes):
+    return DEFAULTS.model_copy(update={'topics': [
+        topic.model_copy(update={'classes': classes.get(topic.short, [])}) for topic in DEFAULTS.topics]})
+
+
+def test_types_belong_to_classes(app_env, acl_bucket, login):  # pylint: disable=unused-argument
+    buckets = dependencies.get_bucket_service()
+    chosen = _with_classes(Ana=['7c'], Geom=['K1', '7c'])
+
+    def shorts(slug):
+        return [topic.short for topic in settings.for_bucket(chosen, buckets.get(slug)).topics]
+
+    buckets.create('physik', access=[AccessEntry(group='7c', role='reader')])
+    buckets.create('mathe', access=[AccessEntry(group='schule', role='reader')])
+    assert shorts('mathe') == ['Ana', 'Geom', 'Sto']
+    membership.set_class('7c', True)
+    membership.save_group('K1', [], ['schule'], None)
+    membership.set_class('K1', True)
+    assert shorts('physik') == ['Ana', 'Geom', 'Sto']
+    assert shorts('mathe') == ['Geom', 'Sto']
+    assert shorts(acl_bucket) == ['Ana', 'Geom', 'Sto']
+
+    settings._store(chosen)  # pylint: disable=protected-access
+    dependencies.get_file_service().write('mathe', 'x-A.typ', 'x #sym.dot.c Analysis')
+    assert login(ADMIN).get('/api/buckets/mathe/progress/tasks').json()['x-A.typ']['topic'] == ''
+    assert login(VIEWER).get(URL).json()['topics'][0]['classes'] == []
+    assert login(ADMIN).get(URL).json()['topics'][0]['classes'] == ['7c']
+
+
+def test_types_follow_the_name_of_a_class(app_env):  # pylint: disable=unused-argument
+    settings._store(_with_classes(Ana=['7c'], Geom=['K1', '7c']))  # pylint: disable=protected-access
+
+    def classes():
+        return [topic.classes for topic in settings.load().topics]
+
+    settings.rename_class('7c', '8c')
+    assert classes() == [['8c'], ['K1', '8c'], []]
+    settings.rename_class('8c', None)
+    assert classes() == [[], ['K1'], []]

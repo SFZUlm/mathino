@@ -100,6 +100,8 @@ export class BucketVisibility extends Popup {
     try {
       this._bucket = await this.app.api.updateBucket(this._bucket.slug, { access })
       await this.app.classes.load()
+      if (this.app.settings.topics.some(({ classes }) => classes.length))
+        await this.app.useSettings(this.app.settings)
     }
     catch (err) {
       this.app.toast.error(err.message)
