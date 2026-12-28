@@ -25,6 +25,10 @@ export class EditorManager {
     this.toolbar = new EditorToolbar(app)
     this.binary = new BinaryPreview(app, this.toolbar)
     this.collab = new EditorCollab(app)
+
+    /** Lines about title, topic and parts as they were saved, by `bucket/path`. */
+
+    this._heads = new Map()
   }
 
   /**
@@ -128,6 +132,7 @@ export class EditorManager {
       this.app.fileBuffers[path] = loaded.content
       this.app.fileMtimes[path] = loaded.modified
     }
+    this._heads.set(this.app.bucket + '/' + path, this.app.topics.headOf(loaded.content))
     this._showTextEditor(loaded.content)
   }
 
@@ -155,10 +160,23 @@ export class EditorManager {
     if (!this.app.bucket || !path || BinaryPreview.isImage(path) || !(path in this.app.fileBuffers))
       return
     const content = this.app.fileBuffers[path]
-    const result = await this.app.api.saveFile(this.app.bucket, path, content)
+    const slug = this.app.bucket
+    const result = await this.app.api.saveFile(slug, path, content)
     this.app.fileMtimes[path] = result.modified
     this.app.dirty.delete(path)
+    this._rereadHead(slug, path, content)
     await this._refreshAfterSave()
+  }
+
+  /** Another title, topic or part has to show in the list and in the overview. */
+
+  _rereadHead(slug, path, content) {
+    const head = this.app.topics.headOf(content)
+    if (this._heads.get(slug + '/' + path) === head)
+      return
+    this._heads.set(slug + '/' + path, head)
+    this.app.topics.reread(slug)
+    this.app.overview.reread(slug)
   }
 
   async _refreshAfterSave() {

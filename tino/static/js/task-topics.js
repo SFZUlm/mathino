@@ -75,6 +75,28 @@ export class TaskTopics {
     this.app.fileTree.refreshDots()
   }
 
+  /**
+   * The lines of a file that tell its title, topic and parts, as one text: only
+   * if they change something has to be read again.
+   */
+
+  headOf(content) {
+    const starts = (this.app.settings ? this.app.settings.parts : []).map(text => text.split('{x}')[0].trim())
+    return content.split('\n')
+      .filter((line, index) => !index || /·|#sym\.dot\.c|\*Aufgabe /u.test(line) || starts.some(start => line.trimStart().startsWith(start)))
+      .join('\n')
+  }
+
+  /** Such lines were changed in a bucket: ask for its topics again. */
+
+  async reread(slug) {
+    const outlines = await this.app.progress.outlines(slug).catch(() => null)
+    if (!outlines)
+      return
+    Object.entries(outlines).forEach(([path, { topic }]) => this._topics.set(slug + '/' + path, topic))
+    this.app.fileTree.refreshDots()
+  }
+
   /** Icon and colour of a file in the tree. Solutions are indented. */
 
   mark(item, slug, path) {

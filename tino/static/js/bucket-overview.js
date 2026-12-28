@@ -285,6 +285,13 @@ export class BucketOverview {
       this._load([slug])
   }
 
+  /** Titles, topics or parts of tasks were changed. */
+
+  reread(slug) {
+    if (this.isOpen && this._groups.has(slug))
+      this._load([slug])
+  }
+
   _signatureOf(slug) {
     return JSON.stringify(taskPaths(this.app.fileTree.orderedFiles(slug)))
   }
