@@ -138,6 +138,7 @@ export const GERMAN = {
   'Administrators': 'Administratoren',
   'Classes and buckets': 'Klassen und Buckets',
   'Buckets': 'Buckets',
+  '(+ solutions: {count})': '(+ Lösungen: {count})',
   '1 file marked': '1 Datei markiert',
   '{count} files marked': '{count} Dateien markiert',
   'Into the trash': 'In den Papierkorb',

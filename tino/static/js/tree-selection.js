@@ -18,6 +18,10 @@ export class TreeSelection {
     this._slug = null
     this._paths = new Set()
     this._last = null
+
+    /** Whether the last file was clicked without a key, so it is not marked yet. */
+
+    this._isStart = true
     this._bar = make('div', 'selection-bar')
     this._bar.hidden = true
     this._bar.setAttribute('role', 'status')
@@ -55,13 +59,29 @@ export class TreeSelection {
     return [...new Set([...this._paths, ...solutions])]
   }
 
-  /** Mark a file or not any more. In another folder this starts anew. */
+  /** Before the first click the open file is the one to begin with. */
+
+  _findStart(slug) {
+    if (!this._last && slug === this.app.bucket)
+      Object.assign(this, { _last: this.app.currentFile, _slug: slug })
+  }
+
+  /**
+   * Mark a file or not any more. In another folder this starts anew. The file that
+   * was clicked before without a key looks marked, so it is one of them.
+   */
 
   toggle(slug, path) {
-    if (this._slug !== slug || !this._paths.size || folderOf(path) !== folderOf(this._last))
+    if (this._isStart)
+      this._findStart(slug)
+    const isBeside = this._slug === slug && Boolean(this._last) && folderOf(path) === folderOf(this._last)
+    if (!isBeside)
       this._paths.clear()
+    else if (this._isStart && this._last !== path && this.app.fileTree.filesOf(slug).has(this._last))
+      this._paths.add(this._last)
     this._slug = slug
     this._last = path
+    this._isStart = false
     if (!this._paths.delete(path))
       this._paths.add(path)
     this._show()
@@ -73,6 +93,7 @@ export class TreeSelection {
     this.clear()
     this._slug = slug
     this._last = path
+    this._isStart = true
   }
 
   /**
@@ -81,8 +102,7 @@ export class TreeSelection {
    */
 
   extend(slug, path) {
-    if (!this._last && slug === this.app.bucket)
-      Object.assign(this, { _last: this.app.currentFile, _slug: slug })
+    this._findStart(slug)
     const rows = this._rowsBeside(slug, path)
     const from = this._slug === slug ? rows.indexOf(this._last) : -1
     if (from < 0) {
@@ -91,6 +111,7 @@ export class TreeSelection {
     }
     const ends = [from, rows.indexOf(path)].sort((one, two) => one - two)
     this._paths = new Set(rows.slice(ends[0], ends[1] + 1))
+    this._isStart = false
     this._show()
   }
 
@@ -101,6 +122,8 @@ export class TreeSelection {
   }
 
   clear() {
+    this._last = null
+    this._isStart = false
     if (!this._paths.size)
       return
     this._paths.clear()
@@ -145,8 +168,10 @@ export class TreeSelection {
       el.addEventListener('click', onClick)
       return el
     }
+    const solutions = this.all.length - size
     this._bar.replaceChildren(
-      make('span', '', size === 1 ? t('1 file marked') : t('{count} files marked', { count: size })),
+      make('span', '', (size === 1 ? t('1 file marked') : t('{count} files marked', { count: size }))
+        + (solutions ? ' ' + t('(+ solutions: {count})', { count: solutions }) : '')),
       button('delete', t('Into the trash'), () => this.app.fileTree.actions.trash(this._slug, this.all)),
       button('close', t('Mark none'), () => this.clear()),
     )
