@@ -22,30 +22,47 @@ export class FileMenu extends Popup {
   /**
    * @param {HTMLElement} button - The menu opens below it.
    * @param {string} path - Path of the file.
-   * @param {{ onKind: Function, onRelease: Function|null, onRename: Function, releaseText: string }} actions - What the items do.
+   * @param {{ onKind: Function, onRelease: Function|null, onRename: Function, onTopic: Function, releaseText: string, topic: string, topics: object[] }} actions - What the items do.
    */
 
-  open(button, path, { onKind, onRelease, onRename, releaseText }) {
-    const label = document.createElement('div')
-    label.className = 'file-menu-label'
-    label.textContent = t('This file is')
+  open(button, path, { onKind, onRelease, onRename, onTopic, releaseText, topic, topics }) {
     const current = kindOf(path)
     this._menu.replaceChildren(
       this._item('edit', t('Rename…'), onRename),
       ...onRelease ? [this._item('lock_clock', releaseText, onRelease)] : [],
-      label,
-      ...KINDS.map(({ kind, text }) => {
-        const isCurrent = kind === current
-        const item = this._item(
-          isCurrent ? 'radio_button_checked' : 'radio_button_unchecked', text,
-          () => isCurrent || onKind(kind),
-        )
-        item.setAttribute('role', 'menuitemradio')
-        item.setAttribute('aria-checked', String(isCurrent))
-        return item
-      }),
+      FileMenu._label(t('This file is')),
+      ...KINDS.map(({ kind, text }) => this._choice(text, kind === current, () => onKind(kind))),
+      ...topics.length ? [
+        FileMenu._label(t('Type of task')),
+        ...topics.map(item => {
+          const choice = this._choice(item.name, item.short === topic, () => onTopic(item.short))
+          choice.classList.add('topic-choice')
+          choice.style.setProperty('--topic', item.colour)
+          return choice
+        }),
+        this._choice(t('no type'), !topic, () => onTopic('')),
+      ] : [],
     )
     this.show(button)
+  }
+
+  static _label(text) {
+    const label = document.createElement('div')
+    label.className = 'file-menu-label'
+    label.textContent = text
+    return label
+  }
+
+  /** One of several items of which one is chosen. */
+
+  _choice(text, isCurrent, onChoose) {
+    const item = this._item(
+      isCurrent ? 'radio_button_checked' : 'radio_button_unchecked', text,
+      () => isCurrent || onChoose(),
+    )
+    item.setAttribute('role', 'menuitemradio')
+    item.setAttribute('aria-checked', String(isCurrent))
+    return item
   }
 
   _item(icon, text, onClick) {

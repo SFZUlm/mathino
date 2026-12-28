@@ -1001,8 +1001,26 @@ export class FileTree {
       onKind: kind => this.runIn(slug, () => this.actions.setKind(filePath, kind)),
       onRelease: hasRelease ? () => this._editRelease(slug, target) : null,
       onRename,
+      onTopic: topic => this._setTopic(slug, filePath, topic),
       releaseText: until ? t('Solution locked until {time}', { time: timeText(until) }) : t('Lock the solution…'),
+      topic: this.app.topics.of(slug, filePath),
+      topics: kindOf(filePath) === SOLUTION ? [] : this.app.topics.forBucket(slug),
     })
+  }
+
+  /** The server writes the topic into the file, which may be open here. */
+
+  async _setTopic(slug, path, topic) {
+    try {
+      await this.app.api.setTopic(slug, path, topic)
+      if (slug === this.app.bucket && path !== this.app.currentFile && !this.app.dirty.has(path))
+        delete this.app.fileBuffers[path]
+      await this.app.topics.reread(slug)
+      this.app.overview.reread(slug)
+    }
+    catch (err) {
+      this.app.toast.error(err.message)
+    }
   }
 
 }

@@ -114,6 +114,12 @@ class FileRelease(BaseModel):
     time: AwareDatetime | None = None
 
 
+class FileTopic(BaseModel):
+    '''Short name of the topic of a file; empty for none.'''
+    path: str = Field(min_length=1, max_length=500)
+    topic: str = Field('', max_length=40)
+
+
 class FileOrder(BaseModel):
     '''Names in a folder in the order of the list.'''
     folder: str = Field('', max_length=1000)

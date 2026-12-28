@@ -287,7 +287,7 @@ export const GERMAN = {
   'Login': 'Anmeldung',
   'Logout': 'Abmelden',
   'MATHINO does not answer. Please start it again on the server.': 'MATHINO antwortet nicht. Bitte starte es auf dem Server neu.',
-  'MATHINO finds the type behind the middle dot in the header of a task (“· Analysis”) or by the short name in the file name (“2024-Ana-1-A”).': 'MATHINO erkennt den Typ hinter dem Mittelpunkt im Kopf der Aufgabe („· Analysis“) oder am Kürzel im Dateinamen („2024-Ana-1-A“).',
+  'You choose the type of a file with the pen beside it in the list. MATHINO writes it into the file as “// Typ: Ana”. It also finds it behind a middle dot in the header (“· Analysis”) or by the short name in the file name (“2024-Ana-1-A”).': 'Den Typ einer Datei wählst du in der Liste über den Stift daneben. MATHINO schreibt ihn als „// Typ: Ana“ in die Datei. Erkannt wird er auch hinter einem Mittelpunkt im Kopf („· Analysis“) oder am Kürzel im Dateinamen („2024-Ana-1-A“).',
   'MATHINO is based on': 'MATHINO basiert auf',
   'MATHINO is free software: everybody may use, study, change and share it under the terms of this license.': 'MATHINO ist freie Software: Jeder darf es unter den Bedingungen dieser Lizenz nutzen, untersuchen, verändern und weitergeben.',
   'MATHINO starts again now, that takes a few seconds. Afterwards everybody has to log in.': 'MATHINO startet jetzt neu, das dauert ein paar Sekunden. Danach muss sich jeder anmelden.',

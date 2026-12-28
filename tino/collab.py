@@ -236,6 +236,27 @@ class CollabManager:
                 if room:
                     self._sync_room_to_disk(room, slug, path)
 
+    async def change(self, slug: str, path: str, edit) -> bool:
+        '''Change the text of a file with *edit*, also for those who have it open.
+
+        Edits in the room that are not on disk yet are kept.
+        '''
+        async with self._get_lock((slug, path)):
+            room = self._rooms.get((slug, path))
+            if room:
+                source = str(room.ydoc.get('content', type=Text))
+            else:
+                found = self.file_service.read(slug, path)
+                if not found or found.get('content') is None:
+                    return False
+                source = found['content']
+            text = edit(source)
+            if text != source:
+                self.file_service.write(slug, path, text)
+                if room:
+                    self._sync_room_to_disk(room, slug, path)
+            return True
+
     def _sync_room_to_disk(self, room, slug, path):
         '''Replace the room's YText with the current content on disk.'''
         result = self.file_service.read(slug, path)

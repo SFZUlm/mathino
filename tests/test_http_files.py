@@ -280,3 +280,18 @@ def test_who_may_lock_what(login, pupil):  # pylint: disable=unused-argument
     assert _lock(login, path='bild.png').status_code == 400
     assert _lock(login, path='../x-L.typ').status_code == 400
     assert _lock(login, '2999-01-12T08:00:00').status_code == 422
+
+
+# ── Topics ──
+
+def test_set_topic(login, pupil):
+    url = f'{BASE}/topic'
+    assert pupil().post(url, json={'path': 'x-A.typ', 'topic': 'Ana'}).status_code == 403
+    teacher = login(EDITOR)
+    assert teacher.post(url, json={'path': 'x-A.typ', 'topic': 'Ana'}).status_code == 204
+    assert teacher.get(f'{BASE}/x-A.typ').json()['content'] == '// Typ: Ana\n= Aufgabe'
+    assert teacher.post(url, json={'path': 'x-A.typ'}).status_code == 204
+    assert teacher.get(f'{BASE}/x-A.typ').json()['content'] == '= Aufgabe'
+    for path, topic, status in (('x-A.typ', 'Nix', 400), ('x.png', 'Ana', 400), ('y.typ', 'Ana', 404),
+                                ('../x.typ', 'Ana', 404)):
+        assert teacher.post(url, json={'path': path, 'topic': topic}).status_code == status

@@ -70,9 +70,35 @@ def test_invalid(login, values):
     ('', 'a/2023-Ana-3-A.typ', 'Ana'),
     ('', '2023-geom2-A.typ', 'Geom'),
     ('', 'Ana/Banane-A.typ', ''),
+    ('// Typ: Ana', 'x-A.typ', 'Ana'),
+    ('// x: Titel\n//typ:  analysis ', 'x-A.typ', 'Ana'),
+    ('// Typ: Geom\nTeil · Analysis', 'x-Sto-A.typ', 'Geom'),
+    ('// Typ: -\nTeil · Analysis', 'x-Sto-A.typ', ''),
+    ('// Typ: Quatsch', 'x-Sto-A.typ', 'Sto'),
 ])
 def test_topic(source, path, topic):
     assert describe(source, path, DEFAULTS)['topic'] == topic
+
+
+@pytest.mark.parametrize('source, path, topic, result', [
+    ('= Text', 'x.typ', 'Ana', '// Typ: Ana\n= Text'),
+    ('', 'x.typ', 'Ana', '// Typ: Ana\n'),
+    ('// x: Titel\n= Text', 'x.typ', 'Ana', '// x: Titel\n// Typ: Ana\n= Text'),
+    ('// · Sto\n= Text', 'x.typ', 'Ana', '// Typ: Ana\n= Text'),
+    ('// x: Titel\n// Typ: Sto\n= Text', 'x.typ', '', '// x: Titel\n= Text'),
+    ('// Typ: Sto\n= Text', 'x-Ana.typ', '', '// Typ: -\n= Text'),
+    ('// · wichtig', 'x.typ', 'Sto', '// Typ: Sto\n// · wichtig'),
+])
+def test_with_topic(source, path, topic, result):
+    text = settings.with_topic(source, path, topic, DEFAULTS.topics)
+    assert text == result
+    assert describe(text, path, DEFAULTS)['topic'] == topic
+    assert settings.with_topic(text, path, topic, DEFAULTS.topics) == text
+
+
+def test_type_is_no_title():
+    assert describe('// Typ: Ana', 'x.typ', DEFAULTS)['title'] == ''
+    assert describe('// Typ: Ana\n// x: Titel', 'x.typ', DEFAULTS)['title'] == 'Titel'
 
 
 @pytest.mark.parametrize('pattern, line, part', [

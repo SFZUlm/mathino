@@ -78,12 +78,13 @@ Mit dem Stift neben der Datei änderst du das auch später noch.
 
 ```typst
 // Tangente: Tangente an eine Parabel
+// Typ: Ana
 #set page(margin: 2cm)
 #set text(lang: "de", size: 11pt)
 #let teil(name, body) = grid(columns: (1.6em, 1fr), strong[#name)], body)
 
 = Tangente an eine Parabel
-Übung #sym.dot.c Analysis
+Übung
 
 #teil("a")[Bestimmen Sie die Ableitung von $f(x) = x^2 - 4x + 3$.]
 
@@ -93,7 +94,7 @@ Mit dem Stift neben der Datei änderst du das auch später noch.
 MATHINO liest daraus:
 
 - den **Titel** aus der ersten Zeile, hinter dem Doppelpunkt,
-- den **Aufgabentyp** hinter dem Mittelpunkt, hier Analysis,
+- den **Aufgabentyp** aus der Zeile `// Typ: Ana`. Am einfachsten wählst du ihn über den Stift neben der Datei, dann schreibt MATHINO die Zeile selbst. Im fertigen Blatt ist sie nicht zu sehen,
 - die **Teile**, die je eine eigene Ampel bekommen, aus `#teil("a")` am Zeilenanfang.
 
 Ohne Teile bekommt die ganze Aufgabe eine einzige Ampel.

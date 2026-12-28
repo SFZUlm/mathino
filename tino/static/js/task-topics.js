@@ -83,7 +83,7 @@ export class TaskTopics {
   headOf(content) {
     const starts = (this.app.settings ? this.app.settings.parts : []).map(text => text.split('{x}')[0].trim())
     return content.split('\n')
-      .filter((line, index) => !index || /·|#sym\.dot\.c|\*Aufgabe /u.test(line) || starts.some(start => line.trimStart().startsWith(start)))
+      .filter((line, index) => !index || /·|\/\/\s*(?:Aufgabentyp|Typ|Type)\s*:|#sym\.dot\.c|\*Aufgabe /iu.test(line) || starts.some(start => line.trimStart().startsWith(start)))
       .join('\n')
   }
 
@@ -95,6 +95,12 @@ export class TaskTopics {
       return
     Object.entries(outlines).forEach(([path, { topic }]) => this._topics.set(slug + '/' + path, topic))
     this.app.fileTree.refreshDots()
+  }
+
+  /** Short name of the topic of a file. */
+
+  of(slug, path) {
+    return this._topics.get(slug + '/' + path) || ''
   }
 
   /** Icon and colour of a file in the tree. Solutions are indented. */

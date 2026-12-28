@@ -64,7 +64,7 @@ export class AdminSettings {
     this._fill(this.app.settings)
     return [
       make('h3', 'form-label', t('Types of tasks')),
-      make('p', 'settings-hint', t('MATHINO finds the type behind the middle dot in the header of a task (“· Analysis”) or by the short name in the file name (“2024-Ana-1-A”).')),
+      make('p', 'settings-hint', t('You choose the type of a file with the pen beside it in the list. MATHINO writes it into the file as “// Typ: Ana”. It also finds it behind a middle dot in the header (“· Analysis”) or by the short name in the file name (“2024-Ana-1-A”).')),
       this._topics.root,
       make('h3', 'form-label', t('Parts of a task')),
       make('p', 'settings-hint', t('This text at the start of a line marks a part that gets its own traffic light. {x} stands for its name, for example #teil("{x}") or *{x})*.')),

@@ -210,6 +210,9 @@ def rename_class(old: str, new: str | None) -> None:
 _TITLE = re.compile(r'// [^:]+: (.+?)(?: \([^()]*\))?')
 _SECTION = re.compile(r'(?:#block\([^)]*\)\[)?\*Aufgabe ([^*]+)\*')
 _MIDDLE_DOT = re.compile(r'(?:#sym\.dot\.c|·)\s+')
+_TYPE_LINE = re.compile(r'\s*//\s*(?:Aufgabentyp|Typ|Type)\s*:\s*(.*?)\s*', re.IGNORECASE)
+_DOT_LINE = re.compile(r'\s*//\s*·\s*(.*?)\s*')
+_NO_TYPE = '-'
 
 
 @lru_cache(maxsize=64)
@@ -222,7 +225,18 @@ def part_pattern(text: str) -> re.Pattern:
 
 
 def _topic_of(source: str, path: str, topics: list[Topic]) -> str:
-    '''Short name of the topic behind the middle dot of the header, else in the file name.'''
+    '''Short name of the topic of a file.
+
+    A line ``// Typ: Analysis`` comes first, then the middle dot of the header, then
+    the file name.
+    '''
+    known = {name.casefold(): topic.short for topic in topics for name in (topic.short, topic.name)}
+    for line in source.splitlines():
+        if match := _TYPE_LINE.fullmatch(line):
+            if match.group(1) == _NO_TYPE:
+                return ''
+            if match.group(1).casefold() in known:
+                return known[match.group(1).casefold()]
     names = sorted(
         ((name.casefold(), topic.short) for topic in topics for name in (topic.name, topic.short)),
         key=lambda item: -len(item[0]),
@@ -238,10 +252,27 @@ def _topic_of(source: str, path: str, topics: list[Topic]) -> str:
                  if key in shorts), '')
 
 
+def with_topic(source: str, path: str, short: str, topics: list[Topic]) -> str:
+    '''The source with a line that gives the file another topic, or none without *short*.'''
+    names = {name.casefold() for topic in topics for name in (topic.short, topic.name)}
+
+    def is_old(line):
+        dot = _DOT_LINE.fullmatch(line)
+        return _TYPE_LINE.fullmatch(line) or (dot and dot.group(1).casefold() in names)
+
+    lines = [line for line in source.split('\n') if not is_old(line)] or ['']
+    if not short and not _topic_of('\n'.join(lines), path, topics):
+        return '\n'.join(lines)
+    # The title has to stay in the first line.
+    lines.insert(1 if _TITLE.fullmatch(lines[0].strip()) else 0, f'// Typ: {short or _NO_TYPE}')
+    return '\n'.join(lines)
+
+
 def describe(source: str, path: str, settings: Settings) -> dict:
     '''Title, topic and names of the parts of a file, but nothing else of its text.'''
     lines = source.splitlines()
-    title = _TITLE.fullmatch(lines[0].strip()) if lines else None
+    first = next((line for line in lines if not _TYPE_LINE.fullmatch(line)), '')
+    title = _TITLE.fullmatch(first.strip())
     patterns = [part_pattern(text) for text in settings.parts]
     sections = [{'name': '', 'parts': []}]
     for line in lines:

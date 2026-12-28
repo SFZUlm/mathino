@@ -41,6 +41,12 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', `${bucketPath(slug)}/files/release`, { path, time })
   }
 
+  /** Give a document another topic; an empty one for none. */
+
+  setTopic(slug, path, topic) {
+    return this._json('POST', `${bucketPath(slug)}/files/topic`, { path, topic })
+  }
+
   /** Change them (admin only). */
 
   saveSettings(settings) {

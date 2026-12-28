@@ -770,6 +770,15 @@
   right: auto;
 }
 
+.file-menu {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.file-menu .topic-choice .material-symbols-outlined {
+  color: var(--topic);
+}
+
 .file-menu .tree-new-item {
   width: 100%;
   border: none;

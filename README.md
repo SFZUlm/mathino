@@ -148,9 +148,8 @@ Damit die Übersicht Titel, Typ und Teile findet, enthält die Aufgabe:
 
 ```typst
 // Name: Titel der Aufgabe (Quelle)
+// Typ: Ana
 #let teil(name, body) = grid(columns: (1.6em, 1fr), strong[#name)], body)
-
-Übung #sym.dot.c Analysis
 
 #teil("a")[Bestimmen Sie …]
 #teil("b")[Berechnen Sie …]
@@ -158,7 +157,7 @@ Damit die Übersicht Titel, Typ und Teile findet, enthält die Aufgabe:
 
 Beides legen Administratoren unter **Einstellungen → Verwaltung** fest:
 
-- **Aufgabentypen** mit Kürzel, Bedeutung und Farbe, am Anfang `Ana` (Analysis), `Geom` (Analytische Geometrie) und `Sto` (Stochastik). MATHINO findet den Typ hinter dem Mittelpunkt oder am Kürzel im Dateinamen, zum Beispiel `2024-Ana-1-A.typ`. Typen gelten für alle Klassen oder nur für einzelne.
+- **Aufgabentypen** mit Kürzel, Bedeutung und Farbe, am Anfang `Ana` (Analysis), `Geom` (Analytische Geometrie) und `Sto` (Stochastik). Den Typ einer Datei wählen Lehrkräfte über den Stift neben der Datei, MATHINO schreibt ihn als `// Typ: Ana` hinein. Erkannt wird er auch hinter einem Mittelpunkt (`· Analysis`) oder am Kürzel im Dateinamen, zum Beispiel `2024-Ana-1-A.typ`. Typen gelten für alle Klassen oder nur für einzelne.
 - **Text, an dem ein Aufgabenteil erkannt wird**, am Anfang `#teil("{x}")`. `{x}` steht für den Namen des Teils, mit `*{x})*` würde also auch eine Zeile gefunden, die mit `*a)*` beginnt. **Ausprobieren** zeigt vor dem Speichern, was damit gefunden wird.
 
 ![Verwaltung](bilder/einstellungen.png)

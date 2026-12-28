@@ -14,7 +14,8 @@ from ..auth import check_access
 from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
     get_notifier, require_editor, require_global_admin, require_reader, require_viewer, source_access
-from ..models import FileCreate, FileEntry, FileOrder, FileRelease, FileSave, FileTransfer, User
+from ..models import FileCreate, FileEntry, FileOrder, FileRelease, FileSave, \
+    FileTopic, FileTransfer, User
 from ..services import word
 from ..services.bucket import BucketService
 from ..services.file import MATERIAL_DIR, FileService
@@ -283,6 +284,27 @@ async def release_file(
     svc.releases.set(slug, body.path, body.time)
     logger.info('%s/%s is open from %s on (user: %s)', slug, body.path, body.time or 'now', user.username)
     await get_notifier().notify(slug)
+
+
+@router.post('/topic', status_code=204)
+async def set_topic(
+    slug: str, body: FileTopic,
+    user=Depends(require_editor),
+    svc: FileService = Depends(get_file_service),
+    buckets: BucketService = Depends(get_bucket_service),
+    collab: CollabManager = Depends(get_collab_manager),
+):
+    '''Write the topic of a document into its source.'''
+    topics = settings.for_bucket(settings.load(), buckets.get(slug)).topics
+    if not body.path.endswith('.typ') or (
+            body.topic and body.topic not in {topic.short for topic in topics}):
+        raise HTTPException(400, 'Unknown topic or not a document')
+    if not svc.resolve(slug, body.path) or not await collab.change(
+            slug, body.path,
+            lambda source: settings.with_topic(source, body.path, body.topic, topics)):
+        raise HTTPException(404, 'File not found')
+
+    logger.info('Topic of %s/%s: %s (user: %s)', slug, body.path, body.topic or '-', user.username)
 
 
 @router.post('/rename')
