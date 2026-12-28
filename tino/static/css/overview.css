@@ -2106,3 +2106,21 @@ button.package-task:hover {
   padding-left: 20px;
   line-height: 1.5;
 }
+
+.settings-tick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+  font-size: calc(12px * var(--font-scale));
+  cursor: pointer;
+}
+
+.settings-code {
+  width: 100%;
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+  min-height: 6em;
+  white-space: pre;
+  overflow-x: auto;
+}

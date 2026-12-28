@@ -300,9 +300,9 @@ export class TinoAPI extends GitAPI {
 
   /** Turn a Word document into a Typst file; see the server for the answer. */
 
-  convertWord(slug, { file, kind, name, topic }) {
+  convertWord(slug, { file, kind, name, original, topic }) {
     const form = new FormData()
-    Object.entries({ file, kind, name, topic }).forEach(([key, value]) => form.append(key, value))
+    Object.entries({ file, kind, name, original, topic }).forEach(([key, value]) => form.append(key, value))
     return this._fetch(`${bucketPath(slug)}/files/word`, { body: form, method: 'POST' })
   }
 

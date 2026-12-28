@@ -7,7 +7,7 @@ from io import BytesIO
 
 import pytest
 
-from tino import dependencies
+from tino import dependencies, settings
 from tino.services import word
 
 from .conftest import EDITOR, VIEWER
@@ -180,6 +180,37 @@ def test_typst_accepts_the_result(tmp_path):
     subprocess.run(['typst', 'compile', 'x.typ'], cwd=tmp_path, check=True)
 
 
+def test_own_header():
+    source = word.convert(docx(para('x')), 'B', word.TASK, header='#set page(margin: 1cm)\n').source
+    assert source.splitlines()[1] == '#set page(margin: 1cm)'
+    assert '11pt' not in source
+
+
+def test_layout_of_the_document():
+    section = ('<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>'
+               '<w:pgMar w:top="1417" w:bottom="1134" w:left="567" w:right="567"/><w:cols w:num="2"/></w:sectPr>')
+    big = '<w:p><w:r><w:rPr><w:sz w:val="25"/></w:rPr><w:t>Viel mehr Text als sonst</w:t></w:r></w:p>'
+    lines = word.convert(docx(para('kurz') + big + section), 'B', word.TASK, original=True).source.splitlines()
+    assert lines[4] == ('#set page(width: 29.7cm, height: 21cm, '
+                        'margin: (top: 2.5cm, bottom: 2cm, left: 1cm, right: 1cm), columns: 2)')
+    assert lines[5] == '#set text(size: 12.5pt)'
+
+
+def test_font_size_of_the_styles():
+    styles = (f'<w:styles {NS}><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault>'
+              '</w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="N"/>'
+              '<w:style w:type="paragraph" w:styleId="A"><w:rPr><w:sz w:val="28"/></w:rPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="B"><w:basedOn w:val="A"/></w:style></w:styles>')
+
+    def size(body):
+        root = word.ElementTree.fromstring(f'<w:document {NS}><w:body>{body}</w:body></w:document>')
+        return word._font_size(root, word.ElementTree.fromstring(styles))  # pylint: disable=protected-access
+
+    assert size(para('x')) == '#set text(size: 11pt)'
+    assert size(para('x', 'B')) == '#set text(size: 14pt)'
+    assert size('') == '#set text(size: 11pt)'
+
+
 # ── HTTP ──
 
 
@@ -214,3 +245,13 @@ def test_broken_document(login, acl_bucket):  # pylint: disable=unused-argument
 
 def test_viewer_may_not_upload(login, acl_bucket):  # pylint: disable=unused-argument
     assert _send(login(VIEWER)).status_code == 403
+
+
+def test_header_of_the_settings(login, acl_bucket):  # pylint: disable=unused-argument
+    chosen = settings.DEFAULTS.model_copy(update={'word': settings.Word(header='#set text(size: 9pt)')})
+    settings._store(chosen)  # pylint: disable=protected-access
+    client = login(EDITOR)
+    assert client.get('/api/settings').json()['word'] == {'header': '#set text(size: 9pt)', 'original': False}
+    assert _send(client, original='true').status_code == 201
+    source = dependencies.get_file_service().read('proj', 'Neu-A.typ')['content']
+    assert source.splitlines()[1:3] == ['#set text(size: 9pt)', '#set text(size: 10pt)']

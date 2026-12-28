@@ -196,6 +196,7 @@ async def convert_word(
     name: str = Form(..., max_length=200),
     kind: str = Form(word.TASK),
     topic: str = Form(''),
+    original: bool = Form(False),
     user=Depends(require_editor),
     svc: FileService = Depends(get_file_service),
 ):
@@ -205,7 +206,8 @@ async def convert_word(
     if theirs are taken.
     '''
     base = '/'.join(part.strip() for part in re.sub(r'[\\#?%:*"<>|]', '-', name).split('/'))
-    known = next((item.name for item in settings.load().topics if item.short == topic), '')
+    chosen = settings.load()
+    known = next((item.name for item in chosen.topics if item.short == topic), '')
     if kind not in word.SUFFIXES or any(part[:1] in ('', '.') for part in base.split('/')) \
             or (topic and not known):
         raise HTTPException(400, 'Invalid name, kind or type of task')
@@ -215,7 +217,8 @@ async def convert_word(
 
     data = await file.read(word.MAX_BYTES + 1)
     try:
-        result = await asyncio.to_thread(word.convert, data, base, kind, known)
+        result = await asyncio.to_thread(word.convert, data, base, kind, known,
+                                         header=chosen.word.header, original=original)
     except word.WordError as err:
         raise HTTPException(422, str(err)) from err
 

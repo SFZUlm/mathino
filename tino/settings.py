@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 from . import config
 from .auth import get_current_user
 from .dependencies import get_bucket_service, get_file_service, require_global_admin
+from .services.word import DEFAULT_HEADER
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,14 @@ class Regularity(BaseModel):
     '''Parts per week that count as much.'''
 
 
+class Word(BaseModel):
+    '''How files begin that are made of Word documents.'''
+    header: str = Field(DEFAULT_HEADER, max_length=5000)
+    '''Typst code for the first lines.'''
+    original: bool = False
+    '''Suggest to take margins and size of the text from the document.'''
+
+
 class Settings(BaseModel):
     '''Settings for all users.'''
     topics: list[Topic] = Field(max_length=60)
@@ -93,6 +102,7 @@ class Settings(BaseModel):
     colours: Colours = Colours()
     tags: list[Tag] = Field(DEFAULT_TAGS, max_length=MAX_TAGS)
     regularity: Regularity = Regularity()
+    word: Word = Word()
 
     @field_validator('tags')
     @classmethod

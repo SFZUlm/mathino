@@ -30,6 +30,11 @@ CONTENT = 'content'
 SUFFIXES = {TASK: '-A.typ', SOLUTION: '-L.typ', CONTENT: '.typ'}
 _HEADERS = {TASK: 'Übung', SOLUTION: 'Lösung', CONTENT: 'Material'}
 
+#: Lines at the beginning of every converted file, unless administrators change them.
+DEFAULT_HEADER = '''#set page(margin: 2cm)
+#set text(lang: "de", size: 11pt)
+#set table(stroke: 0.5pt, align: left)'''
+
 MAX_BYTES = 50 * 1024 * 1024
 _MAX_UNPACKED = 300 * 1024 * 1024
 _MAX_TEXT = 40 * 1024 * 1024
@@ -131,15 +136,84 @@ def _trim(inlines: list) -> list:
 # ── What Pandoc doesn't tell ──
 
 
-def _look_for_losses(archive: zipfile.ZipFile) -> tuple[dict[str, int], list[str]]:
-    '''Count what Pandoc leaves out, and return the text of the text boxes.'''
-    data = archive.read('word/document.xml')
+def _parse(archive: zipfile.ZipFile, name: str) -> ElementTree.Element:
+    data = archive.read(name)
     if b'<!DOCTYPE' in data[:2000]:
         raise WordError('The document is broken')
     try:
-        root = ElementTree.fromstring(data)
+        return ElementTree.fromstring(data)
     except ElementTree.ParseError as err:
         raise WordError('The document is broken') from err
+
+
+def _number(element: ElementTree.Element | None, name: str) -> int | None:
+    '''A whole number in an attribute, or None.'''
+    value = element.get(f'{_W}{name}', '') if element is not None else ''
+    return abs(int(value)) if re.fullmatch(r'-?\d{1,6}', value) else None
+
+
+def _page(root: ElementTree.Element) -> str:
+    '''Size, margins and columns of the last section, which is mostly the only one.'''
+    sections = list(root.iter(f'{_W}sectPr'))
+    if not sections:
+        return ''
+    size, margins = sections[-1].find(f'{_W}pgSz'), sections[-1].find(f'{_W}pgMar')
+
+    def length(twips):
+        return f'{twips / 1440 * 2.54:.2f}'.rstrip('0').rstrip('.') + 'cm'
+
+    parts = []
+    width, height = _number(size, 'w'), _number(size, 'h')
+    if width and height and (abs(width - 11906) > 20 or abs(height - 16838) > 20):
+        parts += [f'width: {length(width)}', f'height: {length(height)}']
+    sides = [(side, _number(margins, side)) for side in ('top', 'bottom', 'left', 'right')]
+    if sides := [f'{side}: {length(value)}' for side, value in sides if value is not None]:
+        parts.append(f'margin: ({", ".join(sides)})')
+    columns = _number(sections[-1].find(f'{_W}cols'), 'num')
+    if columns and 1 < columns < 5 and len(sections) == 1:
+        parts.append(f'columns: {columns}')
+    return f'#set page({", ".join(parts)})' if parts else ''
+
+
+def _font_size(root: ElementTree.Element, styles: ElementTree.Element | None) -> str:
+    '''The size most of the text has.'''
+    own, based, default, fallback = {}, {}, '', 20
+    if styles is not None:
+        fallback = _number(styles.find(f'{_W}docDefaults/{_W}rPrDefault/{_W}rPr/{_W}sz'), 'val') or fallback
+        for style in styles.iter(f'{_W}style'):
+            name = style.get(f'{_W}styleId', '')
+            own[name] = _number(style.find(f'{_W}rPr/{_W}sz'), 'val')
+            parent = style.find(f'{_W}basedOn')
+            based[name] = parent.get(f'{_W}val', '') if parent is not None else ''
+            if style.get(f'{_W}type') == 'paragraph' and style.get(f'{_W}default') in ('1', 'true'):
+                default = name
+
+    def of_style(name):
+        for _ in range(len(own) + 1):
+            if own.get(name):
+                return own[name]
+            name = based.get(name, '')
+        return fallback
+
+    sizes = {}
+    for para in root.iter(f'{_W}p'):
+        style = para.find(f'{_W}pPr/{_W}pStyle')
+        usual = of_style(style.get(f'{_W}val', '') if style is not None else default)
+        for run in para.findall(f'{_W}r'):
+            size = _number(run.find(f'{_W}rPr/{_W}sz'), 'val') or usual
+            sizes[size] = sizes.get(size, 0) + sum(len(text.text or '') for text in run.iter(f'{_W}t'))
+    size = max(sizes, key=sizes.get) if any(sizes.values()) else of_style(default)
+    return f'#set text(size: {size / 2:g}pt)'
+
+
+def _layout(archive: zipfile.ZipFile, root: ElementTree.Element) -> list[str]:
+    '''Paper, margins and size of the text of the document, in Typst.'''
+    styles = _parse(archive, 'word/styles.xml') if 'word/styles.xml' in archive.namelist() else None
+    return [line for line in (_page(root), _font_size(root, styles)) if line]
+
+
+def _look_for_losses(archive: zipfile.ZipFile, root: ElementTree.Element) -> tuple[dict[str, int], list[str]]:
+    '''Count what Pandoc leaves out, and return the text of the text boxes.'''
 
     # Word stores drawings twice, the second time for old versions.
     for parent in list(root.iter()):
@@ -476,8 +550,13 @@ def _level_headings(blocks: list) -> None:
             block['c'][0] += 2 - min(levels)
 
 
-def convert(data: bytes, base: str, kind: str, topic: str = '') -> Converted:
-    '''Convert a document. *base* is the name of the file without its ending.'''
+def convert(data: bytes, base: str, kind: str, topic: str = '', *,
+            header: str = DEFAULT_HEADER, original: bool = False) -> Converted:
+    '''Convert a document. *base* is the name of the file without its ending.
+
+    The file begins with *header*. With *original*, paper, margins and size of the
+    text are those of the document instead.
+    '''
     if len(data) > MAX_BYTES:
         raise WordError('The document is too large')
     try:
@@ -487,7 +566,9 @@ def convert(data: bytes, base: str, kind: str, topic: str = '') -> Converted:
                 raise WordError('This is no Word document (.docx)')
             if sum(infos.values()) > _MAX_UNPACKED or infos['word/document.xml'] > _MAX_TEXT:
                 raise WordError('The document is too large')
-            notes, boxes = _look_for_losses(archive)
+            root = _parse(archive, 'word/document.xml')
+            layout = _layout(archive, root) if original else []
+            notes, boxes = _look_for_losses(archive, root)
             document = json.loads(_pandoc(data, '-f', 'docx', '-t', 'json'))
             title = _take_title(document)
             converter = _Converter(archive, base, kind)
@@ -508,8 +589,7 @@ def convert(data: bytes, base: str, kind: str, topic: str = '') -> Converted:
         {'t': 'Header', 'c': [1, ['', [], []], [{'t': 'Str', 'c': title}]]},
     ]}).encode(), '-f', 'json', '-t', 'typst', '--wrap=none').decode('utf-8').strip()
 
-    lines = [f'// {name.replace(":", " ")}: {title}', '#set page(margin: 2cm)',
-             '#set text(lang: "de", size: 11pt)', '#set table(stroke: 0.5pt, align: left)']
+    lines = [f'// {name.replace(":", " ")}: {title}', *header.strip().splitlines(), *layout]
     if converter.uses_whole:
         lines += [f'#let teil(name, body) = if name == "{_WHOLE}" {{ body }} else {{',
                   '  grid(columns: (1.6em, 1fr), strong[#name)], body)', '}']

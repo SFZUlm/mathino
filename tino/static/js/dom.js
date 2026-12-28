@@ -8,3 +8,13 @@ export const make = (tag, className, text) => {
     el.textContent = text
   return el
 }
+
+/** A box to tick with its text; the element is the label around both. */
+
+export const makeTick = (text, checked) => {
+  const label = make('label', 'settings-tick')
+  const box = make('input')
+  Object.assign(box, { checked, type: 'checkbox' })
+  label.append(box, text)
+  return { box, label }
+}

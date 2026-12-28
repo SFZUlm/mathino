@@ -1,6 +1,6 @@
 import { CONTENT, SOLUTION, TASK, pathForKind, shownName } from './task-kind.js'
 import { ImageManager } from './image-manager.js'
-import { make } from './dom.js'
+import { make, makeTick } from './dom.js'
 import { t } from './i18n.js'
 
 const WORD = /\.docx?$/iu
@@ -116,12 +116,14 @@ export class WordImport {
     this._topic = WordImport._select(t('Type of task'), [
       ['', t('no type')], ...this.app.topics.all.map(({ name, short }) => [short, name]),
     ], '')
+    const { box, label } = makeTick(t('Take margins and font size from the Word document'), this.app.settings.word.original)
+    this._original = box
     this._convert = WordImport._button(t('Convert'), () => this._run(), 'btn-primary')
     this._show([
       make('p', 'settings-hint', t('MATHINO makes a Typst file of “{name}”. The Word document itself is not kept.', { name: this._file.name })),
       make('h4', 'form-label', t('Name')), this._name,
       make('h4', 'form-label', t('Kind')), this._kind,
-      make('h4', 'form-label', t('Type of task')), this._topic,
+      make('h4', 'form-label', t('Type of task')), this._topic, label,
       make('p', 'settings-hint', t('Whoever may open the bucket sees the file at once.')),
     ], [WordImport._button(t('Cancel'), () => this._next()), this._convert])
     this._name.focus()
@@ -142,7 +144,7 @@ export class WordImport {
     this._convert.disabled = true
     this._convert.textContent = t('Converting…')
     try {
-      const result = await this.app.api.convertWord(this._slug, { file: this._file, kind: this._kind.value, name: path, topic: this._topic.value })
+      const result = await this.app.api.convertWord(this._slug, { file: this._file, kind: this._kind.value, name: path, original: this._original.checked, topic: this._topic.value })
       this.app.fileTree.expandBucket(this._slug)
       await this.app.fileTree.reloadBuckets([this._slug])
       await this.app.fileTree.openIn(this._slug, result.path)
