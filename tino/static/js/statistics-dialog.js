@@ -1,5 +1,5 @@
 import { RATINGS, colourRating, isLit, ratingLabel, ratingText } from './task-rating.js'
-import { buildTask, taskPaths } from './task-parser.js'
+import { buildTask, workPaths } from './task-parser.js'
 import { activity, byTopic, collectParts, neglected, summarize, toRepeat, weakest } from './statistics.js'
 import { MIN_WEEKS, regularity } from './regularity.js'
 import { formatDate, formatDay, formatNumber, t } from './i18n.js'
@@ -156,7 +156,7 @@ export class StatisticsDialog {
 
   async _load(slug) {
     const outlines = await this.app.progress.outlines(slug)
-    const tasks = taskPaths(this.app.fileTree.orderedFiles(slug)).map(path => buildTask(path, outlines[path]))
+    const tasks = workPaths(this.app.fileTree.orderedFiles(slug), outlines).map(path => buildTask(path, outlines[path]))
     return collectParts(slug, tasks, task => this.app.progress.entry(slug, task.path))
   }
 

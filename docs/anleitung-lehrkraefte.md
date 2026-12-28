@@ -70,7 +70,7 @@ Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. 
 |---|---|
 | `Tangente-A.typ` | Aufgabe, erscheint in der Übersicht und bekommt Ampeln |
 | `Tangente-L.typ` | Lösung zu dieser Aufgabe, in der Liste hinter dem **+** versteckt |
-| `Formelsammlung.typ` | anderer Inhalt, zum Beispiel ein Skript, ohne Ampeln |
+| `Formelsammlung.typ` | anderer Inhalt, zum Beispiel ein Skript. Mit einem Aufgabentyp erscheint er auch in der Übersicht und bekommt eine Ampel, ohne Typ nicht |
 
 Mit dem Stift neben der Datei änderst du das auch später noch.
 
@@ -203,7 +203,7 @@ Jede Klasse kann eigene Typen haben: Wähle über der Liste die Klasse und füge
 
 ## Häufige Fragen
 
-**Meine Aufgabe erscheint nicht in der Übersicht.** Der Dateiname muss mit `-A.typ` enden, mit großem A.
+**Meine Aufgabe erscheint nicht in der Übersicht.** Der Dateiname muss mit `-A.typ` enden, mit großem A. Andere Inhalte erscheinen, sobald du ihnen über den Stift einen Aufgabentyp gibst.
 
 **Die Ampeln für a, b und c fehlen.** `#teil("a")` muss am Anfang einer Zeile stehen.
 

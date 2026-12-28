@@ -161,5 +161,13 @@ def test_find_in_the_text(tasks, login, query, found):
     assert client.get(f'{URL}/find', params={'q': query}).json() == found
 
 
+def test_find_content_with_a_type(tasks, login):
+    (tasks / 'Skript.typ').write_text('// Typ: Ana\nTangente')
+    (tasks / 'Skript-L.typ').write_text('// Typ: Ana\nTangente')
+    client = login(User(username='mia', email='', groups=['team-viewers']))
+    found = client.get(f'{URL}/find', params={'q': 'tangente'}).json()
+    assert 'Skript.typ' in found and 'Skript-L.typ' not in found
+
+
 def test_find_needs_access(tasks, login):  # pylint: disable=unused-argument
     assert login(NOBODY).get(f'{URL}/find', params={'q': 'x'}).status_code == 403

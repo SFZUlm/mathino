@@ -6,7 +6,7 @@ import { OverviewPick } from './overview-pick.js'
 import { OverviewReset } from './overview-reset.js'
 import { OverviewTags } from './overview-tags.js'
 import { TaskTopics } from './task-topics.js'
-import { buildTask, taskId, taskPaths } from './task-parser.js'
+import { buildTask, documentPaths, partName, taskId, taskPaths, workPaths } from './task-parser.js'
 import { taskPathOf } from './task-kind.js'
 import { formatDate, formatDay, t } from './i18n.js'
 import { make } from './dom.js'
@@ -293,7 +293,7 @@ export class BucketOverview {
   }
 
   _signatureOf(slug) {
-    return JSON.stringify(taskPaths(this.app.fileTree.orderedFiles(slug)))
+    return JSON.stringify(documentPaths(this.app.fileTree.orderedFiles(slug)))
   }
 
   /** Whether anything is chosen or searched. */
@@ -374,15 +374,15 @@ export class BucketOverview {
   async _loadTasks(slug, paths) {
     try {
       const outlines = await this.app.progress.outlines(slug)
-      return paths.map(path => ({ ...buildTask(path, outlines[path]), id: taskId(slug, path), slug }))
+      return workPaths(paths, outlines).map(path => ({ ...buildTask(path, outlines[path]), id: taskId(slug, path), slug }))
     }
     catch {
-      return paths.map(path => ({ ...buildTask(path), id: taskId(slug, path), sections: [], slug }))
+      return taskPaths(paths).map(path => ({ ...buildTask(path), id: taskId(slug, path), sections: [], slug }))
     }
   }
 
   _card(task) {
-    const topic = this.app.topics.describe(task.topic)
+    const topic = this.app.topics.describe(task.topic, task.path)
     const card = make('article', 'task-card')
     TaskTopics.colour(card, topic)
     const head = make('div', 'task-head')
@@ -735,7 +735,7 @@ export class BucketOverview {
         const open = this._openParts(task.id)
         const hint = input.previousElementSibling
         hint.textContent = isClearing ? t('Click a part to delete it') : open.size
-          ? t('Date for {parts}', { parts: entry.done.filter(key => open.has(key)).join(', ') }) : ''
+          ? t('Date for {parts}', { parts: entry.done.filter(key => open.has(key)).map(key => partName(task, key)).join(', ') }) : ''
         hint.hidden = !open.size && !isClearing
         input.nextElementSibling.classList.toggle('hidden', entry.date === today())
       }

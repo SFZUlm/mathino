@@ -270,7 +270,7 @@ export class Packages {
   /** A link to a task; finished ones are grey. */
 
   _row(task, isForUser) {
-    const topic = this.app.topics.describe(task.topic)
+    const topic = this.app.topics.describe(task.topic, task.path)
     const row = make('button', 'package-task')
     TaskTopics.colour(row, topic)
     const isDone = isForUser && task.isDone

@@ -183,6 +183,8 @@ def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_
                buckets=Depends(get_bucket_service)):
     '''Paths of the tasks that have all words in their name, title, type, text or solution.
 
+    Other content counts as soon as it has a type, as in the overview.
+
     Readers may use it, too: it only tells about text that they can see anyway.
     '''
     words = _plain(q).split()
@@ -192,15 +194,19 @@ def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_
     names = {topic.short: topic.name for topic in current.topics}
     found = []
     locked = {} if source else files.releases.times(slug)
-    for path in sorted(entry.path for entry in files.list(slug) if entry.path.endswith('-A.typ')):
+    for path in sorted(entry.path for entry in files.list(slug)
+                       if entry.path.endswith('.typ') and not entry.path.endswith('-L.typ')):
         if path in locked:
             continue
         text = (files.read(slug, path) or {}).get('content') or ''
-        solution_path = path.removesuffix('-A.typ') + '-L.typ'
-        solution = '' if solution_path in locked else (files.read(slug, solution_path) or {}).get('content') or ''
         about = settings.describe(text, path, current)
+        is_task = path.endswith('-A.typ')
+        if not is_task and not about['topic']:
+            continue
+        solution_path = path.removesuffix('-A.typ') + '-L.typ' if is_task else ''
+        solution = '' if not is_task or solution_path in locked else (files.read(slug, solution_path) or {}).get('content') or ''
         plain = _plain('\n'.join([
-            path.removesuffix('-A.typ'), about['title'], about['topic'], names.get(about['topic'], ''),
+            path.removesuffix('.typ').removesuffix('-A'), about['title'], about['topic'], names.get(about['topic'], ''),
             _searchable(text), _searchable(solution)]))
         if all(word in plain for word in words):
             found.append(path)

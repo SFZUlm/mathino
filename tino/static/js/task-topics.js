@@ -40,12 +40,12 @@ export class TaskTopics {
       || topic.classes.some(name => classes.includes(name)))
   }
 
-  /** Name, icon and colour of a topic, for tasks without one the defaults. */
+  /** Name, icon and colour of a topic, for tasks without one the defaults. Content has its own icon. */
 
-  describe(short) {
+  describe(short, path = '') {
     const topic = this._list.find(item => item.short === short)
     return topic
-      ? { ...topic, icon: ICONS[short.toLowerCase()] || TASK_ICON }
+      ? { ...topic, icon: kindOf(path) === CONTENT ? CONTENT_ICON : ICONS[short.toLowerCase()] || TASK_ICON }
       : { colour: '', icon: TASK_ICON, name: '', short: '' }
   }
 

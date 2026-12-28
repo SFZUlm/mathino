@@ -106,7 +106,7 @@ export class PackageDialog {
     const { tasks } = this._draft
     this._count.textContent = t('Tasks') + ' (' + tasks.length + ')'
     this._tasks.replaceChildren(...tasks.map(task => {
-      const topic = this.app.topics.describe(task.topic)
+      const topic = this.app.topics.describe(task.topic, task.path)
       const row = make('div', 'package-task')
       row.dataset.id = task.id
       row.innerHTML = BucketSort.gripHtml(t('Drag to change the order'))

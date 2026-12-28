@@ -111,7 +111,7 @@ export class PackageList {
 
   _task(task, isForUser) {
     const isDone = isForUser && task.isDone
-    const topic = this.app.topics.describe(task.topic)
+    const topic = this.app.topics.describe(task.topic, task.path)
     const row = make('button', 'package-link')
     TaskTopics.colour(row, topic)
     row.dataset.id = task.id

@@ -51,7 +51,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Rolle `reader`:** sieht nur das fertige Dokument, nie den Typst-Quelltext
 - **Vorschau 1 und Vorschau 2:** zwei Dokumente nebeneinander, auch aus verschiedenen Buckets; die Fenster lassen sich per Ziehen tauschen und in der Breite verändern, auch mit dem Finger auf dem Tablet
 - **Dateiliste:** alle Buckets auf einmal, Farbe und Symbol je Thema, Lösungen eingerückt, Durchschnitt der eigenen Einschätzung; bei Bedarf eingeklappt
-- **Aufgaben und Inhalte:** Nur Aufgaben bekommen Ampeln; andere Dokumente, etwa eine Formelsammlung, stehen mit eigenem Symbol in der Liste
+- **Aufgaben und Inhalte:** Aufgaben bekommen Ampeln; andere Dokumente, etwa ein Skript, stehen mit eigenem Symbol in der Liste und bekommen Ampeln, sobald sie einen Aufgabentyp haben
 - **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Papier abdunkeln, Ränder in Vorschau und PDF abschneiden; für Administratoren auch Farben, Tags, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
 - **Klassen:** Jede Gruppe lässt sich als Klasse kennzeichnen. In der Leiste ganz links wählen Administratoren dann eine Klasse aus: MATHINO bekommt deren Farbe und zeigt nur ihre Buckets und Arbeitspakete. An den Zugriffsrechten ändert das nichts, und Schüler sehen davon nichts
@@ -142,7 +142,7 @@ Wer wann welche Aufgabe bearbeitet hat, sind personenbezogene Daten, ebenso die 
 
 ## So sind Aufgaben aufgebaut
 
-Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Alle anderen `.typ`-Dateien sind Inhalte, zum Beispiel Skripte, und erscheinen nicht in der Übersicht. Umstellen lässt sich das in der Dateiliste über den Stift neben der Datei; dabei ändert sich nur das Ende des Namens.
+Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Alle anderen `.typ`-Dateien sind Inhalte, zum Beispiel Skripte, und erscheinen nur dann in der Übersicht, wenn sie einen Aufgabentyp haben. Umstellen lässt sich das in der Dateiliste über den Stift neben der Datei; dabei ändert sich nur das Ende des Namens.
 
 Damit die Übersicht Titel, Typ und Teile findet, enthält die Aufgabe:
 

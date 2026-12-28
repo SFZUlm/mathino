@@ -29,7 +29,7 @@ import { filterNodes } from './tree-filter.js'
 import { bindLongPress } from './long-press.js'
 import { make } from './dom.js'
 import { MATERIAL_DIR, isMaterial, isPdf, isSimulation, simulationName } from './simulation.js'
-import { SOLUTION, TASK, canHaveKind, kindOf, pathForKind, shownName, taskPathOf } from './task-kind.js'
+import { CONTENT, SOLUTION, TASK, canHaveKind, kindOf, pathForKind, shownName, taskPathOf } from './task-kind.js'
 import { taskPaths } from './task-parser.js'
 import { t } from './i18n.js'
 
@@ -662,7 +662,7 @@ export class FileTree {
       li.draggable = true
     li.innerHTML = this._fileItemHtml(node)
     this.app.topics.mark(li, this._renderSlug, node.path)
-    const dot = kindOf(node.path) === TASK && this.app.progress.dot(this._renderSlug, node.path)
+    const dot = [CONTENT, TASK].includes(kindOf(node.path)) && this.app.progress.dot(this._renderSlug, node.path)
     if (dot)
       li.querySelector('.file-icon').nextElementSibling.after(dot)
     const wish = this.app.wishes.badge(this._renderSlug, node.path)

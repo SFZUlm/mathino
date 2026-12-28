@@ -607,6 +607,7 @@ export const GERMAN = {
   'to': 'bis',
   'too few answers': 'zu wenige Abgaben',
   'until {date}': 'bis {date}',
+  'whole content': 'ganzer Inhalt',
   'whole task': 'ganze Aufgabe',
   'without type': 'ohne Typ',
   'worked on': 'bearbeitet',
