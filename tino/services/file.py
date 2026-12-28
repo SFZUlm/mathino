@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 from threading import Lock
 
 from ..models import FileEntry
+from . import file_links
 from .pdf_topics import PdfTopicStore
 from .release import ReleaseStore
 from .trash import TRASH_DIR, TrashStore
@@ -121,6 +122,24 @@ class FileService:
                         and entry.path not in locked:
                     self.releases.set(root.name, entry.path, _FAR_AWAY)
                     logger.info('Locked %s/%s for readers', root.name, entry.path)
+        done.touch()
+
+    def correct_paths(self, done: Path, skip: str = '') -> None:
+        '''Once: files that were moved before may not find their images any more.
+
+        They are looked for from the folders above, the closest first. The file *done*
+        remembers that this has happened, *skip* is a bucket that stays as it is.
+        '''
+        if done.exists():
+            return
+        for root in sorted(self.data_dir.iterdir()):
+            if not root.is_dir() or root.is_symlink() or root.name.startswith('.') or root.name == skip:
+                continue
+            for entry in self.list(root.name):
+                file = root.resolve() / entry.path
+                if entry.type == 'file' and file.suffix == '.typ' and '/' in entry.path:
+                    above = len(Path(entry.path).parts) - 1
+                    file_links.correct(root, file, file.parents[1:above + 1])
         done.touch()
 
     # ── Order ──
@@ -313,6 +332,8 @@ class FileService:
         dest.parent.mkdir(parents=True, exist_ok=True)
         source.rename(dest)
         logger.info('Renamed %s/%s -> %s', slug, old_path, new_path)
+        if dest.suffix == '.typ' and dest.parent != source.parent:
+            file_links.correct(root, dest, [source.parent])
         self._keep_place(slug, old_path, new_path)
         self.releases.move(slug, old_path, slug, new_path)
         self.pdf_topics.move(slug, old_path, slug, new_path)
@@ -349,6 +370,8 @@ class FileService:
             'Renamed directory %s/%s -> %s (%d files)',
             slug, old_path, new_path, len(affected),
         )
+        for file in dest.rglob('*.typ'):
+            file_links.correct(root, file, [source / file.parent.relative_to(dest)])
         self._keep_place(slug, old_path, new_path)
         self.releases.move(slug, old_path, slug, new_path)
         self.pdf_topics.move(slug, old_path, slug, new_path)

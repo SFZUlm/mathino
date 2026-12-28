@@ -45,6 +45,7 @@ async def lifespan(_app: FastAPI):
     config.sanity_checks()
     get_file_service().rename_former_folders()
     get_file_service().lock_former_pdfs(config.TINO_DATA_DIR / '.pdf-in-liste')
+    get_file_service().correct_paths(config.TINO_DATA_DIR / '.pfade-korrigiert', config.TINO_PACKAGE_DIR.name)
 
     if not config.TINO_AUTH_DISABLED:
         await setup_oauth()

@@ -251,4 +251,6 @@ Jede Klasse kann eigene Typen haben: Wähle über der Liste die Klasse und füge
 
 **Kann ich einen Bucket sichern?** Ja, mit **Herunterladen** in der Leiste oben bekommst du ihn als ZIP-Datei. Die Ampeln der Schüler sind darin nicht enthalten.
 
+**Ein Bild fehlt nach dem Verschieben.** Ziehst du eine Aufgabe in einen anderen Ordner desselben Buckets, passt MATHINO die Pfade zu ihren Bildern an. In einen anderen Bucket musst du die Bilder mit verschieben.
+
 **Etwas klemmt.** Lade die Seite neu. Hilft das nicht, notiere die Meldung und die Version, sie steht unter **Einstellungen → Über**.
