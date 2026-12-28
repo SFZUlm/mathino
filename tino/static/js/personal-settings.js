@@ -19,7 +19,7 @@ const PERCENT = 100
 
 /** On narrower pages the toolbar has only icons; larger texts need more space. */
 
-const FULL_TOOLBAR_PX = 1450
+const FULL_TOOLBAR_PX = 1580
 
 const readNumber = (key, { max, min, normal }) => {
   const value = Number(localStorage.getItem(key))
