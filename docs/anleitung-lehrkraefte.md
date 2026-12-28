@@ -113,7 +113,7 @@ MATHINO speichert beim Schreiben von selbst.
 MATHINO macht aus einem Word-Dokument eine Typst-Datei. Das Dokument selbst wird nicht gespeichert.
 
 1. Ziehe die `.docx`-Datei auf den Bucket, oder klicke auf das **Plus** über der Liste und dann auf **Aus Word-Dokument**.
-2. Prüfe den Namen und wähle Art und Aufgabentyp.
+2. Prüfe den Namen und wähle Art und Aufgabentyp. Mit dem Häkchen übernimmst du Seitenränder und Schriftgröße aus dem Word-Dokument.
 3. Klicke auf **Umwandeln**. Danach öffnet sich die neue Datei.
 
 Formeln, Tabellen und Bilder werden übernommen. „Aufgabe 1“ und Teile wie a), b) erkennt MATHINO und gibt ihnen Ampeln.
@@ -125,13 +125,15 @@ Das geht verloren, MATHINO weist dich danach darauf hin:
 - Kopf- und Fußzeilen
 - Textfelder. Ihr Text steht als Kommentar am Ende der Datei.
 
+Mit welchen Zeilen die neuen Dateien beginnen, etwa für Ränder, Schriftgröße und Tabellen, legst du unter **Einstellungen → Verwaltung → Word-Dokumente** fest.
+
 Vergleiche das Ergebnis einmal mit deinem Dokument, vor allem die Formeln. Ältere `.doc`-Dateien speicherst du vorher in Word als `.docx`.
 
 ## Simulationen einbinden
 
 Eine Simulation ist eine einzelne HTML-Datei, die sich neben der Aufgabe öffnet.
 
-1. Ziehe die HTML-Datei auf einen beliebigen Bucket. Gibt es den Bucket `packages`, landet sie dort im Ordner „Simulationen“ und lässt sich überall verwenden.
+1. Ziehe die HTML-Datei auf den Bucket mit der Aufgabe. Sie landet dort im Ordner „Simulationen“.
 2. Öffne die Aufgabe im Editor.
 3. Ziehe die Simulation aus der Liste an die gewünschte Stelle. MATHINO schreibt den Link hinein.
 
@@ -144,7 +146,8 @@ Von Hand sieht der Link so aus, auf Wunsch mit Startwerten hinter dem Fragezeich
 Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte.
 
 - Alles muss in dieser einen Datei stehen. Simulationen haben keinen Zugriff auf das Internet, deshalb funktionieren eingebettete GeoGebra-Applets nicht.
-- Simulationen in `packages` kann jeder öffnen, der angemeldet ist. Lösungen gehören nicht hinein.
+- Die Schüler sehen den Ordner „Simulationen“ nicht. Sie öffnen eine Simulation über den Link in der Aufgabe.
+- Eine Simulation gilt für ihren Bucket. Brauchst du sie in mehreren, ziehe sie auf jeden davon.
 
 ## Arbeitspakete, Wünsche und Rückmeldungen
 

@@ -63,7 +63,10 @@ const numbered = (path, files) => {
     .sort((nameA, nameB) => numberOf(nameB) - numberOf(nameA))[0] || null
 }
 
-/** Simulations in the bucket with the Typst packages, which all buckets can use. */
+/**
+ * Simulations in the bucket with the Typst packages, which all buckets can use.
+ * New ones are kept in the bucket of their tasks, unless somebody puts them there.
+ */
 
 export class SharedSimulations {
 
@@ -85,12 +88,6 @@ export class SharedSimulations {
 
   has(file) {
     return Boolean(file) && file.slug === this.slug && this.paths.has(file.path)
-  }
-
-  /** The bucket for a new simulation: the shared one if the user may write there. */
-
-  homeFor(slug) {
-    return this.slug && this.app.fileTree.canEdit(this.slug) ? this.slug : slug
   }
 
 }

@@ -282,11 +282,13 @@ export class FileTree {
     const collapsed = pruneCollapsedPaths(nodes, loadCollapsedPaths(slug))
     const before = this._trees.get(slug)
 
-    // The images are closed at every start and stay as they are from then on.
-    if (!before || before.collapsed.has(IMAGE_DIR))
-      collapsed.add(IMAGE_DIR)
-    else
-      collapsed.delete(IMAGE_DIR)
+    // Images and simulations are closed at every start and stay as they are from then on.
+    OWN_FOLDERS.forEach(folder => {
+      if (!before || before.collapsed.has(folder))
+        collapsed.add(folder)
+      else
+        collapsed.delete(folder)
+    })
     this._trees.set(slug, {
       collapsed,
       filePaths: new Set(files.map(fl => fl.path)),
@@ -429,7 +431,7 @@ export class FileTree {
   _renderBucket(parent, bkt, query) {
     const tree = this._trees.get(bkt.slug)
     const nodes = tree
-      ? filterNodes(FileTree._withOwnFolders(tree.nodes, this._offeredFolders(bkt.slug)), query) : []
+      ? filterNodes(FileTree._withOwnFolders(this._visibleNodes(bkt.slug, tree.nodes), this._offeredFolders(bkt.slug)), query) : []
     if (query && !nodes.length)
       return
 
@@ -446,13 +448,18 @@ export class FileTree {
     parent.appendChild(li)
   }
 
+  /** Students open simulations from their tasks, so they don't see the folder. */
+
+  _visibleNodes(slug, nodes) {
+    return this.roleOf(slug) === 'reader' ? nodes.filter(({ path }) => path !== SIMULATION_DIR) : nodes
+  }
+
   /** Folders that are shown before they exist, so that files can be dropped on them. */
 
   _offeredFolders(slug) {
     if (!this.canEdit(slug))
       return []
-    const { slug: shared } = this.app.simulations
-    return !shared || shared === slug ? OWN_FOLDERS : [IMAGE_DIR]
+    return slug === this.app.simulations.slug ? [IMAGE_DIR] : OWN_FOLDERS
   }
 
   /** Put the folders for images and simulations first. */

@@ -572,7 +572,6 @@ export const GERMAN = {
   'Web pages to try things out': 'Webseiten zum Ausprobieren',
   'Simulation {name}': 'Simulation {name}',
   'There is no simulation “{name}”. Is the file named differently?': 'Es gibt keine Simulation „{name}“. Heißt die Datei anders?',
-  'The simulation is in the bucket “{bucket}” now and can be used everywhere.': 'Die Simulation liegt jetzt im Bucket „{bucket}“ und lässt sich überall verwenden.',
   'since {date}': 'seit {date}',
   'so far {parts}': 'bisher {parts}',
   'some gaps': 'noch Lücken',
