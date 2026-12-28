@@ -580,6 +580,21 @@ a.toolbar-btn {
   display: none;
 }
 
+/* A line above and at the right tells what is in a folder; those for images and material have none. */
+
+.folder-item:not([data-folder="bilder"], [data-folder="material"]) {
+  margin: 8px 6px 6px 4px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-top-right-radius: 8px;
+}
+
+.folder-item:not([data-folder="bilder"], [data-folder="material"]) > .folder-header {
+  border-top-right-radius: 7px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .folder-header:hover .file-actions {
   opacity: 1;
 }
