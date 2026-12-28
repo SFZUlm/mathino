@@ -1,4 +1,6 @@
 import { Popup } from './popup.js'
+import { IMAGE_DIR } from './image-manager.js'
+import { MATERIAL_DIR } from './simulation.js'
 import { make } from './dom.js'
 import { t } from './i18n.js'
 
@@ -76,9 +78,17 @@ export class TreeNewMenu {
       run(slugs[0] || this.app.bucket)
   }
 
+  /** Folder of the opened file: a new one most likely belongs beside it. */
+
+  get _folder() {
+    const { currentFile, viewPanes } = this.app
+    const folder = currentFile && (viewPanes.hasFile || viewPanes.isEditorMode) ? currentFile.split('/').slice(0, -1).join('/') : ''
+    return [IMAGE_DIR, MATERIAL_DIR].includes(folder) ? '' : folder
+  }
+
   _run(action) {
     if (action === 'file')
-      this.app.editor.createNewFile()
+      this.app.editor.createNewFile(this._folder)
     else if (action === 'folder')
       this.app.fileTree.actions.createFolder()
     else if (action === 'template')

@@ -263,6 +263,8 @@ export const GERMAN = {
   'Feedback': 'Rückmeldung',
   'Field with the groups': 'Feld mit den Gruppen',
   'File name:': 'Dateiname:',
+  'Name of the new file in the folder “{folder}”:': 'Name der neuen Datei im Ordner „{folder}“:',
+  'Name of the new folder in “{folder}”:': 'Name des neuen Ordners in „{folder}“:',
   'File': 'Datei',
   'Filter files…': 'Dateien filtern …',
   'Finish': 'Fertig',

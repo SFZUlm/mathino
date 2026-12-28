@@ -19,15 +19,17 @@ export class TreeActions {
   }
 
   async createFileInFolder(folderPath) {
-    await this.app.editor.createNewFile(`${folderPath}/`)
+    await this.app.editor.createNewFile(folderPath)
   }
 
-  async createFolder(prefix) {
+  /** Prompt for the name of a new folder in another one, '' for the bucket itself. */
+
+  async createFolder(folder = '') {
     // eslint-disable-next-line no-alert
-    const name = prompt(t('Folder name:'), prefix || '')
+    const name = prompt(folder ? t('Name of the new folder in “{folder}”:', { folder }) : t('Folder name:'), '')
     if (!name || !name.trim())
       return
-    await this.app.api.createDir(this.app.bucket, name.trim())
+    await this.app.api.createDir(this.app.bucket, inFolder(folder, name.trim()))
     await this._refresh()
   }
 

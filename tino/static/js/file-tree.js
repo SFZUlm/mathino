@@ -974,7 +974,7 @@ export class FileTree {
     if (evt.target.closest('.folder-new-file'))
       this.runIn(slug, () => this.actions.createFileInFolder(folderPath))
     else if (evt.target.closest('.folder-new-folder'))
-      this.runIn(slug, () => this.actions.createFolder(`${folderPath}/`))
+      this.runIn(slug, () => this.actions.createFolder(folderPath))
     else if (evt.target.closest('.folder-delete'))
       this.actions.trash(slug, [folderPath], true)
     else if (evt.target.closest('.folder-rename'))

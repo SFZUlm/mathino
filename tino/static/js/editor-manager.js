@@ -186,14 +186,14 @@ export class EditorManager {
     await this.app.fileTree.loadFiles()
   }
 
-  /** Prompt for a filename and create a new file. */
+  /** Prompt for the name of a new file in a folder, '' for the bucket itself. */
 
-  async createNewFile(prefix) {
+  async createNewFile(folder = '') {
     // eslint-disable-next-line no-alert
-    const input = prompt(t('File name:'), prefix || '')
+    const input = prompt(folder ? t('Name of the new file in the folder “{folder}”:', { folder }) : t('File name:'), '')
     if (!input || !input.trim() || input.trim().endsWith('/') || !this.app.bucket)
       return
-    const name = withExtension(input.trim())
+    const name = (folder ? folder + '/' : '') + withExtension(input.trim())
     try {
       await this.app.api.createFile(this.app.bucket, name, '')
       await this.app.fileTree.loadFiles()
