@@ -237,6 +237,7 @@ export const GERMAN = {
   'Done': 'Bearbeitet',
   'Download PDF': 'PDF herunterladen',
   'Download bucket as ZIP': 'Bucket als ZIP-Datei herunterladen',
+  'Download {count} buckets and the settings as ZIP': '{count} Buckets und die Einstellungen als ZIP-Datei herunterladen',
   'Download': 'Herunterladen',
   'Drag to change the order for everybody': 'Ziehen ändert die Reihenfolge für alle',
   'Drag to the other side': 'Auf die andere Seite ziehen',

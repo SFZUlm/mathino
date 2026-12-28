@@ -256,9 +256,11 @@ Jede Klasse kann eigene Typen haben: Wähle über der Liste die Klasse und füge
 
 **Die Schüler sehen einen Bucket nicht.** Prüfe das Auge neben dem Bucket und unter **Einstellungen → Gruppen**, ob die Schüler zur Klasse gehören.
 
-**Das Schuljahr ist zu Ende.** Lege die neue Klasse an und setze beim Auge den Haken bei ihr statt bei der alten. Die Aufgaben bleiben, wie sie sind.
+**Das Schuljahr ist zu Ende.** Lege die neue Klasse an und setze beim Auge den Haken bei ihr statt bei der alten. Die Aufgaben bleiben, wie sie sind. Zum Archivieren siehe die nächste Frage.
 
 **Kann ich einen Bucket sichern?** Ja, mit **Herunterladen** in der Leiste oben bekommst du ihn als ZIP-Datei. Die Ampeln der Schüler sind darin nicht enthalten.
+
+**Kann ich mehrere Buckets auf einmal archivieren?** Ja. Markiere sie links mit Strg und Klick, auf dem Tablet durch langes Tippen, und klicke dann auf **Herunterladen**. Im Archiv liegt für jeden Bucket eine eigene ZIP-Datei, die du später einzeln wieder importieren kannst. Dazu kommen die Einstellungen, Klassen, Arbeitspakete und Schriften zum Nachsehen. Passwörter, Namen von Schülern und ihre Ampeln sind nicht dabei.
 
 **Ein Bild fehlt nach dem Verschieben.** Ziehst du eine Aufgabe in einen anderen Ordner desselben Buckets, passt MATHINO die Pfade zu ihren Bildern an. In einen anderen Bucket musst du die Bilder mit verschieben.
 

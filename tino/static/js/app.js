@@ -340,6 +340,8 @@ class TinoApp {
       || (slugs.length > NAMED_BUCKETS && t('{name} + {count} more', { count: slugs.length - 1, name: names[0] }))
       || names.join(' + ')
     this.els.bucketLabel.parentElement.title = names.join('\n')
+    document.getElementById('btn-download').title = slugs.length > 1
+      ? t('Download {count} buckets and the settings as ZIP', { count: slugs.length }) : t('Download bucket as ZIP')
   }
 
   /** Return to the no-bucket state, e.g. after deleting the active bucket. */

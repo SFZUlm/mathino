@@ -83,6 +83,12 @@ def _load() -> list[dict]:
         return []
 
 
+def all_packages() -> list[dict]:
+    '''Everything that is saved about the packages.'''
+    with _lock:
+        return _load()
+
+
 def _store(packages: list[dict]) -> None:
     '''Write to a temporary file first, so that a crash never leaves half a file.'''
     handle, name = tempfile.mkstemp(dir=config.TINO_DATA_DIR, suffix='.tmp')

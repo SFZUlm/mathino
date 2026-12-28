@@ -41,9 +41,14 @@ const bindDownloadButton = app => {
     .addEventListener('click', () => {
       if (!app.bucket)
         return
-      const slug = encodeURIComponent(app.bucket)
+      const slugs = app.shownBuckets
       const link = document.createElement('a')
-      link.href = `api/buckets/${slug}/files/download`
+
+      /* Several marked buckets come as one archive, together with the settings. */
+
+      link.href = slugs.length > 1
+        ? 'api/archive?' + new URLSearchParams(slugs.map(slug => ['bucket', slug]))
+        : `api/buckets/${encodeURIComponent(slugs[0] || app.bucket)}/files/download`
       link.download = ''
       link.click()
     })

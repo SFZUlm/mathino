@@ -7,6 +7,7 @@ import httpx
 from fastapi import FastAPI
 
 from . import config
+from .archive import router as archive_router
 from .auth import router as auth_router
 from .auth import setup_oauth
 from .dependencies import get_collab_manager, get_file_service
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title='TINO', lifespan=lifespan)
 
+    app.include_router(archive_router)
     app.include_router(auth_router)
     app.include_router(pages_router)
     app.include_router(misc.router)
