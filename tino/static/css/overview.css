@@ -488,10 +488,13 @@
   inset: -7px -8px;
 }
 
+/* Not in the accent colour: administrators may choose a dark one. */
 .solution-toggle:hover,
-.solution-toggle:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
+.solution-toggle:focus-visible,
+.solution-toggle[aria-expanded="true"] {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+  outline: none;
 }
 
 .solution-toggle .material-symbols-outlined {
