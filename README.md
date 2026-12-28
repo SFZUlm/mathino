@@ -140,7 +140,7 @@ Wer wann welche Aufgabe bearbeitet hat, sind personenbezogene Daten, ebenso die 
 
 ## So sind Aufgaben aufgebaut
 
-Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`. Alle anderen `.typ`-Dateien sind Inhalte und erscheinen nicht in der Übersicht. Umstellen lässt sich das in der Dateiliste über den Stift neben der Datei; dabei ändert sich nur das Ende des Namens.
+Zu jeder Aufgabe `Name-A.typ` gehört die Lösung `Name-L.typ`, ein Skript heißt `Name-S.typ`. Alle anderen `.typ`-Dateien sind Inhalte. Skripte und Inhalte erscheinen nicht in der Übersicht. Umstellen lässt sich das in der Dateiliste über den Stift neben der Datei; dabei ändert sich nur das Ende des Namens.
 
 Damit die Übersicht Titel, Typ und Teile findet, enthält die Aufgabe:
 

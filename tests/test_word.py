@@ -110,8 +110,9 @@ def test_repeated_letters_are_reported():
     assert convert(para('a) Eins') + para('a) Zwei')).notes == {'repeated': 1}
 
 
-def test_content_has_no_parts():
-    result = convert(para('a) Eins'), word.CONTENT)
+@pytest.mark.parametrize('kind', [word.CONTENT, word.SCRIPT])
+def test_content_has_no_parts(kind):
+    result = convert(para('a) Eins'), kind)
     assert '#teil' not in result.source
     assert '#let teil' not in result.source
 

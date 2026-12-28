@@ -1,21 +1,22 @@
 /**
  * The end of a file name tells what a Typst file is: a task (`…-A.typ`), the
- * solution of a task (`…-L.typ`) or any other content.
+ * solution of a task (`…-L.typ`), a script (`…-S.typ`) or any other content.
  */
 
 export const TASK = 'task'
 export const SOLUTION = 'solution'
+export const SCRIPT = 'script'
 export const CONTENT = 'content'
 
 const TYPST = '.typ'
-const SUFFIXES = { [CONTENT]: TYPST, [SOLUTION]: '-L.typ', [TASK]: '-A.typ' }
+const SUFFIXES = { [CONTENT]: TYPST, [SCRIPT]: '-S.typ', [SOLUTION]: '-L.typ', [TASK]: '-A.typ' }
 
 /** Kind of a file, or null if it is no Typst file. */
 
 export const kindOf = path => {
   if (!path.endsWith(TYPST))
     return null
-  return [TASK, SOLUTION].find(kind => path.endsWith(SUFFIXES[kind])) || CONTENT
+  return [TASK, SOLUTION, SCRIPT].find(kind => path.endsWith(SUFFIXES[kind])) || CONTENT
 }
 
 const hasExtension = path => /\.[a-z][a-z0-9]*$/iu.test(path.split('/').pop())

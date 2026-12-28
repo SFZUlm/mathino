@@ -1,16 +1,17 @@
-import { CONTENT, SOLUTION, TASK, kindOf } from './task-kind.js'
+import { CONTENT, SCRIPT, SOLUTION, TASK, kindOf } from './task-kind.js'
 import { Popup } from './popup.js'
 import { t } from './i18n.js'
 
 const KINDS = [
   { kind: TASK, text: t('Task (-A)') },
   { kind: SOLUTION, text: t('Solution (-L)') },
+  { kind: SCRIPT, text: t('Script (-S)') },
   { kind: CONTENT, text: t('Content') },
 ]
 
 /**
  * The small edit menu of a Typst file in the tree: rename it or choose whether
- * it is a task, a solution or other content.
+ * it is a task, a solution, a script or other content.
  */
 
 export class FileMenu extends Popup {

@@ -275,8 +275,16 @@ export class FileTree {
     const nodes = TreeBuilder.build(files)
     if (slug === this.app.simulations.slug)
       this.app.simulations.load()
+    const collapsed = pruneCollapsedPaths(nodes, loadCollapsedPaths(slug))
+    const before = this._trees.get(slug)
+
+    // The images are closed at every start and stay as they are from then on.
+    if (!before || before.collapsed.has(IMAGE_DIR))
+      collapsed.add(IMAGE_DIR)
+    else
+      collapsed.delete(IMAGE_DIR)
     this._trees.set(slug, {
-      collapsed: pruneCollapsedPaths(nodes, loadCollapsedPaths(slug)),
+      collapsed,
       filePaths: new Set(files.map(fl => fl.path)),
       nodes,
     })
