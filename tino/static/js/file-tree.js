@@ -366,8 +366,12 @@ export class FileTree {
     this.releaseDialog.open(shownName(path.split('/').pop()), this.releaseOf(slug, path), async time => {
       await this.app.api.releaseFile(slug, path, time)
       await this.reloadBuckets([slug])
-      this.app.toast.success(time
-        ? t('Students can open the solution from {time} on.', { time: timeText(time) }) : t('Students can open the solution now.'))
+      if (isPdf(path))
+        this.app.toast.success(time
+          ? t('Students can see the file from {time} on.', { time: timeText(time) }) : t('Students can see the file now.'))
+      else
+        this.app.toast.success(time
+          ? t('Students can open the solution from {time} on.', { time: timeText(time) }) : t('Students can open the solution now.'))
     })
   }
 
@@ -651,7 +655,7 @@ export class FileTree {
     const count = [...filePaths].filter(
       path => path.startsWith(`${MATERIAL_DIR}/`) && isMaterial(path),
     ).length
-    return `<div class="folder-header" title="${t('Simulations and PDF files, to link them in tasks')}">${TOGGLE_ICON}` +
+    return `<div class="folder-header" title="${t('Simulations and PDF files, to link them in tasks. Students do not see this folder.')}">${TOGGLE_ICON}` +
       '<span class="material-symbols-outlined folder-icon">attach_file</span>' +
       `<span>${t('Material')}</span><span class="image-count">${count}</span></div>`
   }
@@ -701,7 +705,7 @@ export class FileTree {
       || (isSimulation(node.path) && 'tune') || (isPdf(node.path) && 'picture_as_pdf') || 'description'
     const icon = FILE_ICON.replace('description', symbol)
     const name = isSimulation(node.path) ? simulationName(node.name) : shownName(node.name)
-    const actions = this._canEditCached ? FileTree._fileActionsHtml(canHaveKind(node.path)) : ''
+    const actions = this._canEditCached ? FileTree._fileActionsHtml((canHaveKind(node.path) && t('Edit: name and kind')) || (isPdf(node.path) && t('Edit: name, type and lock')) || t('Rename')) : ''
     return `${icon}<span title="${escapeHtml(node.name)}">${escapeHtml(name)}</span>${actions}`
   }
 
@@ -710,9 +714,9 @@ export class FileTree {
       `<span class="material-symbols-outlined">${icon}</span></button>`
   }
 
-  static _fileActionsHtml(hasMenu) {
+  static _fileActionsHtml(editText) {
     return '<div class="file-actions">' +
-      `${FileTree._btnHtml('file-rename', hasMenu ? t('Edit: name and kind') : t('Rename'), 'edit')}` +
+      `${FileTree._btnHtml('file-rename', editText, 'edit')}` +
       `${FileTree._btnHtml('file-delete', t('Delete'), 'delete')}</div>`
   }
 
@@ -1016,10 +1020,23 @@ export class FileTree {
     }
   }
 
-  /** Only Typst files have a kind, everything else can just be renamed. */
+  /** Only Typst files have a kind; PDF files can be locked, everything else just renamed. */
 
   _editFile(button, slug, filePath) {
     const onRename = () => this.runIn(slug, () => this.actions.renameFile(filePath))
+    if (isPdf(filePath)) {
+      const until = this.releaseOf(slug, filePath)
+      this.fileMenu.open(button, filePath, {
+        onKind: null,
+        onRelease: () => this._editRelease(slug, filePath),
+        onRename,
+        onTopic: topic => this._setTopic(slug, filePath, topic),
+        releaseText: until ? t('Locked for students until {time}', { time: timeText(until) }) : t('Lock for students…'),
+        topic: this.app.topics.of(slug, filePath),
+        topics: kindOf(filePath) ? this.app.topics.forBucket(slug) : [],
+      })
+      return
+    }
     if (!canHaveKind(filePath)) {
       onRename()
       return

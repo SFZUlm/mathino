@@ -3,6 +3,7 @@ import { SINGLE_ITEM } from './constants.js'
 import { followLink, isPdf, isSimulation, pdfUrl, simulationFrame } from './simulation.js'
 import { cropPage } from './page-crop.js'
 import { pdfPages } from './pdf-pages.js'
+import { isPdfContent } from './task-kind.js'
 import { personal } from './personal-settings.js'
 import { timeText } from './release-dialog.js'
 import { t } from './i18n.js'
@@ -67,7 +68,7 @@ export class PreviewPane {
     const isTyp = Boolean(file && file.path.endsWith(TYPST))
     this._showSimulation(file && isSimulation(file.path) ? file : null)
     this._pdf.classList.toggle('hidden', Boolean(file && this.app.fileTree.lockedUntil(file.slug, file.path)) || !isTyp && !(file && isPdf(file.path)))
-    this._wish.classList.toggle('hidden', !isTyp)
+    this._wish.classList.toggle('hidden', !isTyp && !(file && isPdfContent(file.path)))
     this.markWish()
     this._name.textContent = file ? file.path.split('/').pop().replace(/\.(?:typ|html|pdf)$/u, '') : ''
     this._name.title = file ? this.app.bucketDisplayName(file.slug) + ': ' + file.path : ''

@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 from threading import Lock
 
 from ..models import FileEntry
+from .pdf_topics import PdfTopicStore
 from .release import ReleaseStore
 from .trash import TRASH_DIR, TrashStore
 
@@ -27,9 +28,16 @@ MATERIAL_DIR = 'material'
 IMAGE_DIR = 'bilder'
 _FORMER_MATERIAL_DIR = 'simulationen'
 
+_FAR_AWAY = datetime(2099, 12, 31, 12, tzinfo=timezone.utc)
+
 #: Limits for the contents of a ZIP archive.
 MAX_ZIP_FILES = 5000
 MAX_ZIP_BYTES = 500 * 1024 * 1024
+
+
+def is_pdf_content(path: str) -> bool:
+    '''Whether a file is a PDF file in the list, not material that is only linked.'''
+    return path.endswith('.pdf') and not path.startswith(f'{MATERIAL_DIR}/')
 
 
 class FileService:
@@ -39,6 +47,7 @@ class FileService:
         self.data_dir = data_dir
         self._order_lock = Lock()
         self.releases = ReleaseStore(data_dir)
+        self.pdf_topics = PdfTopicStore(data_dir)
         self.trash = TrashStore(data_dir)
 
     def _bucket_path(self, slug: str) -> Path:
@@ -94,6 +103,25 @@ class FileService:
                                 f'{MATERIAL_DIR}/{item.name}')
             if not any(former.iterdir()):
                 former.rmdir()
+
+    def lock_former_pdfs(self, done: Path) -> None:
+        '''Once: readers could not see PDF files outside the folder for material before.
+
+        Now they can, so those that are there already stay locked until somebody
+        opens them. The file *done* remembers that this has happened.
+        '''
+        if done.exists():
+            return
+        for root in sorted(self.data_dir.iterdir()):
+            if not root.is_dir() or root.is_symlink():
+                continue
+            locked = self.releases.times(root.name)
+            for entry in self.list(root.name):
+                if entry.type == 'file' and is_pdf_content(entry.path) \
+                        and entry.path not in locked:
+                    self.releases.set(root.name, entry.path, _FAR_AWAY)
+                    logger.info('Locked %s/%s for readers', root.name, entry.path)
+        done.touch()
 
     # ── Order ──
 
@@ -165,6 +193,10 @@ class FileService:
                 changed[folder] = names
             if changed != order:
                 self._store_order(slug, changed)
+
+    def is_document(self, slug: str, path: str) -> bool:
+        '''Whether there is such a Typst or PDF file that people can work with.'''
+        return (path.endswith('.typ') or is_pdf_content(path)) and self.resolve(slug, path) is not None
 
     def is_locked(self, slug: str, file_path: str) -> bool:
         '''Whether readers may not see a file yet, however its path is written.'''
@@ -283,6 +315,7 @@ class FileService:
         logger.info('Renamed %s/%s -> %s', slug, old_path, new_path)
         self._keep_place(slug, old_path, new_path)
         self.releases.move(slug, old_path, slug, new_path)
+        self.pdf_topics.move(slug, old_path, slug, new_path)
 
         return True
 
@@ -318,6 +351,7 @@ class FileService:
         )
         self._keep_place(slug, old_path, new_path)
         self.releases.move(slug, old_path, slug, new_path)
+        self.pdf_topics.move(slug, old_path, slug, new_path)
 
         return affected
 
@@ -345,6 +379,7 @@ class FileService:
 
         dest.parent.mkdir(parents=True, exist_ok=True)
         self.releases.move(slug, path, target_slug, target_path)
+        self.pdf_topics.move(slug, path, target_slug, target_path)
         shutil.move(source, dest)
         logger.info('Moved %s/%s -> %s/%s', slug, path, target_slug, target_path)
 

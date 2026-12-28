@@ -9,8 +9,8 @@ const KINDS = [
 ]
 
 /**
- * The small edit menu of a Typst file in the tree: rename it or choose whether
- * it is a task, a solution or other content.
+ * The small edit menu of a file in the tree: rename or lock it. For a Typst file,
+ * also choose whether it is a task, a solution or other content.
  */
 
 export class FileMenu extends Popup {
@@ -22,7 +22,7 @@ export class FileMenu extends Popup {
   /**
    * @param {HTMLElement} button - The menu opens below it.
    * @param {string} path - Path of the file.
-   * @param {{ onKind: Function, onRelease: Function|null, onRename: Function, onTopic: Function, releaseText: string, topic: string, topics: object[] }} actions - What the items do.
+   * @param {{ onKind: Function|null, onRelease: Function|null, onRename: Function, onTopic: Function, releaseText: string, topic: string, topics: object[] }} actions - What the items do.
    */
 
   open(button, path, { onKind, onRelease, onRename, onTopic, releaseText, topic, topics }) {
@@ -30,8 +30,10 @@ export class FileMenu extends Popup {
     this._menu.replaceChildren(
       this._item('edit', t('Rename…'), onRename),
       ...onRelease ? [this._item('lock_clock', releaseText, onRelease)] : [],
-      FileMenu._label(t('This file is')),
-      ...KINDS.map(({ kind, text }) => this._choice(text, kind === current, () => onKind(kind))),
+      ...onKind ? [
+        FileMenu._label(t('This file is')),
+        ...KINDS.map(({ kind, text }) => this._choice(text, kind === current, () => onKind(kind))),
+      ] : [],
       ...topics.length ? [
         FileMenu._label(t('Type of task')),
         ...topics.map(item => {

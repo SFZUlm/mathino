@@ -1,5 +1,5 @@
 import { BinaryPreview } from './editor-binary.js'
-import { kindOf, pathForKind, shownName, withExtension } from './task-kind.js'
+import { pathForKind, renamed, shownName } from './task-kind.js'
 import { t } from './i18n.js'
 
 /**
@@ -79,7 +79,7 @@ export class TreeActions {
     const input = prompt(t('Rename file:'), shownName(filePath))
     if (!input || !input.trim() || input.trim() === shownName(filePath))
       return
-    const name = kindOf(filePath) ? withExtension(input.trim()) : input.trim()
+    const name = renamed(filePath, input.trim())
     if (name === filePath)
       return
     await this._moveFile(filePath, name)

@@ -155,13 +155,17 @@ Vergleiche das Ergebnis einmal mit deinem Dokument, vor allem die Formeln. Älte
 
 ## Material verlinken: PDFs und Simulationen
 
-Im Ordner „Material“ jedes Buckets liegen PDF-Dateien und Simulationen. Eine Simulation ist eine einzelne HTML-Datei.
+**PDFs in der Liste:** Ziehe ein PDF auf den Bucket oder einen Ordner. Es steht dann zwischen den Typst-Dateien und lässt sich an den sechs Punkten genauso verschieben. **Die Schüler sehen es sofort.** Soll es erst später erscheinen, klicke auf den Stift daneben und dann auf **Für Schüler sperren**.
 
-1. Ziehe die Datei auf den Bucket mit der Aufgabe. Sie landet von selbst im Ordner „Material“.
+Ein PDF zählt als Inhalt. Wählst du über den Stift einen **Aufgabentyp**, erscheint es auch in der Übersicht und die Schüler können es wie eine Aufgabe mit der Ampel bewerten. Eigene Teile hat ein PDF nicht, es bekommt eine Ampel für das Ganze.
+
+**Material:** Was die Schüler nicht in der Liste sehen, sondern nur über einen Link in einer Aufgabe öffnen sollen, gehört in den Ordner „Material“. Dort liegen auch die Simulationen. Eine Simulation ist eine einzelne HTML-Datei.
+
+1. Ziehe die Datei auf den Ordner „Material“. Simulationen landen von selbst dort, auch wenn du sie auf den Bucket ziehst.
 2. Öffne die Aufgabe im Editor.
 3. Ziehe die Datei aus der Liste an die gewünschte Stelle. MATHINO schreibt den Link hinein.
 
-Du kannst die Datei auch direkt vom Rechner in den Editor ziehen. Ein Klick auf den Link öffnet sie neben der Aufgabe.
+Du kannst die Datei auch direkt vom Rechner in den Editor ziehen, dann kommt sie in den Ordner „Material“. Auch PDFs aus der Liste lassen sich so verlinken. Ein Klick auf den Link öffnet sie neben der Aufgabe.
 
 Von Hand sehen die Links so aus. Bei einer Simulation sind hinter dem Fragezeichen Startwerte möglich, wenn sie diese auswertet:
 
@@ -172,7 +176,7 @@ Von Hand sehen die Links so aus. Bei einer Simulation sind hinter dem Fragezeich
 
 **PDFs aus Goodnotes** sind oft riesig. MATHINO verkleinert sie auf deinem Gerät, bevor es sie hochlädt, und zeigt danach zum Beispiel „16,4 MB → 0,5 MB“. Die Handschrift bleibt beim Vergrößern scharf. Dauert es dir zu lange, klickst du auf **Original hochladen**. Scans und Fotos werden dadurch kaum kleiner, sie kommen unverändert an.
 
-Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte, wenn du sie auf den Bucket ziehst.
+Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte, wenn du sie an dieselbe Stelle ziehst.
 
 - Die Schüler sehen den Ordner „Material“ nicht in der Liste, dürfen die Dateien darin aber öffnen. Lösungen gehören erst hinein, wenn sie sichtbar sein dürfen.
 - Material gilt für seinen Bucket. Brauchst du es in mehreren, ziehe es auf jeden davon.

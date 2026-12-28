@@ -276,6 +276,13 @@ def with_topic(source: str, path: str, short: str, topics: list[Topic]) -> str:
     return '\n'.join(lines)
 
 
+def describe_pdf(path: str, chosen: str | None, settings: Settings) -> dict:
+    '''Like :func:`describe`, for a PDF file; *chosen* is None if nobody chose a topic.'''
+    known = {topic.short for topic in settings.topics}
+    topic = _topic_of('', path.removesuffix('.pdf'), settings.topics) if chosen is None else chosen
+    return {'title': '', 'topic': topic if topic in known else '', 'sections': []}
+
+
 def describe(source: str, path: str, settings: Settings) -> dict:
     '''Title, topic and names of the parts of a file, but nothing else of its text.'''
     lines = source.splitlines()

@@ -163,7 +163,7 @@ def send_wish(body: Wish, user=Depends(_require_person),
     bucket = buckets.get(body.bucket)
     if not _may_open(user, bucket):
         raise HTTPException(404, 'Bucket not found')
-    if not body.task.endswith('.typ') or files.read(body.bucket, body.task) is None:
+    if not files.is_document(body.bucket, body.task):
         raise HTTPException(404, 'File not found')
     if body.to not in {person['username'] for person in _recipients(user, bucket)}:
         raise HTTPException(422, 'This person cannot get wishes about this bucket')

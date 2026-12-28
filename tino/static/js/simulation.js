@@ -109,15 +109,17 @@ export class SharedSimulations {
 /**
  * The simulation or PDF file that a link in a file means, seen from the folder of that file:
  * one of the same bucket, else one for all buckets. The folder for
- * material need not be named.
+ * material need not be named, nor any other one if the file was moved there.
  */
 
 const target = (app, file, href) => {
   const folder = 'http://bucket/' + file.path.split('/').map(encodeURIComponent).join('/')
   const url = new URL(href, folder)
   const named = decodeURIComponent(url.pathname.slice(1))
-  const inFolder = `${MATERIAL_DIR}/${named.split('/').pop()}`
+  const name = named.split('/').pop()
+  const inFolder = `${MATERIAL_DIR}/${name}`
   const find = files => [named, inFolder].find(name => files.has(name))
+    || [...files].find(path => path === name || path.endsWith('/' + name))
     || numbered(named, files) || numbered(inFolder, files)
   const own = find(app.fileTree.filesOf(file.slug))
   const shared = own ? null : find(app.simulations.paths)

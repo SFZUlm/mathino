@@ -2,6 +2,7 @@
 
 import io
 import shutil
+from datetime import datetime, timezone
 
 import pytest
 from pypdf import PdfWriter
@@ -98,7 +99,9 @@ def _pdfs(seeded):  # pylint: disable=unused-argument
     svc.upload('proj', 'material/kaputt.pdf', b'%PDF-1.4 nothing')
 
 
-def test_reader_gets_pdf_files_of_the_material_only(pdfs, reader):  # pylint: disable=unused-argument
+def test_reader_gets_pdf_files_that_are_not_locked(pdfs, login, reader):  # pylint: disable=unused-argument
+    files = dependencies.get_file_service()
+    files.releases.set('proj', 'geheim.pdf', datetime(2999, 1, 1, tzinfo=timezone.utc))
     paths = [entry['path'] for entry in reader.get('/api/buckets/proj/files').json()]
     assert 'material/a.pdf' in paths
     assert 'geheim.pdf' not in paths
@@ -111,6 +114,29 @@ def test_reader_gets_pdf_files_of_the_material_only(pdfs, reader):  # pylint: di
         assert reader.get(f'{PDF}/{part}/material/..%2Fgeheim.pdf').status_code == 403
         assert reader.get(f'{PDF}/{part}/material/ghost.pdf').status_code == 404
     assert reader.get(f'{PDF}/file/material/x.csv').status_code == 404
+    files.releases.set('proj', 'geheim.pdf', None)
+    assert 'geheim.pdf' in [entry['path'] for entry in reader.get('/api/buckets/proj/files').json()]
+    assert reader.get(f'{PDF}/file/geheim.pdf').status_code == 200
+    assert login(ADMIN).get(f'{PDF}/file/geheim.pdf').status_code == 200
+
+
+def test_reader_gets_no_hidden_pdf(pdfs, reader):  # pylint: disable=unused-argument
+    files = dependencies.get_file_service()
+    files.upload('proj', '.papierkorb/1/weg.pdf', _pdf())
+    for path in ('.papierkorb/1/weg.pdf', 'material/..%2F.papierkorb/1/weg.pdf'):
+        assert reader.get(f'{PDF}/file/{path}').status_code == 403
+
+
+def test_former_pdf_files_stay_locked(pdfs, reader):  # pylint: disable=unused-argument
+    files = dependencies.get_file_service()
+    done = config.TINO_DATA_DIR / '.pdf-in-liste'
+    files.lock_former_pdfs(done)
+    assert files.is_locked('proj', 'geheim.pdf')
+    assert not files.is_locked('proj', 'material/a.pdf')
+    assert reader.get(f'{PDF}/file/geheim.pdf').status_code == 403
+    files.releases.set('proj', 'geheim.pdf', None)
+    files.lock_former_pdfs(done)
+    assert not files.is_locked('proj', 'geheim.pdf')
 
 
 def test_pages(pdfs, reader):  # pylint: disable=unused-argument
@@ -212,3 +238,35 @@ def test_switching_off_deletes_the_images(pdfs, login):  # pylint: disable=unuse
     admin.get(f'{PDF}/pages/material/a.pdf')
     _wait()
     assert admin.get(f'{PDF}/page/1/material/a.pdf').headers['content-type'] == 'image/webp'
+
+
+# ── PDF files as content ──
+
+
+def test_pdf_file_has_a_type_and_can_be_rated(pdfs, login, reader):  # pylint: disable=unused-argument
+    base = '/api/buckets/proj'
+    admin = login(ADMIN)
+    assert admin.get(f'{base}/progress/tasks').json()['geheim.pdf']['topic'] == ''
+    assert admin.post(f'{base}/files/topic', json={'path': 'geheim.pdf', 'topic': 'Ana'}).status_code == 204
+    for path in ('material/a.pdf', 'geheim.pdf.png'):
+        assert admin.post(f'{base}/files/topic', json={'path': path, 'topic': 'Ana'}).status_code == 400
+    assert admin.post(f'{base}/files/topic', json={'path': 'ghost.pdf', 'topic': 'Ana'}).status_code == 404
+    files = dependencies.get_file_service()
+    files.rename('proj', 'geheim.pdf', 'neu/offen.pdf')
+    pupil = login(VIEWER)
+    tasks = pupil.get(f'{base}/progress/tasks').json()
+    assert tasks['neu/offen.pdf'] == {'title': '', 'topic': 'Ana', 'sections': []}
+    assert 'material/a.pdf' not in tasks
+    assert pupil.get(f'{base}/progress/find?q=offen').json() == ['neu/offen.pdf']
+    entry = {'done': ['ganze Aufgabe'], 'ratings': {'ganze Aufgabe': 1.5}, 'date': '2026-12-28', 'total': 1}
+    assert pupil.put(f'{base}/progress/entry/neu/offen.pdf', json=entry).status_code == 200
+    assert pupil.put(f'{base}/progress/entry/material/a.pdf', json=entry).status_code == 404
+    files.releases.set('proj', 'neu/offen.pdf', datetime(2999, 1, 1, tzinfo=timezone.utc))
+    assert 'neu/offen.pdf' not in pupil.get(f'{base}/progress/tasks').json()
+
+
+def test_name_of_a_pdf_file_tells_its_type(pdfs):  # pylint: disable=unused-argument
+    current = settings.load()
+    assert settings.describe_pdf('Ana1 Skript.pdf', None, current)['topic'] == 'Ana'
+    assert settings.describe_pdf('Ana1 Skript.pdf', '', current)['topic'] == ''
+    assert settings.describe_pdf('x.pdf', 'Weg', current)['topic'] == ''

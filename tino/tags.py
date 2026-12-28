@@ -73,7 +73,7 @@ def read_tags(slug: str, _user=Depends(require_member)):
 def save_tags(slug: str, path: str, body: TagList, user=Depends(require_global_admin),
               files=Depends(get_file_service)):
     '''Set the tags of a task that are the same for everybody.'''
-    if not path.endswith('.typ') or files.read(slug, path) is None:
+    if not files.is_document(slug, path):
         raise HTTPException(404, 'File not found')
     allowed = [tag.id for tag in settings.load().tags if tag.is_admin_only]
     with task_progress.lock:

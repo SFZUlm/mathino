@@ -5,8 +5,7 @@ use the session or the API of the user, and can't load or send anything. This
 holds too if its address is opened directly. It has to bring everything along.
 
 PDF files are shown page by page as images, because the viewers of browsers don't
-work in a window on tablets. Readers only get those in the folder for material:
-others may be on the server that were never meant for them.
+work in a window on tablets. They can be locked for readers like the solutions of tasks.
 
 Material for all buckets is in that folder of the bucket with the Typst packages.
 Like those, everybody may use it, whoever may see that bucket.
@@ -16,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.responses import FileResponse, Response
 
 from .. import config
-from ..auth import check_access, get_current_user
+from ..auth import can_read_source, check_access, get_current_user
 from ..dependencies import get_bucket_service, get_compiler_service, get_file_service, \
     get_page_images
 from ..services.bucket import BucketService
@@ -104,10 +103,15 @@ def _pdf(
         raise HTTPException(404, 'Bucket not found')
     is_material = path.startswith(FOLDER) and '..' not in path.split('/')
     if not is_material or slug != _shared_slug(buckets):
-        check_access(user, bucket.access, 'reader' if is_material else 'viewer', slug)
+        check_access(user, bucket.access, 'reader', slug)
     target = files.resolve(slug, path) if path.endswith(PDF) else None
     if target is None:
         raise HTTPException(404, 'File not found')
+    if not can_read_source(user, bucket.access, slug):
+        # The path may lead somewhere else than it looks, e.g. to a deleted file.
+        parts = target.relative_to((files.data_dir / slug).resolve()).parts
+        if any(part.startswith('.') for part in parts) or files.is_locked(slug, path):
+            raise HTTPException(403, 'This file is not open yet.')
     return target
 
 

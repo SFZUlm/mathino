@@ -1,6 +1,6 @@
 import { BinaryPreview } from './editor-binary.js'
 import { IMAGE_DIR, ImageManager } from './image-manager.js'
-import { MATERIAL_DIR, isMaterial } from './simulation.js'
+import { MATERIAL_DIR, isMaterial, isPdf, isSimulation } from './simulation.js'
 import { isWord } from './word-import.js'
 import { t } from './i18n.js'
 
@@ -153,7 +153,7 @@ export class TreeDrag {
 
   async _transferOne(srcPath, target, dropFolder) {
     const source = this.dragBucket
-    const folder = dropFolder || (BinaryPreview.isImage(srcPath) && IMAGE_DIR) || (isMaterial(srcPath) && MATERIAL_DIR) || ''
+    const folder = dropFolder || (BinaryPreview.isImage(srcPath) && IMAGE_DIR) || (isSimulation(srcPath) && MATERIAL_DIR) || ''
     const path = (folder ? folder + '/' : '') + srcPath.split('/').pop()
     try {
       await this.app.api.transfer(source, srcPath, target, path)
@@ -211,7 +211,10 @@ export class TreeDrag {
     }
   }
 
-  /** Images and material go to their folders unless dropped on another specific one. */
+  /**
+   * Images and simulations go to their folders unless dropped on another specific
+   * one. PDF files stay where they were dropped, like documents.
+   */
 
   async _uploadFiles(dropped, evt) {
     const target = this._targetBucket(evt)
@@ -223,20 +226,21 @@ export class TreeDrag {
       BinaryPreview.isImage(file.name) && (!folder || folder === IMAGE_DIR)
     const images = files.filter(toGallery)
     const toMaterial = file =>
-      isMaterial(file.name) && [IMAGE_DIR, MATERIAL_DIR, ''].includes(folder)
+      isSimulation(file.name) && [IMAGE_DIR, MATERIAL_DIR, ''].includes(folder)
     const material = files.filter(toMaterial).map(ImageManager.cleanFile)
     const documents = files.filter(isWord)
     const others = files.filter(file => !toGallery(file) && !toMaterial(file) && !isWord(file))
+      .map(file => isPdf(file.name) ? ImageManager.cleanFile(file) : file)
     this.app.fileTree.expandBucket(target)
     if (others.length)
-      await this.app.api.uploadFiles(target, others, folder)
+      await this.app.api.uploadFiles(target, others, folder === IMAGE_DIR && others.every(file => isPdf(file.name)) ? '' : folder)
     if (material.length)
       await this.app.api.uploadFiles(target, material, MATERIAL_DIR)
     if (images.length)
       await this.app.images.store(target, images)
     else
       await this.app.fileTree.reloadBuckets([target])
-    if (material.length)
+    if (files.some(file => isMaterial(file.name)))
       this.app.preview.reloadSimulations(target)
     if (documents.length)
       this.app.wordImport.open(target, documents, folder)

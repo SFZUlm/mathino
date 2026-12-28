@@ -18,7 +18,7 @@ from ..models import FileCreate, FileEntry, FileOrder, FileRelease, FileSave, \
     FileTopic, FileTransfer, User
 from ..services import word
 from ..services.bucket import BucketService
-from ..services.file import MATERIAL_DIR, FileService
+from ..services.file import FileService, is_pdf_content
 from ..services.page_images import PageImages
 
 logger = logging.getLogger(__name__)
@@ -37,14 +37,15 @@ async def list_files(
 ):
     '''List all files and directories in a bucket (excludes .git and .meta.yml).
 
-    Readers only get the documents and the material, the only files they can open.
+    Readers only get the documents, simulations and PDF files, the only files they can
+    open. They don't hear of PDF files that are still locked.
     '''
     logger.debug('Listing files for %s (user: %s)', slug, user.username)
     files = svc.list_ordered(slug)
     return files if source else [
         entry for entry in files if entry.type == 'file' and (
             entry.path.endswith(('.typ', '.html'))
-            or (entry.path.startswith(f'{MATERIAL_DIR}/') and entry.path.endswith('.pdf')))
+            or (entry.path.endswith('.pdf') and not entry.release))
     ]
 
 
@@ -283,8 +284,8 @@ async def release_file(
 ):
     '''Lock a document for readers until a time, or open it at once.'''
     parts = body.path.split('/')
-    if not body.path.endswith('.typ') or any(part[:1] in ('', '.') for part in parts):
-        raise HTTPException(400, 'Only documents can be locked')
+    if not body.path.endswith(('.typ', '.pdf')) or any(part[:1] in ('', '.') for part in parts):
+        raise HTTPException(400, 'Only documents and PDF files can be locked')
 
     svc.releases.set(slug, body.path, body.time)
     logger.info('%s/%s is open from %s on (user: %s)', slug, body.path, body.time or 'now', user.username)
@@ -299,12 +300,16 @@ async def set_topic(
     buckets: BucketService = Depends(get_bucket_service),
     collab: CollabManager = Depends(get_collab_manager),
 ):
-    '''Write the topic of a document into its source.'''
+    '''Write the topic of a document into its source; that of a PDF file is kept beside it.'''
     topics = settings.for_bucket(settings.load(), buckets.get(slug)).topics
-    if not body.path.endswith('.typ') or (
+    is_pdf = is_pdf_content(body.path)
+    if not (is_pdf or body.path.endswith('.typ')) or (
             body.topic and body.topic not in {topic.short for topic in topics}):
         raise HTTPException(400, 'Unknown topic or not a document')
-    if not svc.resolve(slug, body.path) or not await collab.change(
+    if is_pdf and svc.resolve(slug, body.path):
+        svc.pdf_topics.set(slug, body.path, body.topic)
+        await get_notifier().notify(slug)
+    elif is_pdf or not svc.resolve(slug, body.path) or not await collab.change(
             slug, body.path,
             lambda source: settings.with_topic(source, body.path, body.topic, topics)):
         raise HTTPException(404, 'File not found')

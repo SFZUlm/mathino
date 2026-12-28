@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field, field_validator
 from . import config, packages, settings, wishes
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_editor, source_access
+from .services.file import is_pdf_content
 
 logger = logging.getLogger(__name__)
 
@@ -158,11 +159,14 @@ def read_tasks(slug: str, _user=Depends(require_member), source=Depends(source_a
     '''Title, topic and names of the parts of every document, but not its text.'''
     current = settings.for_bucket(settings.load(), buckets.get(slug))
     locked = {} if source else files.releases.times(slug)
+    topics = files.pdf_topics.all(slug)
     return {
-        entry.path: settings.describe(
+        entry.path: settings.describe_pdf(entry.path, topics.get(entry.path), current)
+        if is_pdf_content(entry.path) else settings.describe(
             (files.read(slug, entry.path) or {}).get('content') or '', entry.path, current)
         for entry in files.list(slug)
-        if entry.type == 'file' and entry.path.endswith('.typ') and entry.path not in locked
+        if entry.type == 'file' and (entry.path.endswith('.typ') or is_pdf_content(entry.path))
+        and entry.path not in locked
     }
 
 
@@ -194,19 +198,23 @@ def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_
     names = {topic.short: topic.name for topic in current.topics}
     found = []
     locked = {} if source else files.releases.times(slug)
+    chosen = files.pdf_topics.all(slug)
     for path in sorted(entry.path for entry in files.list(slug)
-                       if entry.path.endswith('.typ') and not entry.path.endswith('-L.typ')):
+                       if is_pdf_content(entry.path) or (
+                           entry.path.endswith('.typ') and not entry.path.endswith('-L.typ'))):
         if path in locked:
             continue
-        text = (files.read(slug, path) or {}).get('content') or ''
-        about = settings.describe(text, path, current)
+        # Of PDF files only name and type count, handwriting has no text.
+        text = '' if is_pdf_content(path) else (files.read(slug, path) or {}).get('content') or ''
+        about = settings.describe_pdf(path, chosen.get(path), current) if is_pdf_content(path) \
+            else settings.describe(text, path, current)
         is_task = path.endswith('-A.typ')
         if not is_task and not about['topic']:
             continue
         solution_path = path.removesuffix('-A.typ') + '-L.typ' if is_task else ''
         solution = '' if not is_task or solution_path in locked else (files.read(slug, solution_path) or {}).get('content') or ''
         plain = _plain('\n'.join([
-            path.removesuffix('.typ').removesuffix('-A'), about['title'], about['topic'], names.get(about['topic'], ''),
+            path.removesuffix('.typ').removesuffix('.pdf').removesuffix('-A'), about['title'], about['topic'], names.get(about['topic'], ''),
             _searchable(text), _searchable(solution)]))
         if all(word in plain for word in words):
             found.append(path)
@@ -217,7 +225,7 @@ def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_
 def save_entry(slug: str, path: str, body: Entry, user=Depends(require_member),
                files=Depends(get_file_service)):
     '''Replace the user's own entry of one task. An empty one is removed.'''
-    if not path.endswith('.typ') or files.read(slug, path) is None:
+    if not files.is_document(slug, path):
         raise HTTPException(404, 'File not found')
     with lock:
         data = load(user.username, slug)
