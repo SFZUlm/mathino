@@ -727,6 +727,59 @@ a.toolbar-btn {
   box-shadow: 0 2px 0 var(--accent);
 }
 
+/* The dots of files and folders are in the free space left of the icons. */
+.file-item,
+.folder-header {
+  position: relative;
+}
+
+.material-symbols-outlined.tree-grip {
+  position: absolute;
+  top: 0;
+  left: -8px;
+  display: flex;
+  align-items: center;
+  width: 20px;
+  height: 100%;
+  border-radius: var(--radius);
+  font-size: calc(15px * var(--font-scale));
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: grab;
+  touch-action: none;
+}
+
+.folder-header .material-symbols-outlined.tree-grip {
+  left: -10px;
+}
+
+.file-item:hover > .material-symbols-outlined.tree-grip,
+.folder-header:hover > .material-symbols-outlined.tree-grip,
+.material-symbols-outlined.tree-grip:focus-visible {
+  opacity: 1;
+}
+
+.tree-grip:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.file-tree.sorting-files,
+.file-tree.sorting-files * {
+  cursor: grabbing;
+}
+
+[data-sort].sorted {
+  opacity: 0.4;
+}
+
+[data-sort].sort-before {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+[data-sort].sort-after {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
 /* ── Resize Handles ── */
 
 .resize-handle {

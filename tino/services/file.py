@@ -1,5 +1,6 @@
 '''File management service. Reads/writes files within bucket git repos.'''
 
+import json
 import logging
 import os
 import shutil
@@ -8,12 +9,16 @@ import zipfile
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path, PurePosixPath
+from threading import Lock
 
 from ..models import FileEntry
 
 logger = logging.getLogger(__name__)
 
 IGNORED = {'.git', '.meta.yml'}
+
+#: Order of the files, by folder; hidden like all files with a dot.
+ORDER_FILE = '.order.json'
 
 #: Limits for the contents of a ZIP archive.
 MAX_ZIP_FILES = 5000
@@ -25,6 +30,7 @@ class FileService:
 
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
+        self._order_lock = Lock()
 
     def _bucket_path(self, slug: str) -> Path:
         '''Resolve a bucket slug to its directory path.'''
@@ -61,6 +67,70 @@ class FileService:
             ))
 
         return entries
+
+    # ── Order ──
+
+    def _order(self, slug: str) -> dict[str, list[str]]:
+        '''Names by folder in the order somebody chose; ``''`` is the bucket itself.'''
+        try:
+            order = json.loads((self._bucket_path(slug) / ORDER_FILE).read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return {}
+        except ValueError:
+            logger.exception('Ignoring the broken order of the files in %s', slug)
+            return {}
+        return order if isinstance(order, dict) else {}
+
+    def _store_order(self, slug: str, order: dict[str, list[str]]) -> None:
+        '''Written to a temporary file first, so a crash never leaves half a file.'''
+        root = self._bucket_path(slug)
+        handle, name = tempfile.mkstemp(dir=root, prefix='.order-', suffix='.tmp')
+        with os.fdopen(handle, 'w', encoding='utf-8') as file:
+            json.dump(order, file, ensure_ascii=False)
+        os.replace(name, root / ORDER_FILE)
+
+    def list_ordered(self, slug: str) -> list[FileEntry]:
+        '''Like :meth:`list`, but each entry tells its place.'''
+        places = {folder: {name: rank for rank, name in enumerate(names)}
+                  for folder, names in self._order(slug).items()}
+        entries = self.list(slug)
+        for entry in entries if places else ():
+            parts = entry.path.split('/')
+            ranks = [places.get('/'.join(parts[:depth]), {}).get(name) for depth, name in enumerate(parts)]
+            if any(rank is not None for rank in ranks):
+                entry.ranks = ranks
+        return entries
+
+    def set_order(self, slug: str, folder: str, names: list[str]) -> bool:
+        '''Change the order in a folder for everybody. Returns False if there is no such folder.'''
+        root = self._bucket_path(slug)
+        target = self._safe_path(root, folder)
+        if target is None or not target.is_dir() or any('/' in name for name in names):
+            return False
+        with self._order_lock:
+            order = self._order(slug)
+            order[folder] = [name for name in dict.fromkeys(names) if (target / name).exists()]
+            self._store_order(slug, order)
+        return True
+
+    def _keep_place(self, slug: str, old_path: str, new_path: str) -> None:
+        '''A new name doesn't change the place; in another folder things come last.'''
+        old_folder, _, old_name = old_path.rpartition('/')
+        new_folder, _, new_name = new_path.rpartition('/')
+        with self._order_lock:
+            order = self._order(slug)
+            if not order:
+                return
+            changed = {}
+            for folder, names in order.items():
+                if folder == old_folder:
+                    names = [new_name if name == old_name else name for name in names
+                             if name != old_name or new_folder == old_folder]
+                if folder == old_path or folder.startswith(old_path + '/'):
+                    folder = new_path + folder[len(old_path):]
+                changed[folder] = names
+            if changed != order:
+                self._store_order(slug, changed)
 
     def read(self, slug: str, file_path: str) -> dict | None:
         '''Read a file's content and modification time, or None if not found.'''
@@ -168,6 +238,7 @@ class FileService:
         dest.parent.mkdir(parents=True, exist_ok=True)
         source.rename(dest)
         logger.info('Renamed %s/%s -> %s', slug, old_path, new_path)
+        self._keep_place(slug, old_path, new_path)
 
         return True
 
@@ -201,6 +272,7 @@ class FileService:
             'Renamed directory %s/%s -> %s (%d files)',
             slug, old_path, new_path, len(affected),
         )
+        self._keep_place(slug, old_path, new_path)
 
         return affected
 

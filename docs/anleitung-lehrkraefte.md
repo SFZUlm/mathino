@@ -106,6 +106,8 @@ Ohne Teile bekommt die ganze Aufgabe eine einzige Ampel.
 
 MATHINO speichert beim Schreiben von selbst.
 
+**Reihenfolge ändern:** Ziehe eine Datei oder einen Ordner an den Punkten links vor dem Symbol nach oben oder unten. Die Schüler sehen dieselbe Reihenfolge, auch in der Übersicht. Die Lösung wandert mit ihrer Aufgabe mit, neue Dateien kommen ans Ende.
+
 ⚠️ Alles, was in einem freigegebenen Bucket liegt, sehen die Schüler sofort. Lade eine Lösung also erst hoch, wenn sie sichtbar sein darf.
 
 ## Word-Dokumente umwandeln

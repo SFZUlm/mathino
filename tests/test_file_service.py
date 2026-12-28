@@ -5,6 +5,8 @@ import zipfile
 
 import pytest
 
+from tino.services.file import FileService
+
 
 def test_write_read_roundtrip(files, bucket):
     assert files.write(bucket, 'a.typ', 'hello') is not None
@@ -93,3 +95,43 @@ def test_unzip_skips_zip_slip(files, bucket, data_dir):
     assert 'safe.txt' in extracted
     assert '../evil.txt' not in extracted
     assert not (data_dir / 'evil.txt').exists()
+
+
+# ── Order ──
+
+
+def _ranks(svc, slug='proj'):
+    return {entry.path: entry.ranks for entry in svc.list_ordered(slug) if entry.ranks}
+
+
+def test_order_follows_names_and_folders(tmp_path):
+    svc = FileService(tmp_path)
+    for path in ('b.typ', 'a.typ', 'k1/x.typ', 'k1/y.typ', 'k2/z.typ'):
+        svc.write('proj', path, 'x')
+    assert _ranks(svc) == {}
+    assert svc.set_order('proj', '', ['k2', 'b.typ', 'ghost', 'k1', 'b.typ'])
+    assert svc.set_order('proj', 'k1', ['y.typ', 'x.typ'])
+    assert _ranks(svc) == {'k2': [0], 'k2/z.typ': [0, None], 'b.typ': [1], 'k1': [2],
+                           'k1/x.typ': [2, 1], 'k1/y.typ': [2, 0]}
+    assert svc.rename('proj', 'b.typ', 'c.typ')
+    assert svc.rename_dir('proj', 'k1', 'neu') is not None
+    assert _ranks(svc) == {'k2': [0], 'k2/z.typ': [0, None], 'c.typ': [1], 'neu': [2],
+                           'neu/x.typ': [2, 1], 'neu/y.typ': [2, 0]}
+    svc.rename('proj', 'neu/y.typ', 'y.typ')
+    assert 'y.typ' not in _ranks(svc)
+    assert all(not entry.path.startswith('.') for entry in svc.list('proj'))
+
+
+def test_order_needs_a_folder(tmp_path):
+    svc = FileService(tmp_path)
+    svc.write('proj', 'a.typ', 'x')
+    assert not svc.set_order('proj', '../x', [])
+    assert not svc.set_order('proj', 'ghost', [])
+    assert not svc.set_order('proj', '', ['../a.typ'])
+
+
+def test_broken_order_is_ignored(tmp_path):
+    svc = FileService(tmp_path)
+    svc.write('proj', 'a.typ', 'x')
+    (tmp_path / 'proj' / '.order.json').write_text('{')
+    assert _ranks(svc) == {}

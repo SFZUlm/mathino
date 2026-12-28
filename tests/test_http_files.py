@@ -197,3 +197,17 @@ def test_upload_traversal_is_400(editor, app_env):
                        files={'files': ('evil.txt', b'x')})
     assert resp.status_code == 400
     assert not (app_env / 'evil.txt').exists()
+
+
+def test_order(login, acl_bucket):  # pylint: disable=unused-argument
+    svc = dependencies.get_file_service()
+    for path in ('a.typ', 'b.typ'):
+        svc.write('proj', path, 'x')
+    url = '/api/buckets/proj/files'
+    body = {'folder': '', 'names': ['b.typ', 'a.typ']}
+    assert login(VIEWER).post(f'{url}/order', json=body).status_code == 403
+    client = login(EDITOR)
+    assert client.post(f'{url}/order', json=body).status_code == 204
+    assert client.post(f'{url}/order', json={'folder': 'x', 'names': []}).status_code == 404
+    listed = {entry['path']: entry.get('ranks') for entry in login(VIEWER).get(url).json()}
+    assert (listed['b.typ'], listed['a.typ']) == ([0], [1])

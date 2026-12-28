@@ -59,6 +59,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
 - **Simulationen:** HTML-Dateien liegen in jedem Bucket im Ordner „Simulationen“, den Schüler nicht sehen. Sie öffnen sich neben der Aufgabe, aus der Liste oder über einen Link in der Typst-Datei wie `#link("binomial.html?n=50&p=0.3")[Simulation öffnen]`. Eine Simulation für mehrere Buckets kommt in den Ordner `simulationen` des Buckets `packages`; die dürfen alle Angemeldeten öffnen. Simulationen laufen abgeschottet: ohne Zugriff auf MATHINO, die Anmeldung oder das Internet, deshalb muss alles in der einen Datei stehen
 - **Word-Dokumente:** Eine `.docx` auf einen Bucket ziehen (oder **+ → Aus Word-Dokument**) macht daraus eine Typst-Datei, mit Formeln, Tabellen und Bildern. „Aufgabe 1“ und Teile wie `a)` werden erkannt und bekommen Ampeln. MATHINO sagt, was dabei verloren geht, etwa Textfelder, Zeichnungen und Formeln aus MathType. Die Umwandlung macht [Pandoc](https://pandoc.org) (GPL-2.0-or-later)
+- **Reihenfolge:** Wer einen Bucket bearbeiten darf, sortiert Ordner, Dateien und Aufgaben an den Punkten links vor dem Symbol, mit Maus, Finger oder Pfeiltasten. Sie gilt für alle, auch in der Übersicht. Eine Lösung bleibt immer bei ihrer Aufgabe
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
 ![Übersicht](bilder/overview.png)

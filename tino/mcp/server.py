@@ -381,7 +381,7 @@ def list_files(bucket: str) -> list[dict]:
     '''List all files and directories in a bucket.'''
     logger.debug('MCP list_files called: bucket=%s', bucket)
     _require(bucket, 'viewer')
-    return [entry.model_dump() for entry in get_file_service().list(bucket)]
+    return [entry.model_dump(exclude_none=True) for entry in get_file_service().list(bucket)]
 
 
 @mcp.tool(annotations=_READ_ONLY)

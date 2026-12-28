@@ -19,7 +19,8 @@ const MARKS = ['sort-before', 'sort-after']
 
 /**
  * Lets the rows of a list be moved by their six dots, with a mouse, a finger or
- * the arrow keys: the buckets by administrators, and the tasks of a package.
+ * the arrow keys: the buckets by administrators, the files and folders of a
+ * bucket by editors, and the tasks of a package.
  */
 
 export class BucketSort {
@@ -28,13 +29,18 @@ export class BucketSort {
    * @param {HTMLElement} tree - List of the buckets.
    * @param {function(string, string|null)} onMove - Slug to move and the one it goes before.
    * @param {object} [options] - For other lists: `handles` and `rows` are selectors, `key` is
-   *   the data attribute of a row and `scroller` the element that scrolls.
+   *   the data attribute of a row, `scroller` the element that scrolls and `mode` the class
+   *   of the list meanwhile. `grip` is a selector for the dots. `siblings` finds the rows
+   *   a row can be sorted with, and `bodyOf` the part of a row that is always visible.
    */
 
-  constructor(tree, onMove, { handles = HANDLES, key = 'bucket', rows = '.bucket-root', scroller = tree } = {}) {
+  constructor(tree, onMove, {
+    bodyOf = row => row, grip = '.bucket-grip', handles = HANDLES, key = 'bucket', mode = 'sorting',
+    rows = '.bucket-root', scroller = tree, siblings = null,
+  } = {}) {
     this._tree = tree
     this._onMove = onMove
-    Object.assign(this, { _handles: handles, _key: key, _rows: rows, _scroller: scroller })
+    Object.assign(this, { _bodyOf: bodyOf, _grip: grip, _handles: handles, _key: key, _mode: mode, _rows: rows, _scroller: scroller, _siblings: siblings })
   }
 
   static gripHtml(title = t('Drag to change the order for everybody')) {
@@ -48,29 +54,33 @@ export class BucketSort {
         this._start(evt)
     })
     this._tree.addEventListener('keydown', evt => {
-      if (evt.key in STEPS && evt.target.matches('.bucket-grip')) {
+      if (evt.key in STEPS && evt.target.matches(this._grip)) {
         evt.preventDefault()
         this._step(evt.target.closest(this._rows), STEPS[evt.key])
       }
     })
   }
 
-  _roots() {
+  _roots(row) {
+    if (row && this._siblings)
+      return this._siblings(row)
     return [...this._tree.querySelectorAll(this._rows)]
   }
 
   _step(root, step) {
-    const roots = this._roots()
+    const roots = this._roots(root)
     const to = roots.indexOf(root) + step
     if (to < 0 || to >= roots.length)
       return
     const before = step > 0 ? roots[to + 1] : roots[to]
-    this._onMove(root.dataset[this._key], before ? before.dataset[this._key] : null)
+    this._onMove(root.dataset[this._key], before ? before.dataset[this._key] : null, root)
   }
 
   _start(evt) {
     evt.preventDefault()
-    const slug = evt.target.closest(this._rows).dataset[this._key]
+    const row = evt.target.closest(this._rows)
+    const slug = row.dataset[this._key]
+    const giveBack = BucketSort._stopNativeDrag(row)
     const events = new AbortController()
     const options = { signal: events.signal }
     let target = null
@@ -82,15 +92,16 @@ export class BucketSort {
         return
       isMoving = true
       this._scroll(clientY)
-      target = this._mark(slug, clientY)
+      target = this._mark(row, clientY)
     }
     const stop = isDrop => {
       events.abort()
+      giveBack()
       this._clear()
       if (isMoving)
         BucketSort._swallowClick()
       if (isDrop && isMoving && target)
-        this._onMove(slug, target.before)
+        this._onMove(slug, target.before, row)
     }
     window.addEventListener('pointermove', move, options)
     window.addEventListener('pointerup', () => stop(true), options)
@@ -99,6 +110,21 @@ export class BucketSort {
       if (key === 'Escape')
         stop(false)
     }, options)
+  }
+
+  /** Rows that can be dragged into folders, too, must not do that by their dots. */
+
+  static _stopNativeDrag(row) {
+    const all = []
+    for (let el = row; el; el = el.parentElement.closest('[draggable="true"]'))
+      if (el.draggable)
+        all.push(el)
+    all.forEach(el => {
+      el.draggable = false
+    })
+    return () => all.forEach(el => {
+      el.draggable = true
+    })
   }
 
   /** Else dropping a bucket by its icon would also open or close it. */
@@ -119,13 +145,13 @@ export class BucketSort {
 
   /** Show where the bucket would go. */
 
-  _mark(slug, clientY) {
+  _mark(row, clientY) {
     this._clear()
-    this._tree.classList.add('sorting')
-    const roots = this._roots()
-    roots.find(root => root.dataset[this._key] === slug)?.classList.add('sorted')
+    this._tree.classList.add(this._mode)
+    const roots = this._roots(row)
+    roots.find(root => root.dataset[this._key] === row.dataset[this._key])?.classList.add('sorted')
     const next = roots.find(root => {
-      const { height, top } = root.getBoundingClientRect()
+      const { height, top } = this._bodyOf(root).getBoundingClientRect()
       return clientY < top + height / 2
     })
     if (next)
@@ -136,7 +162,7 @@ export class BucketSort {
   }
 
   _clear() {
-    this._tree.classList.remove('sorting')
+    this._tree.classList.remove(this._mode)
     for (const root of this._roots())
       root.classList.remove('sorted', ...MARKS)
   }

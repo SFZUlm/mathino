@@ -39,6 +39,7 @@ const DOUBLE_CLICK = 2
 /** Folders with their own kind of files, in the order in which they are shown. */
 
 const OWN_FOLDERS = [IMAGE_DIR, SIMULATION_DIR]
+const isInOwnFolder = path => OWN_FOLDERS.includes(path.split('/')[0])
 
 /**
  * Manages the file explorer tree and bucket loading.
@@ -516,6 +517,7 @@ export class FileTree {
     if (collapsed.has(node.path))
       li.classList.add('collapsed')
     this._buildFolderContent(li, node, collapsed)
+    this._addGrip(li, li.querySelector('.folder-header'), node)
     parent.appendChild(li)
   }
 
@@ -583,6 +585,7 @@ export class FileTree {
     if (toggle)
       li.querySelector('.file-icon').nextElementSibling.after(toggle)
     this._mark(li, this._renderSlug)
+    this._addGrip(li, li, node)
     parent.appendChild(li)
   }
 
@@ -654,6 +657,54 @@ export class FileTree {
     }
   }
 
+  /** Move a file or folder before another one in its folder, or to the end, for everybody. */
+
+  async _moveNode(slug, path, before) {
+    if (path === before)
+      return
+    const tree = this._trees.get(slug)
+    const folder = path.split('/').slice(0, -1).join('/')
+    const nodes = folder ? FileTree._find(tree.nodes, folder).children : tree.nodes
+    const old = [...nodes]
+    const moved = old.find(node => node.path === path)
+    const rest = old.filter(node => node !== moved && !TreeBuilder.isAttached(node, old))
+    rest.splice(before === null ? rest.length : rest.findIndex(node => node.path === before), 0, moved)
+    const sorted = TreeBuilder.withSolutions([...rest, ...old.filter(node => TreeBuilder.isAttached(node, old))])
+    if (sorted.every((node, ix) => node === old[ix]))
+      return
+    nodes.splice(0, nodes.length, ...sorted)
+    this._renderTree()
+    this._bucketElement(slug, `[data-sort="${CSS.escape(path)}"] .tree-grip`)?.focus({ preventScroll: true })
+    try {
+      await this.app.api.orderFiles(slug, folder, rest.map(({ name }) => name))
+      this.app.overview.refresh(slug)
+    }
+    catch (err) {
+      nodes.splice(0, nodes.length, ...old)
+      this._renderTree()
+      this.app.toast.error(t('Could not save the order: {error}', { error: err.message }))
+    }
+  }
+
+  static _find(nodes, path) {
+    const node = nodes.find(item => path === item.path || path.startsWith(item.path + '/'))
+    return node.path === path ? node : FileTree._find(node.children, path)
+  }
+
+  /** Six dots in front of everything that can be sorted. */
+
+  _addGrip(li, target, node) {
+    if (!this._canEditCached || this._isFiltered || isInOwnFolder(node.path)
+      || (kindOf(node.path) === SOLUTION && this.filesOf(this._renderSlug).has(taskPathOf(node.path))))
+      return
+    li.dataset.sort = node.path
+    const grip = make('span', 'material-symbols-outlined tree-grip', 'drag_indicator')
+    grip.title = t('Drag to change the order for everybody')
+    grip.setAttribute('role', 'button')
+    grip.tabIndex = 0
+    target.prepend(grip)
+  }
+
   /** Close all buckets, so that only their names stay, or open the same ones again. */
 
   async _foldAll() {
@@ -683,11 +734,20 @@ export class FileTree {
     document.getElementById('btn-tree-fold').addEventListener('click', () => this._foldAll())
     const tree = this.app.els.fileTree
     new BucketSort(tree, (slug, before) => this._moveBucket(slug, before)).bind()
+    new BucketSort(tree, (path, before, row) => this._moveNode(row.closest('.bucket-root').dataset.bucket, path, before), {
+      bodyOf: row => row.querySelector('.folder-header') || row,
+      grip: '.tree-grip',
+      handles: '.tree-grip',
+      key: 'sort',
+      mode: 'sorting-files',
+      rows: '[data-sort]',
+      siblings: row => [...row.parentElement.children].filter(({ dataset }) => 'sort' in dataset),
+    }).bind()
     bindLongPress(tree, { ignore: '.file-actions, .bucket-grip, .bucket-grip ~ .bucket-icon', selector: '.bucket-header' },
       header => this.app.overview.toggleBucket(header.closest('.bucket-root').dataset.bucket))
     tree.addEventListener('click', evt => {
       const root = evt.target.closest('.bucket-root')
-      if (!root || evt.target.closest('.bucket-grip'))
+      if (!root || evt.target.closest('.bucket-grip, .tree-grip'))
         return
       const slug = root.dataset.bucket
       const folder = evt.target.closest('.folder-header')

@@ -99,6 +99,14 @@ class FileEntry(BaseModel):
     '''Single entry in a file listing.'''
     path: str
     type: str  # file | directory
+    ranks: list[int | None] | None = None
+    '''Place of each part of the path in its folder, if somebody chose one.'''
+
+
+class FileOrder(BaseModel):
+    '''Names in a folder in the order of the list.'''
+    folder: str = Field('', max_length=1000)
+    names: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(max_length=5000)
 
 
 class FileEdit(BaseModel):

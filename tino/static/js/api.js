@@ -28,6 +28,12 @@ export class TinoAPI extends GitAPI {
     return this._json('PUT', 'api/buckets', { slugs })
   }
 
+  /** Change the order in a folder for everybody. */
+
+  orderFiles(slug, folder, names) {
+    return this._json('POST', `${bucketPath(slug)}/files/order`, { folder, names })
+  }
+
   /** Change them (admin only). */
 
   saveSettings(settings) {

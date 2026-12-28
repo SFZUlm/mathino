@@ -14,7 +14,7 @@ from ..auth import check_access
 from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
     get_notifier, require_editor, require_global_admin, require_reader, require_viewer, source_access
-from ..models import FileCreate, FileEntry, FileSave, FileTransfer, User
+from ..models import FileCreate, FileEntry, FileOrder, FileSave, FileTransfer, User
 from ..services import word
 from ..services.bucket import BucketService
 from ..services.file import FileService
@@ -26,7 +26,7 @@ _ACTIVE_SUFFIXES = {'.htm', '.html', '.svg', '.xhtml', '.xml'}
 router = APIRouter(prefix='/api/buckets/{slug}/files', tags=['files'])
 
 
-@router.get('', response_model=list[FileEntry])
+@router.get('', response_model=list[FileEntry], response_model_exclude_none=True)
 async def list_files(
     slug: str,
     user=Depends(require_reader),
@@ -38,7 +38,7 @@ async def list_files(
     Readers only get the documents and simulations, the only files they can open.
     '''
     logger.debug('Listing files for %s (user: %s)', slug, user.username)
-    files = svc.list(slug)
+    files = svc.list_ordered(slug)
     return files if source else [
         entry for entry in files if entry.type == 'file' and entry.path.endswith(('.typ', '.html'))
     ]
@@ -251,6 +251,20 @@ async def create_dir(
 
     await get_notifier().notify(slug)
     return {'path': body['path']}
+
+
+@router.post('/order', status_code=204)
+async def order_files(
+    slug: str, body: FileOrder,
+    user=Depends(require_editor),
+    svc: FileService = Depends(get_file_service),
+):
+    '''Change the order in a folder for everybody.'''
+    if not svc.set_order(slug, body.folder, body.names):
+        raise HTTPException(404, 'Folder not found')
+
+    logger.info('Order changed in %s/%s (user: %s)', slug, body.folder, user.username)
+    await get_notifier().notify(slug)
 
 
 @router.post('/rename')
