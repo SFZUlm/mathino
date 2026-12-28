@@ -62,6 +62,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Word-Dokumente:** Eine `.docx` auf einen Bucket ziehen (oder **+ → Aus Word-Dokument**) macht daraus eine Typst-Datei, mit Formeln, Tabellen und Bildern. „Aufgabe 1“ und Teile wie `a)` werden erkannt und bekommen Ampeln. MATHINO sagt, was dabei verloren geht, etwa Textfelder, Zeichnungen und Formeln aus MathType. Die Umwandlung macht [Pandoc](https://pandoc.org) (GPL-2.0-or-later)
 - **Lösungen sperren:** Über den Stift neben einer Aufgabe oder Lösung legt man fest, ab wann Schüler die Lösung öffnen dürfen. Bis dahin sehen sie ein Schloss mit der Zeit. Gesperrt wird auf dem Server, auch die Suche verrät nichts
 - **Reihenfolge:** Wer einen Bucket bearbeiten darf, sortiert Ordner, Dateien und Aufgaben an den Punkten links vor dem Symbol, mit Maus, Finger oder Pfeiltasten. Sie gilt für alle, auch in der Übersicht. Eine Lösung bleibt immer bei ihrer Aufgabe
+- **Markieren und Papierkorb:** Mit Strg oder Umschalt und Klick lassen sich mehrere Dateien eines Ordners markieren und zusammen verschieben oder löschen. Gelöschtes liegt 30 Tage im Papierkorb des Buckets und lässt sich zurücklegen
 - **Weggelassen:** Commit und History in der Oberfläche, DOCX-Export, Vim-Modus
 
 ![Übersicht](bilder/overview.png)

@@ -1,3 +1,4 @@
+import { BinaryPreview } from './editor-binary.js'
 import { kindOf, pathForKind, shownName, withExtension } from './task-kind.js'
 import { t } from './i18n.js'
 
@@ -27,17 +28,50 @@ export class TreeActions {
     await this._refresh()
   }
 
-  async deleteFile(filePath) {
-    // eslint-disable-next-line no-alert
-    if (!confirm(t('Delete "{name}"?', { name: filePath })))
-      return
+  /**
+   * Move files or folders to the trash. That can be undone, so there is a question
+   * only if other documents use one of the images.
+   */
 
-    if (this.app.currentFile === filePath)
-      this.app.editor.closeTab(filePath)
-    await this.app.api.deleteFile(
-      this.app.bucket, filePath,
-    )
-    await this._refresh()
+  async trash(slug, paths, isFolder = false) {
+    const { api, bucket, dirty, editor, fileTree, images, openTabs, toast } = this.app
+    const usage = await Promise.all(paths.filter(path => BinaryPreview.isImage(path))
+      .map(path => images.usageWarning(slug, path)))
+    // eslint-disable-next-line no-alert
+    if (usage.some(Boolean) && !confirm(t('Into the trash?') + usage.join('')))
+      return
+    if (slug === bucket) {
+      if (dirty.has(this.app.currentFile))
+        await editor.saveCurrentFile()
+      openTabs.filter(tab => paths.some(path => tab === path || tab.startsWith(path + '/')))
+        .forEach(tab => editor.closeTab(tab))
+    }
+    const results = await Promise.allSettled(paths.map(path => isFolder ? api.deleteDir(slug, path) : api.deleteFile(slug, path)))
+    const gone = paths.filter((_path, ix) => results[ix].status === 'fulfilled')
+    fileTree.selection.clear()
+    await fileTree.reloadBuckets([slug])
+    if (gone.length < paths.length)
+      toast.error(t('Could not delete: {names}', { names: paths.filter(path => !gone.includes(path)).join(', ') }))
+    if (gone.length)
+      toast.success(gone.length === 1
+        ? t('“{name}” is in the trash now.', { name: shownName(gone[0].split('/').pop()) })
+        : t('{count} files are in the trash now.', { count: gone.length }),
+      { run: () => this._undo(slug, gone), text: t('Undo') })
+  }
+
+  /** Put back what was deleted last at these places. */
+
+  async _undo(slug, paths) {
+    const { api, fileTree, toast } = this.app
+    try {
+      const { items } = await api.trash(slug)
+      const found = paths.map(path => items.find(item => item.path === path)).filter(Boolean)
+      await Promise.all(found.map(({ id }) => api.restoreTrash(slug, id)))
+    }
+    catch (err) {
+      toast.error(t(err.message))
+    }
+    await fileTree.reloadBuckets([slug])
   }
 
   async renameFile(filePath) {
@@ -76,17 +110,6 @@ export class TreeActions {
       this.app.editor.closeTab(filePath)
     await this.app.api.renameFile(this.app.bucket, filePath, target)
     await this.app.progress.move(this.app.bucket, filePath, this.app.bucket, target)
-    await this._refresh()
-  }
-
-  async deleteFolder(folderPath) {
-    // eslint-disable-next-line no-alert
-    if (!confirm(t('Delete folder "{name}" and all its contents?', { name: folderPath })))
-      return
-    await this.app.api.deleteDir(
-      this.app.bucket, folderPath,
-    )
-    this._closeTabsUnder(folderPath)
     await this._refresh()
   }
 

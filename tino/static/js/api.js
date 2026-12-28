@@ -1,6 +1,8 @@
 import { GitAPI, bucketPath } from './git-api.js'
 import { pdfUrl } from './simulation.js'
 
+const encodePath = path => path.split('/').map(encodeURIComponent).join('/')
+
 /**
  * HTTP client for the TINO REST API.
  * Wraps all backend endpoints (buckets, files, git, compile).
@@ -339,21 +341,36 @@ export class TinoAPI extends GitAPI {
     )
   }
 
-  /** Delete a file from the bucket. */
+  /** Move a file to the trash. */
 
   deleteFile(slug, path) {
-    return this._fetch(
-      `${bucketPath(slug)}/files/${path}`, { method: 'DELETE' },
-    )
+    return this._fetch(`${bucketPath(slug)}/files/${encodePath(path)}`, { method: 'DELETE' })
   }
 
-  /** Delete a directory and all its contents. */
+  /** Move a directory with all its contents to the trash. */
 
   deleteDir(slug, path) {
-    return this._fetch(
-      `${bucketPath(slug)}/files/dir/${path}`,
-      { method: 'DELETE' },
-    )
+    return this._fetch(`${bucketPath(slug)}/files/dir/${encodePath(path)}`, { method: 'DELETE' })
+  }
+
+  /** Deleted files and folders of a bucket: `{ days, items }`. */
+
+  trash(slug) {
+    return this._fetch(`${bucketPath(slug)}/trash`)
+  }
+
+  restoreTrash(slug, id) {
+    return this._fetch(`${bucketPath(slug)}/trash/${id}/restore`, { method: 'POST' })
+  }
+
+  /** Delete something in the trash for good. */
+
+  removeTrash(slug, id) {
+    return this._fetch(`${bucketPath(slug)}/trash/${id}`, { method: 'DELETE' })
+  }
+
+  emptyTrash(slug) {
+    return this._fetch(`${bucketPath(slug)}/trash`, { method: 'DELETE' })
   }
 
   /** Rename/move a file. */

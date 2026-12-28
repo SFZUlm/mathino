@@ -23,7 +23,9 @@ import { ReleaseDialog, timeText } from './release-dialog.js'
 import { IMAGE_DIR } from './image-manager.js'
 import { TreeActions } from './tree-actions.js'
 import { TreeBuilder } from './tree-builder.js'
+import { TrashDialog } from './trash-dialog.js'
 import { TreeDrag } from './tree-drag.js'
+import { TreeSelection } from './tree-selection.js'
 import { TreeNewMenu } from './tree-new-menu.js'
 import { filterNodes } from './tree-filter.js'
 import { bindLongPress } from './long-press.js'
@@ -67,10 +69,12 @@ export class FileTree {
     this.newMenu = new TreeNewMenu(app)
     this.fileMenu = new FileMenu()
     this.releaseDialog = new ReleaseDialog()
+    this.selection = new TreeSelection(app)
+    this.trashDialog = new TrashDialog(app)
     this.visibility = new BucketVisibility(app)
     this._buckets = []
 
-    /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes, releases }`. */
+    /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes, releases, trashed }`. */
 
     this._trees = new Map()
     this._expanded = loadExpandedBuckets()
@@ -245,20 +249,17 @@ export class FileTree {
     const slug = this.app.bucket
     if (!slug)
       return
-    const [files] = await Promise.all([
-      this.app.api.listFiles(slug), this.app.progress.load(slug),
-    ])
-    this._storeTree(slug, files)
+    await this._loadTree(slug)
     this._renderTree()
   }
 
   /** Load another bucket's files without making it the active bucket. */
 
   async _loadTree(slug) {
-    const [files] = await Promise.all([
-      this.app.api.listFiles(slug), this.app.progress.load(slug),
+    const [files, trash] = await Promise.all([
+      this.app.api.listFiles(slug), this.canEdit(slug) && this.app.api.trash(slug).catch(() => null), this.app.progress.load(slug),
     ])
-    this._storeTree(slug, files)
+    this._storeTree(slug, files, trash ? trash.items.length : 0)
   }
 
   /** Reload the files of several buckets after a move between them. */
@@ -281,7 +282,7 @@ export class FileTree {
     this._renderTree()
   }
 
-  _storeTree(slug, files) {
+  _storeTree(slug, files, trashed) {
     const nodes = TreeBuilder.build(files)
     if (slug === this.app.simulations.slug)
       this.app.simulations.load()
@@ -300,7 +301,9 @@ export class FileTree {
       filePaths: new Set(files.map(fl => fl.path)),
       nodes,
       releases: FileTree._releasesOf(files),
+      trashed,
     })
+    this.selection.prune(slug)
     this._watchReleases()
     this.app.preview.prune(slug, this.filesOf(slug))
     this.app.gallery.refresh(slug)
@@ -494,6 +497,7 @@ export class FileTree {
   }
 
   _mark(item, slug) {
+    this.selection.mark(item, slug)
     const mark = this.app.preview.markOf(slug, item.dataset.file)
     item.classList.toggle('active', mark === 'active')
     item.classList.toggle('active-other', mark === 'other')
@@ -534,7 +538,20 @@ export class FileTree {
     this._renderNodes(list, nodes, query || !tree ? new Set() : tree.collapsed)
     if (tree && !tree.filePaths.size)
       list.insertAdjacentHTML('beforeend', `<li class="bucket-empty">${t('No files yet')}</li>`)
+    if (tree && this._canEditCached && !query)
+      list.append(FileTree._trashRow(tree.trashed))
     parent.appendChild(li)
+  }
+
+  /** Files can be dropped on the trash, too, so it is always there. */
+
+  static _trashRow(count) {
+    const row = make('li', 'trash-item')
+    const button = make('button', 'trash-button')
+    button.title = t('Show what was deleted in this bucket')
+    button.append(make('span', 'material-symbols-outlined', 'delete'), make('span', '', t('Trash')), make('span', 'image-count', String(count)))
+    row.append(button)
+    return row
   }
 
   /** Students open material from their tasks, so they don't see the folder. */
@@ -823,6 +840,7 @@ export class FileTree {
   bindTreeClicks() {
     document.getElementById('btn-tree-fold').addEventListener('click', () => this._foldAll())
     const tree = this.app.els.fileTree
+    this.selection.bind()
     new BucketSort(tree, (slug, before) => this._moveBucket(slug, before)).bind()
     new BucketSort(tree, (path, before, row) => this._moveNode(row.closest('.bucket-root').dataset.bucket, path, before), {
       bodyOf: row => row.querySelector('.folder-header') || row,
@@ -835,13 +853,20 @@ export class FileTree {
     }).bind()
     bindLongPress(tree, { ignore: '.file-actions, .bucket-grip, .bucket-grip ~ .bucket-icon', selector: '.bucket-header' },
       header => this.app.overview.toggleBucket(header.closest('.bucket-root').dataset.bucket))
+    bindLongPress(tree, { ignore: '.file-actions, .tree-grip, .solution-toggle', selector: '.file-item' }, item => {
+      const slug = item.closest('.bucket-root').dataset.bucket
+      if (this.canEdit(slug))
+        this.selection.toggle(slug, item.dataset.file)
+    })
     tree.addEventListener('click', evt => {
       const root = evt.target.closest('.bucket-root')
       if (!root || evt.target.closest('.bucket-grip, .tree-grip'))
         return
       const slug = root.dataset.bucket
       const folder = evt.target.closest('.folder-header')
-      if (evt.target.closest('.bucket-header'))
+      if (evt.target.closest('.trash-button'))
+        this.trashDialog.open(slug)
+      else if (evt.target.closest('.bucket-header'))
         this._handleBucketClick(evt, slug)
       else if (folder)
         this._handleFolderClick(evt, folder, slug)
@@ -939,7 +964,7 @@ export class FileTree {
     else if (evt.target.closest('.folder-new-folder'))
       this.runIn(slug, () => this.actions.createFolder(`${folderPath}/`))
     else if (evt.target.closest('.folder-delete'))
-      this.runIn(slug, () => this.actions.deleteFolder(folderPath))
+      this.actions.trash(slug, [folderPath], true)
     else if (evt.target.closest('.folder-rename'))
       this.runIn(slug, () => this.actions.renameFolder(folderPath))
     else if (folderPath === IMAGE_DIR && !evt.target.closest('.folder-toggle'))
@@ -978,11 +1003,17 @@ export class FileTree {
     if (until)
       this._tellLocked(until)
     else if (evt.target.closest('.file-delete'))
-      this.runIn(slug, () => this.actions.deleteFile(filePath))
+      this.actions.trash(slug, this.selection.has(slug, filePath) ? this.selection.all : [filePath])
     else if (evt.target.closest('.file-rename'))
       this._editFile(evt.target.closest('.file-rename'), slug, filePath)
-    else
+    else if (this.canEdit(slug) && (evt.ctrlKey || evt.metaKey))
+      this.selection.toggle(slug, filePath)
+    else if (this.canEdit(slug) && evt.shiftKey)
+      this.selection.extend(slug, filePath)
+    else {
+      this.selection.clear()
       this.openIn(slug, filePath)
+    }
   }
 
   /** Only Typst files have a kind, everything else can just be renamed. */

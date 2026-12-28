@@ -402,9 +402,9 @@ async def delete_dir(
     svc: FileService = Depends(get_file_service),
     collab: CollabManager = Depends(get_collab_manager),
 ):
-    '''Delete a directory and all its contents.'''
-    await collab.evict_under(slug, path)
-    if svc.delete_dir(slug, path) is None:
+    '''Move a directory with all its contents to the trash.'''
+    await collab.evict_under(slug, path, flush=True)
+    if svc.delete_dir(slug, path, user.username) is None:
         logger.warning(
             'Directory deletion rejected for %s/%s (not found) (user: %s)',
             slug, path, user.username,
@@ -422,9 +422,9 @@ async def delete_file(
     svc: FileService = Depends(get_file_service),
     collab: CollabManager = Depends(get_collab_manager),
 ):
-    '''Delete a file from the bucket's working tree.'''
-    async with collab.lock_path(slug, path):
-        if not svc.delete(slug, path):
+    '''Move a file to the trash of the bucket.'''
+    async with collab.lock_path(slug, path, flush=True):
+        if not svc.delete(slug, path, user.username):
             logger.warning(
                 'File deletion rejected for %s/%s (not found) (user: %s)',
                 slug, path, user.username,

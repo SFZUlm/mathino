@@ -78,13 +78,18 @@ export class TreeDrag {
       return
     const path = item.dataset.file || item.dataset.folder
     const type = item.dataset.file ? 'file' : 'directory'
-    this.start(evt, this._targetBucket(evt), path, type)
+    const slug = this._targetBucket(evt)
+    const { selection } = this.app.fileTree
+    this.start(evt, slug, path, type)
+    if (selection.has(slug, path))
+      this._together = selection.all
   }
 
   /** Begin dragging a file or folder of a bucket (tree or image gallery). */
 
   start(evt, slug, path, type) {
     this.dragBucket = slug
+    this._together = [path]
     evt.dataTransfer.setData('text/x-tino-path', path)
     evt.dataTransfer.setData('text/x-tino-type', type)
     evt.dataTransfer.effectAllowed = 'copyMove'
@@ -98,6 +103,10 @@ export class TreeDrag {
     this._clearDropTargets()
     const srcPath = evt.dataTransfer.getData('text/x-tino-path')
     const srcType = evt.dataTransfer.getData('text/x-tino-type')
+    if (evt.target.closest('.trash-item')) {
+      await this.app.fileTree.actions.trash(this.dragBucket, this._together, srcType !== 'file')
+      return
+    }
     const folder = TreeDrag._resolveDropFolder(evt)
     if (folder !== null)
       await this.move(srcPath, srcType, this._targetBucket(evt), folder)
@@ -106,45 +115,58 @@ export class TreeDrag {
   /** Move the dragged item to a folder of a bucket ('' is the bucket itself). */
 
   async move(srcPath, srcType, target, folder) {
-    if (target === this.dragBucket)
-      await this._moveDraggedItem(srcPath, srcType, folder)
+    const paths = this._together.includes(srcPath) ? this._together : [srcPath]
+    if (target !== this.dragBucket)
+      await this._transfer(paths, target, folder)
     else
-      await this._transfer(srcPath, target, folder)
+      for (const path of paths)
+        // One after the other, as each changes the list.
+        await this._moveDraggedItem(path, srcType, folder)
+    this.app.fileTree.selection.clear()
   }
 
   /**
-   * Move a file or folder into another bucket. Always asks first, as the
-   * target bucket may be visible to other people. Images land in the target's
-   * image folder unless they were dropped on a specific folder.
+   * Move files or a folder into another bucket. Always asks first, as the target
+   * bucket may be visible to other people.
    */
 
-  async _transfer(srcPath, target, dropFolder) {
+  async _transfer(paths, target, dropFolder) {
     const source = this.dragBucket
-    const isImage = BinaryPreview.isImage(srcPath)
-    const folder = dropFolder || (isImage && IMAGE_DIR) || (isMaterial(srcPath) && MATERIAL_DIR) || ''
-    const name = srcPath.split('/').pop()
     const label = this.app.bucketDisplayName(target)
-    if (!this._savedForTransfer(srcPath, source))
+    if (!paths.every(path => this._savedForTransfer(path, source)))
       return
-    const usage = isImage ? await this.app.images.usageWarning(source, srcPath) : ''
+    const usage = await Promise.all(paths.filter(path => BinaryPreview.isImage(path))
+      .map(path => this.app.images.usageWarning(source, path)))
+    const question = paths.length === 1
+      ? t('Move "{name}" to "{bucket}"?', { bucket: label, name: paths[0].split('/').pop() })
+      : t('Move {count} files to "{bucket}"?', { bucket: label, count: paths.length })
     // eslint-disable-next-line no-alert
-    if (!confirm(t('Move "{name}" to "{bucket}"?', { bucket: label, name })
-      + '\n\n' + t('Everyone with access to "{bucket}" can then open it.', { bucket: label }) + usage))
+    if (!confirm(question + '\n\n' + t('Everyone with access to "{bucket}" can then open it.', { bucket: label }) + usage.join('')))
       return
+    for (const path of paths)
+      await this._transferOne(path, target, dropFolder)
+    this.app.fileTree.expandBucket(target)
+    await this.app.fileTree.reloadBuckets([source, target])
+  }
+
+  /** Images land in the target's folder for images unless they were dropped on another one. */
+
+  async _transferOne(srcPath, target, dropFolder) {
+    const source = this.dragBucket
+    const folder = dropFolder || (BinaryPreview.isImage(srcPath) && IMAGE_DIR) || (isMaterial(srcPath) && MATERIAL_DIR) || ''
+    const path = (folder ? folder + '/' : '') + srcPath.split('/').pop()
     try {
-      await this.app.api.transfer(source, srcPath, target, folder ? `${folder}/${name}` : name)
+      await this.app.api.transfer(source, srcPath, target, path)
     }
     catch (err) {
       this.app.toast.error(t('Move failed: {error}', { error: err.message }))
       return
     }
-    await this.app.progress.move(source, srcPath, target, (folder ? folder + '/' : '') + name)
+    await this.app.progress.move(source, srcPath, target, path)
     if (source === this.app.bucket) {
       this.app.editor.closeTab(srcPath)
       this.app.fileTree.actions._closeTabsUnder(srcPath)
     }
-    this.app.fileTree.expandBucket(target)
-    await this.app.fileTree.reloadBuckets([source, target])
   }
 
   /** Without auto-save, unsaved edits would get lost by the move. */
@@ -253,7 +275,7 @@ export class TreeDrag {
 
   _highlightDropTarget(evt) {
     this._clearDropTargets()
-    const folder = evt.target.closest('.folder-item')
+    const folder = evt.target.closest('.folder-item, .trash-item')
     if (folder)
       folder.classList.add('drop-target')
     else if (evt.target.closest('.bucket-root'))

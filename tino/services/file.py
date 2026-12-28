@@ -13,6 +13,7 @@ from threading import Lock
 
 from ..models import FileEntry
 from .release import ReleaseStore
+from .trash import TRASH_DIR, TrashStore
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ class FileService:
         self.data_dir = data_dir
         self._order_lock = Lock()
         self.releases = ReleaseStore(data_dir)
+        self.trash = TrashStore(data_dir)
 
     def _bucket_path(self, slug: str) -> Path:
         '''Resolve a bucket slug to its directory path.'''
@@ -348,17 +350,38 @@ class FileService:
 
         return True
 
-    def delete_dir(self, slug: str, dir_path: str) -> list[str] | None:
-        '''Delete a directory and all its contents. Returns affected file paths.'''
+    def restore(self, slug: str, item_id: str) -> bool:
+        '''Put a thing from the trash back. Returns False if it is gone or its place is taken.'''
+        found = self.trash.find(slug, item_id)
+        if not found:
+            return False
+        note, item = found
+        target = self._safe_path(self._bucket_path(slug), note['path'])
+        if target is None or target.exists():
+            return False
+        target.parent.mkdir(parents=True, exist_ok=True)
+        item.rename(target)
+        self.trash.remove(slug, item_id)
+        logger.info('Restored %s/%s', slug, note['path'])
+        return True
+
+    @staticmethod
+    def _can_trash(root: Path, target: Path | None) -> bool:
+        '''Neither the bucket itself nor what is in the trash already.'''
+        return target is not None and target != root.resolve() \
+            and TRASH_DIR not in target.relative_to(root.resolve()).parts
+
+    def delete_dir(self, slug: str, dir_path: str, user: str = '') -> list[str] | None:
+        '''Move a directory with all its contents to the trash. Returns affected file paths.'''
         root   = self._bucket_path(slug)
         target = self._safe_path(root, dir_path)
 
-        if target is None or not target.is_dir():
+        if not self._can_trash(root, target) or not target.is_dir():
             return None
 
         affected = [f.relative_to(root).as_posix() for f in target.rglob('*') if f.is_file()]
 
-        shutil.rmtree(target)
+        self.trash.put(slug, dir_path, target, user)
         logger.info('Deleted directory %s/%s (%d files)', slug, dir_path, len(affected))
 
         return affected
@@ -423,15 +446,15 @@ class FileService:
 
         return Path(tmp_name)
 
-    def delete(self, slug: str, file_path: str) -> bool:
-        '''Delete a file. Returns False if not found.'''
+    def delete(self, slug: str, file_path: str, user: str = '') -> bool:
+        '''Move a file to the trash. Returns False if not found.'''
         root   = self._bucket_path(slug)
         target = self._safe_path(root, file_path)
 
-        if target is None or not target.is_file():
+        if not self._can_trash(root, target) or not target.is_file():
             return False
 
-        target.unlink()
+        self.trash.put(slug, file_path, target, user)
         logger.info('Deleted %s/%s', slug, file_path)
 
         return True

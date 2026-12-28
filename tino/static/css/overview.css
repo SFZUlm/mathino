@@ -2208,3 +2208,94 @@ button.package-task:hover {
   width: max-content;
   max-width: 280px;
 }
+
+/* ── Marked files and the trash ── */
+
+.file-item.selected {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--text-primary);
+}
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--accent-dim);
+  font-size: calc(12px * var(--font-scale));
+}
+
+.selection-bar[hidden] {
+  display: none;
+}
+
+.selection-bar > span:first-child {
+  flex: 1;
+}
+
+.trash-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale));
+  text-align: left;
+  cursor: pointer;
+}
+
+.trash-button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.trash-button .material-symbols-outlined {
+  font-size: calc(16px * var(--font-scale));
+}
+
+.trash-item.drop-target > .trash-button {
+  background: var(--accent-dim);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.trash-dialog {
+  width: 560px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 48px);
+}
+
+.trash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trash-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.trash-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trash-text .settings-hint {
+  margin: 0;
+}
+
+.trash-name {
+  overflow-wrap: anywhere;
+}

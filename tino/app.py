@@ -21,7 +21,7 @@ from .place import router as place_router
 from .routers import api_keys, buckets, collab
 from .routers import compile as compile_router
 from .routers import events, files, fonts, git, groups, login, misc, search, \
-    simulations, templates
+    simulations, templates, trash
 from .settings import router as settings_router
 from .tags import router as tags_router
 from .task_progress import router as progress_router
@@ -110,6 +110,7 @@ def create_app() -> FastAPI:
     app.include_router(search.router)
     app.include_router(simulations.router)
     app.include_router(templates.router)
+    app.include_router(trash.router)
 
     register_middleware(app)
 

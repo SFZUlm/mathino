@@ -134,14 +134,7 @@ export class ImageGallery {
   }
 
   async _delete(slug, path) {
-    const usage = await this.app.images.usageWarning(slug, path)
-    // eslint-disable-next-line no-alert
-    if (!confirm(t('Delete "{name}"?', { name: path }) + usage))
-      return
-    if (slug === this.app.bucket)
-      this.app.editor.closeTab(path)
-    await this.app.api.deleteFile(slug, path)
-    await this.app.fileTree.reloadBuckets([slug])
+    await this.app.fileTree.actions.trash(slug, [path])
   }
 
   _enlarge(slug, path, name) {

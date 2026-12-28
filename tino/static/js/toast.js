@@ -1,6 +1,7 @@
 import { escapeHtml } from './constants.js'
 
 const DISMISS_MS = 5000
+const ACTION_MS = 10000
 const FADE_MS = 300
 
 const ICONS = {
@@ -33,10 +34,10 @@ export class Toast {
     this._show(message, 'error')
   }
 
-  /** Show a green success toast. */
+  /** Show a green success toast, with a button if there is an action `{ text, run }`. */
 
-  success(message) {
-    this._show(message, 'success')
+  success(message, action) {
+    this._show(message, 'success', action)
   }
 
   /** Show a blue informational toast. */
@@ -47,18 +48,28 @@ export class Toast {
 
   // ── Internal ──
 
-  _show(message, type) {
+  _show(message, type, action) {
     const el = document.createElement('div')
     el.className = `toast toast-${type}`
     el.innerHTML = Toast._html(message, type)
+    if (action) {
+      const button = document.createElement('button')
+      button.className = 'btn btn-secondary btn-small'
+      button.textContent = action.text
+      button.addEventListener('click', () => {
+        Toast._remove(el)
+        action.run()
+      })
+      el.querySelector('.toast-close').before(button)
+    }
     this._container.appendChild(el)
     requestAnimationFrame(() => el.classList.add('visible'))
-    Toast._autoRemove(el)
+    Toast._autoRemove(el, action ? ACTION_MS : DISMISS_MS)
     Toast._bindClose(el)
   }
 
-  static _autoRemove(el) {
-    setTimeout(() => Toast._remove(el), DISMISS_MS)
+  static _autoRemove(el, delay) {
+    setTimeout(() => Toast._remove(el), delay)
   }
 
   static _bindClose(el) {

@@ -581,13 +581,13 @@ async def write_binary_file(bucket: str, path: str, content_base64: str) -> dict
 
 @mcp.tool(annotations=_DESTRUCTIVE)
 async def delete_file(bucket: str, path: str) -> dict:
-    '''Delete a file from a bucket. Requires the editor role.'''
+    '''Move a file to the trash of its bucket. Requires the editor role.'''
     user = _require(bucket, 'editor')
 
     # Evict any open collab room (without flushing) around the delete, so a
     # pending flush can't re-create the file the tool just removed.
     async with get_collab_manager().lock_path(bucket, path):
-        if not get_file_service().delete(bucket, path):
+        if not get_file_service().delete(bucket, path, user.username):
             raise FileNotFoundError(f'File not found: {bucket}/{path}')
 
     logger.info('MCP deleted %s/%s (user: %s)', bucket, path, user.username)
@@ -656,12 +656,12 @@ async def rename_dir(bucket: str, old_path: str, new_path: str) -> dict:
 
 @mcp.tool(annotations=_DESTRUCTIVE)
 async def delete_dir(bucket: str, path: str) -> dict:
-    '''Delete a directory and all its contents. Requires the editor role.'''
+    '''Move a directory with all its contents to the trash. Requires the editor role.'''
     user = _require(bucket, 'editor')
 
     # Evict any open collab rooms under the directory before deleting it.
     await get_collab_manager().evict_under(bucket, path)
-    affected = get_file_service().delete_dir(bucket, path)
+    affected = get_file_service().delete_dir(bucket, path, user.username)
 
     if affected is None:
         raise FileNotFoundError(f'Directory not found: {bucket}/{path}')
