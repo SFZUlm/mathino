@@ -1,17 +1,21 @@
 '''REST endpoints for file CRUD within a bucket's working tree.'''
 
+import asyncio
 import logging
+import re
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from fastapi.params import File
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
+from .. import settings
 from ..auth import check_access
 from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
     get_notifier, require_editor, require_global_admin, require_reader, require_viewer, source_access
 from ..models import FileCreate, FileEntry, FileSave, FileTransfer, User
+from ..services import word
 from ..services.bucket import BucketService
 from ..services.file import FileService
 
@@ -183,6 +187,49 @@ async def upload_files(
     logger.info('Uploaded %d file(s) to %s (user: %s)', len(uploaded), slug, user.username)
     await get_notifier().notify(slug)
     return {'uploaded': uploaded}
+
+
+@router.post('/word', status_code=201)
+async def convert_word(
+    slug: str,
+    file: UploadFile = File(...),
+    name: str = Form(..., max_length=200),
+    kind: str = Form(word.TASK),
+    topic: str = Form(''),
+    user=Depends(require_editor),
+    svc: FileService = Depends(get_file_service),
+):
+    '''Turn a Word document into a Typst file. The document itself is not kept.
+
+    Nothing is ever replaced: the name has to be free, and images get other names
+    if theirs are taken.
+    '''
+    base = '/'.join(part.strip() for part in re.sub(r'[\\#?%:*"<>|]', '-', name).split('/'))
+    known = next((item.name for item in settings.load().topics if item.short == topic), '')
+    if kind not in word.SUFFIXES or any(part[:1] in ('', '.') for part in base.split('/')) \
+            or (topic and not known):
+        raise HTTPException(400, 'Invalid name, kind or type of task')
+    path = base + word.SUFFIXES[kind]
+    if svc.resolve(slug, path):
+        raise HTTPException(409, 'There is already a file of this name')
+
+    data = await file.read(word.MAX_BYTES + 1)
+    try:
+        result = await asyncio.to_thread(word.convert, data, base, kind, known)
+    except word.WordError as err:
+        raise HTTPException(422, str(err)) from err
+
+    source = result.source
+    for image, content in result.images.items():
+        target = svc.unique_path(slug, f'{word.IMAGE_DIR}/{image}', content)
+        svc.upload(slug, target, content)
+        source = source.replace(f'"/{word.IMAGE_DIR}/{image}"', f'"/{target}"')
+    if not svc.create(slug, path, source):
+        raise HTTPException(409, 'There is already a file of this name')
+
+    logger.info('Word document converted to %s/%s (user: %s)', slug, path, user.username)
+    await get_notifier().notify(slug)
+    return {'path': path, 'images': len(result.images), 'parts': result.parts, 'notes': result.notes}
 
 
 @router.post('/mkdir', status_code=201)

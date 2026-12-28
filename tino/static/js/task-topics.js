@@ -32,6 +32,12 @@ export class TaskTopics {
     await this.app.fileTree.reloadTopics()
   }
 
+  /** All topics, in the order of the settings. */
+
+  get all() {
+    return this._list
+  }
+
   /** Name, icon and colour of a topic, for tasks without one the defaults. */
 
   describe(short) {

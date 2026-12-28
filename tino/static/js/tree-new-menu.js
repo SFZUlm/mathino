@@ -1,6 +1,6 @@
 /**
  * The "New" dropdown menu in the file-explorer header. Offers creating a file,
- * a folder, or a bucket from a template, delegating to the existing actions.
+ * a folder, a bucket from a template or a file from a Word document, delegating to the existing actions.
  */
 
 export class TreeNewMenu {
@@ -54,6 +54,8 @@ export class TreeNewMenu {
       this.app.fileTree.actions.createFolder()
     else if (action === 'template')
       this.app.templatePicker.open()
+    else if (action === 'word')
+      this.app.wordImport.choose()
   }
 
 }

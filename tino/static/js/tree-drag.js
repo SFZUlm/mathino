@@ -1,6 +1,7 @@
 import { BinaryPreview } from './editor-binary.js'
 import { IMAGE_DIR, ImageManager } from './image-manager.js'
 import { SIMULATION_DIR, isSimulation } from './simulation.js'
+import { isWord } from './word-import.js'
 import { t } from './i18n.js'
 
 /**
@@ -199,7 +200,8 @@ export class TreeDrag {
     const toSimulations = file =>
       isSimulation(file.name) && [IMAGE_DIR, SIMULATION_DIR, ''].includes(folder)
     const simulations = files.filter(toSimulations).map(ImageManager.cleanFile)
-    const others = files.filter(file => !toGallery(file) && !toSimulations(file))
+    const documents = files.filter(isWord)
+    const others = files.filter(file => !toGallery(file) && !toSimulations(file) && !isWord(file))
     this.app.fileTree.expandBucket(target)
     if (others.length)
       await this.app.api.uploadFiles(target, others, folder)
@@ -212,6 +214,8 @@ export class TreeDrag {
       await this.app.fileTree.reloadBuckets([target])
     if (simulations.length)
       await this._showSimulations(folder === SIMULATION_DIR ? target : home, target)
+    if (documents.length)
+      this.app.wordImport.open(target, documents, folder)
   }
 
   /** Uploaded simulations may be in another bucket than the one under the pointer. */
