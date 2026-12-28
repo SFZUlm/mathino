@@ -171,6 +171,12 @@ make server    # http://localhost:8000
 make test
 ```
 
+## Kontakt
+
+MATHINO wird entwickelt von **drei**.
+
+Fehler gefunden oder eine Idee? Schreib ein [Issue](https://github.com/SFZUlm/mathino/issues). Bitte keine Namen oder Daten von Schülern hineinschreiben, die Einträge sind öffentlich.
+
 ## Lizenz
 
 MATHINO steht wie TINO unter der [GNU Affero General Public License v3.0](LICENSE).
