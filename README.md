@@ -179,7 +179,7 @@ make test
 
 ## Kontakt
 
-MATHINO wird entwickelt von **drei**.
+MATHINO wird entwickelt von **R.Reichle (drei)**.
 
 Fehler gefunden oder eine Idee? Schreib ein [Issue](https://github.com/SFZUlm/mathino/issues). Bitte keine Namen oder Daten von Schülern hineinschreiben, die Einträge sind öffentlich.
 
