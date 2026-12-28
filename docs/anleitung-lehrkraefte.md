@@ -1,0 +1,175 @@
+# MATHINO: Anleitung für Lehrkräfte
+
+**MATHINO basiert auf Typst.** Alle Aufgaben und Lösungen werden in dieser Sprache geschrieben.
+
+[Typst](https://typst.app/) ist ein freies Satzsystem, ähnlich wie LaTeX, aber leichter zu lernen. Du schreibst einfachen Text mit ein paar Zeichen für die Gestaltung, und daraus entsteht sofort eine fertig gesetzte Seite. Besonders gut kann Typst Formeln: Aus `$x^2 - 4x + 3$` wird ein sauber gesetzter Term. Installieren musst du nichts, Typst ist in MATHINO schon enthalten.
+
+Zum Einstieg gibt es ein kurzes [Tutorial auf Englisch](https://typst.app/docs/tutorial/). Für die ersten Aufgaben reicht die Vorlage weiter unten.
+
+In MATHINO stellst du Aufgaben mit Lösungen für deine Klassen bereit. Die Schüler üben selbstständig und schätzen sich mit einer Ampel ein. Was sie sehen, steht in der [Anleitung für Schüler](anleitung-schueler.md).
+
+- [Überblick](#überblick)
+- [Klassen anlegen und Buckets freigeben](#klassen-anlegen-und-buckets-freigeben)
+- [Aufgaben schreiben](#aufgaben-schreiben)
+- [Simulationen einbinden](#simulationen-einbinden)
+- [Arbeitspakete, Wünsche und Rückmeldungen](#arbeitspakete-wünsche-und-rückmeldungen)
+- [Aufgabentypen und Tags](#aufgabentypen-und-tags)
+- [Häufige Fragen](#häufige-fragen)
+
+## Überblick
+
+MATHINO unterscheidet drei Dinge:
+
+- **Bucket:** eine Sammlung von Aufgaben zu einem Thema. Er bleibt über Jahre bestehen.
+- **Klasse:** eine Gruppe von Schülern. Sie wechselt mit dem Schuljahr.
+- **Arbeitspaket:** ausgewählte Aufgaben für eine Klasse, meist mit einer Frist.
+
+Ordne Buckets deshalb nach Themen und nicht nach Klassen. Im nächsten Schuljahr gibst du sie nur für die neue Klasse frei.
+
+Wer was darf, hängt von der Rolle ab:
+
+| Rolle | Darf |
+|---|---|
+| reader | Aufgaben ansehen, Ampeln setzen, Wünsche schicken. Das ist die Rolle für Schüler. |
+| viewer | zusätzlich den Typst-Quelltext lesen |
+| editor | zusätzlich Aufgaben im Bucket schreiben und ändern |
+| Administrator | alles, auch Buckets, Klassen, Arbeitspakete und Einstellungen |
+
+Die ersten drei Rollen gelten für einen einzelnen Bucket. Diese Anleitung ist für Administratoren geschrieben.
+
+## Klassen anlegen und Buckets freigeben
+
+**Klasse anlegen**
+
+1. Öffne **Einstellungen → Gruppen → Neue Klasse** und gib ihr einen Namen, zum Beispiel „Physik 7c“.
+2. Wähle eine Farbe und ein kurzes Kürzel für die Leiste links.
+3. Trage die Benutzernamen der Schüler ein, oder setze unter **Enthält die Gruppen** den Haken bei der passenden Gruppe vom Schulserver.
+
+Gruppen vom Schulserver kennt MATHINO erst, wenn sich jemand daraus angemeldet hat. Du kannst die Klasse schon vorher anlegen und die Gruppe später dazunehmen.
+
+**Zwischen Klassen wechseln**
+
+Ganz links stehen deine Klassen untereinander. Mit einem Klick bekommt MATHINO die Farbe der Klasse und zeigt nur ihre Buckets und Pakete. **Alle** zeigt wieder alles. Schüler sehen diese Leiste nicht.
+
+![Links die Leiste mit den Klassen, daneben die Buckets der Klasse K1 Mathe LF und rechts die Übersicht der Aufgaben](bilder/klassen.png)
+
+**Bucket freigeben**
+
+Klicke auf das **Auge** neben dem Bucket und setze den Haken bei der Klasse. Das gilt sofort. Ohne Haken sehen ihn nur Administratoren.
+
+Ein Bucket kann für mehrere Klassen freigegeben sein. Fehlt dir einer in der Ansicht einer Klasse, ist er für sie nicht freigegeben. Unter **Alle** findest du ihn.
+
+## Aufgaben schreiben
+
+Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. Fertige Dateien ziehst du einfach vom Rechner auf den Bucket. Eine neue Datei bekommst du mit dem **Plus** über der Liste.
+
+**Der Dateiname entscheidet, was eine Datei ist:**
+
+| Ende des Namens | Bedeutung |
+|---|---|
+| `Tangente-A.typ` | Aufgabe, erscheint in der Übersicht und bekommt Ampeln |
+| `Tangente-L.typ` | Lösung zu dieser Aufgabe |
+| `Formelsammlung.typ` | anderer Inhalt, ohne Ampeln |
+
+Mit dem Stift neben der Datei änderst du das auch später noch.
+
+**Vorlage für eine Aufgabe:**
+
+```typst
+// Tangente: Tangente an eine Parabel
+#set page(margin: 2cm)
+#set text(lang: "de", size: 11pt)
+#let teil(name, body) = grid(columns: (1.6em, 1fr), strong[#name)], body)
+
+= Tangente an eine Parabel
+Übung #sym.dot.c Analysis
+
+#teil("a")[Bestimmen Sie die Ableitung von $f(x) = x^2 - 4x + 3$.]
+
+#teil("b")[Berechnen Sie die Steigung an der Stelle $x = 3$.]
+```
+
+MATHINO liest daraus:
+
+- den **Titel** aus der ersten Zeile, hinter dem Doppelpunkt,
+- den **Aufgabentyp** hinter dem Mittelpunkt, hier Analysis,
+- die **Teile**, die je eine eigene Ampel bekommen, aus `#teil("a")` am Zeilenanfang.
+
+Ohne Teile bekommt die ganze Aufgabe eine einzige Ampel.
+
+**Bilder** ziehst du auf den Bucket, sie landen im Ordner „Bilder“. Von dort ziehst du sie in den Editor, MATHINO schreibt die passende Zeile hinein. So wird ein Bild zentriert:
+
+```typst
+#align(center, image("/bilder/versuch.png", width: 50%))
+```
+
+MATHINO speichert beim Schreiben von selbst.
+
+⚠️ Alles, was in einem freigegebenen Bucket liegt, sehen die Schüler sofort. Lade eine Lösung also erst hoch, wenn sie sichtbar sein darf.
+
+## Simulationen einbinden
+
+Eine Simulation ist eine einzelne HTML-Datei, die sich neben der Aufgabe öffnet.
+
+1. Ziehe die HTML-Datei auf einen beliebigen Bucket. Gibt es den Bucket `packages`, landet sie dort im Ordner „Simulationen“ und lässt sich überall verwenden.
+2. Öffne die Aufgabe im Editor.
+3. Ziehe die Simulation aus der Liste an die gewünschte Stelle. MATHINO schreibt den Link hinein.
+
+Von Hand sieht der Link so aus, auf Wunsch mit Startwerten hinter dem Fragezeichen, wenn die Simulation sie auswertet:
+
+```typst
+#link("binomial.html?n=50&p=0.3")[Simulation öffnen]
+```
+
+Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte.
+
+- Alles muss in dieser einen Datei stehen. Simulationen haben keinen Zugriff auf das Internet, deshalb funktionieren eingebettete GeoGebra-Applets nicht.
+- Simulationen in `packages` kann jeder öffnen, der angemeldet ist. Lösungen gehören nicht hinein.
+
+## Arbeitspakete, Wünsche und Rückmeldungen
+
+**Arbeitspaket schnüren**
+
+1. Öffne die **Übersicht** und klicke auf **Paket schnüren**.
+2. Setze Haken bei den Aufgaben, auch aus mehreren Buckets. Ein Klick auf eine Karte zeigt die Aufgabe.
+3. Klicke auf **Weiter**, gib einen Titel und eine Frist ein und wähle die Klasse.
+4. Mit **Austeilen** sehen es die Schüler sofort.
+
+![Fenster Neues Paket mit Titel, Frist, Klassen und zwei ausgewählten Aufgaben](bilder/paket.png)
+
+Ab fünf Personen in der Klasse zeigt MATHINO, wie viele fertig sind. Wer das ist, siehst du nicht. Fertig ist, wer jedem Teil eine Ampel gegeben hat, egal in welcher Farbe.
+
+**Wünsche**
+
+Möchte ein Schüler eine Aufgabe genauer besprechen, schickt er dir einen Wunsch, mit seinem Namen. Am Zahnrad erscheint dann ein roter Punkt. Die Liste steht unter **Einstellungen → Wünsche**, mit **Erledigt** verschwindet der Eintrag bei euch beiden.
+
+**Rückmeldung einholen**
+
+Unter **Statistik → Rückmeldung** fragst du eine Klasse, wie bestimmte Aufgaben gelaufen sind. Das ist freiwillig und ohne Namen. Ein Ergebnis gibt es erst nach dem Ende und ab fünf Abgaben.
+
+**Was du nicht siehst:** Die Ampeln, das Datum und die eigenen Tags einzelner Schüler zeigt MATHINO keiner Lehrkraft. Sie sind auf dem Server gespeichert; wer ihn betreibt, könnte sie dort nachsehen.
+
+## Aufgabentypen und Tags
+
+Beides legst du unter **Einstellungen → Verwaltung** fest.
+
+**Aufgabentypen** haben ein Kürzel, einen Namen und eine Farbe, zum Beispiel „Aku“ für Akustik. MATHINO erkennt den Typ am Namen hinter dem Mittelpunkt oder am Kürzel im Dateinamen. Die Übersicht zeigt nur Typen, die in den gewählten Buckets vorkommen.
+
+**Tags** sind Etiketten, nach denen man in der Übersicht filtern kann:
+
+- Tags mit **nur Admin** setzt du, und alle sehen sie, zum Beispiel „Prüfung“.
+- Alle anderen setzt jeder für sich, zum Beispiel „Wiederholen“. Was die Schüler damit markieren, siehst du nicht.
+
+## Häufige Fragen
+
+**Meine Aufgabe erscheint nicht in der Übersicht.** Der Dateiname muss mit `-A.typ` enden, mit großem A.
+
+**Die Ampeln für a, b und c fehlen.** `#teil("a")` muss am Anfang einer Zeile stehen.
+
+**Die Schüler sehen einen Bucket nicht.** Prüfe das Auge neben dem Bucket und unter **Einstellungen → Gruppen**, ob die Schüler zur Klasse gehören.
+
+**Das Schuljahr ist zu Ende.** Lege die neue Klasse an und setze beim Auge den Haken bei ihr statt bei der alten. Die Aufgaben bleiben, wie sie sind.
+
+**Kann ich einen Bucket sichern?** Ja, mit **Herunterladen** in der Leiste oben bekommst du ihn als ZIP-Datei. Die Ampeln der Schüler sind darin nicht enthalten.
+
+**Etwas klemmt.** Lade die Seite neu. Hilft das nicht, notiere die Meldung und die Version, sie steht unter **Einstellungen → Über**.
