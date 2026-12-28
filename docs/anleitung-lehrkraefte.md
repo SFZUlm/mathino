@@ -116,6 +116,8 @@ MATHINO macht aus einem Word-Dokument eine Typst-Datei. Das Dokument selbst wird
 2. Prüfe den Namen und wähle Art und Aufgabentyp. Mit dem Häkchen übernimmst du Seitenränder und Schriftgröße aus dem Word-Dokument.
 3. Klicke auf **Umwandeln**. Danach öffnet sich die neue Datei.
 
+![Fenster Aus Word-Dokument mit Name, Art, Aufgabentyp und dem Häkchen für Seitenränder und Schriftgröße](bilder/word.png)
+
 Formeln, Tabellen und Bilder werden übernommen. „Aufgabe 1“ und Teile wie a), b) erkennt MATHINO und gibt ihnen Ampeln.
 
 Das geht verloren, MATHINO weist dich danach darauf hin:
