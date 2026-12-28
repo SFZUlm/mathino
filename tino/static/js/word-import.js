@@ -1,4 +1,4 @@
-import { CONTENT, SOLUTION, TASK, pathForKind, shownName } from './task-kind.js'
+import { CONTENT, SCRIPT, SOLUTION, TASK, pathForKind, shownName } from './task-kind.js'
 import { ImageManager } from './image-manager.js'
 import { make } from './dom.js'
 import { t } from './i18n.js'
@@ -6,6 +6,7 @@ import { t } from './i18n.js'
 const WORD = /\.docx?$/iu
 const OLD_WORD = /\.doc$/iu
 const IS_SOLUTION = /(?:-L|[\s_-]*l(?:ö|oe)sung(?:en)?)$/iu
+const IS_SCRIPT = /(?:-S|[\s_-]*s[ck]ript)$/iu
 const ENDING = /-A$/u
 
 /** What got lost, by the names the server uses. */
@@ -107,11 +108,11 @@ export class WordImport {
   _ask() {
     const base = ImageManager.cleanFile(this._file).name.replace(WORD, '').trim()
     this._name = make('input', 'form-input')
-    Object.assign(this._name, { maxLength: 100, type: 'text', value: base.replace(ENDING, '').replace(IS_SOLUTION, '') || base })
+    Object.assign(this._name, { maxLength: 100, type: 'text', value: base.replace(ENDING, '').replace(IS_SOLUTION, '').replace(IS_SCRIPT, '') || base })
     this._name.setAttribute('aria-label', t('Name'))
     this._kind = WordImport._select(t('Kind'), [
-      [TASK, t('Task (-A)')], [SOLUTION, t('Solution (-L)')], [CONTENT, t('Content')],
-    ], IS_SOLUTION.test(base) ? SOLUTION : TASK)
+      [TASK, t('Task (-A)')], [SOLUTION, t('Solution (-L)')], [SCRIPT, t('Script (-S)')], [CONTENT, t('Content')],
+    ], (IS_SOLUTION.test(base) && SOLUTION) || (IS_SCRIPT.test(base) && SCRIPT) || TASK)
     this._topic = WordImport._select(t('Type of task'), [
       ['', t('no type')], ...this.app.topics.all.map(({ name, short }) => [short, name]),
     ], '')

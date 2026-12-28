@@ -1,10 +1,10 @@
-import { CONTENT, SOLUTION, TASK, kindOf, taskPathOf } from './task-kind.js'
+import { CONTENT, SCRIPT, SOLUTION, TASK, kindOf, taskPathOf } from './task-kind.js'
 
 /** Icons of the topics that MATHINO starts with, by short name. */
 
 const ICONS = { ana: 'show_chart', geom: 'deployed_code', sto: 'casino' }
 const TASK_ICON = 'assignment'
-const CONTENT_ICON = 'menu_book'
+const FILE_ICONS = { [CONTENT]: 'article', [SCRIPT]: 'menu_book' }
 
 /**
  * Knows the topics that the administrators set and the topic of every file. A
@@ -59,7 +59,7 @@ export class TaskTopics {
 
   async load(slug, paths) {
     const missing = [...paths]
-      .filter(path => [CONTENT, TASK].includes(kindOf(path)) && !this._topics.has(slug + '/' + path))
+      .filter(path => [CONTENT, SCRIPT, TASK].includes(kindOf(path)) && !this._topics.has(slug + '/' + path))
     if (!missing.length)
       return
     missing.forEach(path => this._topics.set(slug + '/' + path, ''))
@@ -84,7 +84,7 @@ export class TaskTopics {
     TaskTopics.colour(item, topic)
     const icon = item.querySelector('.file-icon')
     if (icon && kind !== SOLUTION)
-      icon.textContent = kind === TASK ? topic.icon : CONTENT_ICON
+      icon.textContent = kind === TASK ? topic.icon : FILE_ICONS[kind]
   }
 
 }
