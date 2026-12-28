@@ -23,7 +23,7 @@ Die wichtigsten Knöpfe stehen oben rechts:
 
 | Knopf | Was er zeigt |
 |---|---|
-| Übersicht | alle Aufgaben mit deinen Ampeln |
+| Übersicht | alles, was du bearbeiten kannst, mit deinen Ampeln |
 | Vorschau 1 und Vorschau 2 | zwei Fenster, zum Beispiel für Aufgabe und Lösung nebeneinander |
 | Statistik | was du schon kannst und was du wiederholen solltest |
 | Fragezeichen | was die Farben der Ampel bedeuten |
@@ -33,7 +33,7 @@ Auf schmalen Bildschirmen siehst du nur die Symbole ohne Text.
 
 ## Aufgaben finden und lösen
 
-Klicke links auf einen Bucket, dann klappt er auf. Dateien mit **-A** am Ende sind Aufgaben, Dateien mit **-L** die Lösungen dazu. Die Lösung ist zuerst versteckt: Klicke auf das **+** hinter der Aufgabe, dann erscheint sie darunter. Eine Lösung siehst du nur, wenn deine Lehrkraft sie schon hochgeladen hat. Steht dort ein Schloss, ist sie noch gesperrt; beim Draufklicken siehst du, bis wann.
+Klicke links auf einen Bucket, dann klappt er auf. Dateien mit **-A** am Ende sind Aufgaben, Dateien mit **-L** die Lösungen dazu. Ein Buch-Symbol steht für andere Inhalte, zum Beispiel ein Skript. Die Lösung ist zuerst versteckt: Klicke auf das **+** hinter der Aufgabe, dann erscheint sie darunter. Eine Lösung siehst du nur, wenn deine Lehrkraft sie schon hochgeladen hat. Steht dort ein Schloss, ist sie noch gesperrt; beim Draufklicken siehst du, bis wann.
 
 **Aufgabe und Lösung nebeneinander**
 
@@ -50,7 +50,7 @@ Ein Klick in der Liste öffnet die Datei immer im Fenster mit dem farbigen Rahme
 Öffne die **Übersicht**. Dort kannst du oben:
 
 - im Suchfeld nach einem Stichwort suchen, zum Beispiel „Tangente“,
-- mit den farbigen Knöpfen nur ein Thema zeigen,
+- mit den farbigen Knöpfen nur einen Aufgabentyp zeigen, zum Beispiel „Exp“ für Experimente,
 - mit **Noch offen** alles zeigen, was dir noch fehlt,
 - mit **Aktueller Bucket** zwischen einem und allen Buckets wechseln.
 
@@ -75,6 +75,8 @@ Jeder Teil einer Aufgabe hat in der Übersicht eine kleine Ampel. Damit hältst 
 
 Jeder Klick auf die Ampel geht eine Stufe weiter, von Grün bis Rot und dann wieder aus. Vergleiche erst mit der Lösung und wähle danach die Farbe.
 
+Manche Inhalte, etwa ein Skript, haben ebenfalls eine Ampel. Dort hältst du fest, wie gut du sie verstanden hast: Grün heißt, du könntest es jemandem erklären, Rot heißt, es ist dir noch unklar.
+
 ![Die Übersicht: Bei der Aufgabe Tangente steht a auf Grün, b auf Gelb und c auf Rot](bilder/uebersicht.png)
 
 Das Datum trägt MATHINO selbst ein. Hast du die Aufgabe an einem anderen Tag gerechnet, änderst du es unten auf der Karte.
@@ -90,7 +92,7 @@ Die Ampel ist keine Note. Deine Einschätzungen sind nur für dich selbst. In MA
 - Sind alle Aufgaben erledigt, ist das Paket abgeschlossen. Abgeben musst du nichts.
 - Deine Lehrkraft sieht nur, wie viele aus der Klasse fertig sind, aber nicht wer.
 
-**Statistik** zeigt dir, wie viel du bearbeitet hast und welches Thema noch schwach ist. Unter **Zum Wiederholen** stehen die Teile, bei denen Rot leuchtet, die schwierigsten zuerst. Nur du siehst diese Statistik.
+**Statistik** zeigt dir, wie viel du bearbeitet hast und welches Thema noch schwach ist. Oben kannst du einen einzelnen Bucket auswählen. Unter **Zum Wiederholen** stehen die Teile, bei denen Rot leuchtet, die schwierigsten zuerst. Nur du siehst diese Statistik.
 
 ![Die Statistik mit Arbeitspaketen und Themen](bilder/statistik.png)
 

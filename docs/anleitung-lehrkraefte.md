@@ -60,9 +60,13 @@ Klicke auf das **Auge** neben dem Bucket und setze den Haken bei der Klasse. Das
 
 Ein Bucket kann für mehrere Klassen freigegeben sein. Fehlt dir einer in der Ansicht einer Klasse, ist er für sie nicht freigegeben. Unter **Alle** findest du ihn.
 
+**Mehrere Buckets zusammen ansehen**
+
+Klicke mit gedrückter Strg-Taste auf weitere Buckets, auf dem Tablet hältst du den Finger kurz darauf. Die Übersicht zeigt dann die Aufgaben aus allen. In der Liste sind diese Buckets farbig markiert, und der Knopf oben links nennt dieselben. **Aktueller Bucket** in der Übersicht führt zurück zu einem einzigen.
+
 ## Aufgaben schreiben
 
-Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. Fertige Dateien ziehst du einfach vom Rechner auf den Bucket. Eine neue Datei bekommst du mit dem **Plus** über der Liste.
+Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. Fertige Dateien ziehst du einfach vom Rechner auf den Bucket. Eine neue Datei bekommst du mit dem **Plus** über der Liste. Sind mehrere Buckets markiert, fragt MATHINO, in welchen sie soll.
 
 **Der Dateiname entscheidet, was eine Datei ist:**
 
@@ -70,7 +74,7 @@ Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. 
 |---|---|
 | `Tangente-A.typ` | Aufgabe, erscheint in der Übersicht und bekommt Ampeln |
 | `Tangente-L.typ` | Lösung zu dieser Aufgabe, in der Liste hinter dem **+** versteckt |
-| `Formelsammlung.typ` | anderer Inhalt, zum Beispiel ein Skript. Mit einem Aufgabentyp erscheint er auch in der Übersicht und bekommt eine Ampel, ohne Typ nicht |
+| `Formelsammlung.typ` | anderer Inhalt, zum Beispiel ein Skript. Er bekommt nur dann eine Ampel, wenn er einen Aufgabentyp hat |
 
 Mit dem Stift neben der Datei änderst du das auch später noch.
 
@@ -98,6 +102,10 @@ MATHINO liest daraus:
 - die **Teile**, die je eine eigene Ampel bekommen, aus `#teil("a")` am Zeilenanfang.
 
 Ohne Teile bekommt die ganze Aufgabe eine einzige Ampel.
+
+**Inhalte bewerten lassen:** Auch bei einem Skript oder einer Zusammenfassung können die Schüler einschätzen, ob sie alles verstanden haben. Gib der Datei dazu über den Stift einen Aufgabentyp. Dann erscheint sie mit einem Buch-Symbol in der Übersicht, bekommt eine Ampel und zählt bei „bearbeitet“, in der Statistik und in Arbeitspaketen mit. Eine Formelsammlung, die niemand abhaken soll, lässt du einfach ohne Typ.
+
+![Die Übersicht mit der Aufgabe Schall und den beiden Inhalten Tonhöhe und Was ist Schall, rechts oben die Knöpfe für die Aufgabentypen](bilder/inhalte.png)
 
 **Bilder** ziehst du auf den Bucket, sie landen im Ordner „Bilder“. Von dort ziehst du sie in den Editor, MATHINO schreibt die passende Zeile hinein. So wird ein Bild zentriert:
 
@@ -184,11 +192,11 @@ Möchte ein Schüler eine Aufgabe genauer besprechen, schickt er dir einen Wunsc
 
 **Statistik**
 
-Unter **Statistik** wählst du oben eine Klasse oder einen Bucket. Du siehst dort deine eigenen Ampeln, nicht die der Schüler.
+Unter **Statistik** wählst du oben eine Klasse oder einen einzelnen Bucket. Bei einer Klasse zählen alle Buckets, die für sie freigegeben sind. Hast du links schon eine Klasse gewählt, ist sie gleich eingestellt. Du siehst dort deine eigenen Ampeln, nicht die der Schüler.
 
 **Rückmeldung einholen**
 
-Unter **Statistik → Rückmeldung** fragst du eine Klasse, wie bestimmte Aufgaben gelaufen sind. Das ist freiwillig und ohne Namen. Ein Ergebnis gibt es erst nach dem Ende und ab fünf Abgaben.
+Unter **Statistik → Rückmeldung** fragst du eine Klasse, wie bestimmte Aufgaben gelaufen sind. Inhalte lassen sich dabei nicht auswählen. Das ist freiwillig und ohne Namen. Ein Ergebnis gibt es erst nach dem Ende und ab fünf Abgaben.
 
 **Was du nicht siehst:** Die Ampeln, das Datum und die eigenen Tags einzelner Schüler zeigt MATHINO keiner Lehrkraft. Sie sind auf dem Server gespeichert; wer ihn betreibt, könnte sie dort nachsehen.
 
@@ -196,7 +204,18 @@ Unter **Statistik → Rückmeldung** fragst du eine Klasse, wie bestimmte Aufgab
 
 Beides legst du unter **Einstellungen → Verwaltung** fest.
 
-**Aufgabentypen** haben ein Kürzel, einen Namen und eine Farbe, zum Beispiel „Aku“ für Akustik. Du wählst den Typ über den Stift neben der Datei. Erkannt wird er auch am Kürzel im Dateinamen. Die Übersicht zeigt nur Typen, die in den gewählten Buckets vorkommen.
+**Aufgabentypen** haben ein Kürzel, einen Namen und eine Farbe, zum Beispiel „Aku“ für Akustik. An der Farbe erkennst du den Typ in der Liste und in der Übersicht.
+
+So gibst du einer Datei einen Typ:
+
+1. Klicke in der Liste auf den **Stift** neben der Datei.
+2. Wähle unter **Aufgabentyp** den passenden aus, oder **kein Typ**.
+
+![Das Menü am Stift mit der Art der Datei und den Aufgabentypen Theorie, Experiment und Akustik](bilder/typ-waehlen.png)
+
+MATHINO schreibt dann eine Zeile wie `// Typ: Exp` in die Datei. Du kannst sie auch selbst schreiben, mit dem Kürzel oder dem ganzen Namen. Im fertigen Blatt sieht man sie nicht. Ohne diese Zeile sucht MATHINO den Typ hinter einem Mittelpunkt (`#sym.dot.c Analysis`) und danach als Kürzel im Dateinamen, zum Beispiel `2024-Ana-1-A.typ`. Jede Datei hat höchstens einen Typ, und eine Lösung übernimmt den ihrer Aufgabe.
+
+In der Übersicht steht für jeden Typ, der dort vorkommt, ein farbiger Knopf. Ein Klick zeigt nur diese Aufgaben und Inhalte, ein zweiter wieder alle.
 
 Jede Klasse kann eigene Typen haben: Wähle über der Liste die Klasse und füge sie dort hinzu. Unter **Für alle Klassen** stehen die Typen, die überall gelten. Mit dem Symbol mit den Personen legst du fest, welche Klassen einen Typ haben. In einem Bucket erkennt MATHINO dann nur die Typen der Klassen, für die er freigegeben ist. Solange er für keine Klasse freigegeben ist, erkennt es alle.
 
@@ -208,6 +227,10 @@ Jede Klasse kann eigene Typen haben: Wähle über der Liste die Klasse und füge
 ## Häufige Fragen
 
 **Meine Aufgabe erscheint nicht in der Übersicht.** Der Dateiname muss mit `-A.typ` enden, mit großem A. Andere Inhalte erscheinen, sobald du ihnen über den Stift einen Aufgabentyp gibst.
+
+**Der Knopf für einen Aufgabentyp fehlt in der Übersicht.** Dann hat in den angezeigten Buckets noch keine Aufgabe und kein Inhalt diesen Typ. Ist nur eine einzelne Karte zu sehen, klicke zuerst auf **Alle Aufgaben zeigen**.
+
+**Ein Aufgabentyp fehlt am Stift.** Er gehört dann zu einer anderen Klasse. Prüfe unter **Einstellungen → Verwaltung** das Symbol mit den Personen und am Auge, für wen der Bucket freigegeben ist.
 
 **Die Ampeln für a, b und c fehlen.** `#teil("a")` muss am Anfang einer Zeile stehen.
 

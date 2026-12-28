@@ -42,7 +42,7 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 
 ## Was MATHINO anders macht als TINO
 
-- **Übersicht:** alle Aufgaben eines Buckets als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Suche in Aufgaben- und Lösungstexten, wahlweise über mehrere Buckets (Strg+Klick in der Liste), Auswahl nach Aufgabentyp, Filter und CSV-Export; neben einer Vorschau nur die Kachel der offenen Aufgabe
+- **Übersicht:** alle Aufgaben eines Buckets und die Inhalte mit Aufgabentyp als Kacheln, mit einer kleinen Ampel je Aufgabenteil (gekonnt, noch Lücken, schwierig), Datum, Suche in Aufgaben- und Lösungstexten, wahlweise über mehrere Buckets (Strg+Klick in der Liste), Auswahl nach Aufgabentyp, Filter und CSV-Export; neben einer Vorschau nur die Kachel der offenen Aufgabe
 - **Eigene Liste für jeden:** Jeder Benutzer sieht und ändert nur seine eigenen Einträge
 - **Weitermachen, wo man aufgehört hat:** MATHINO merkt sich für jede Person die offenen Aufgaben, auch beim Wechsel zwischen PC und iPad
 - **Arbeitspakete:** Administratoren stellen in der Übersicht Aufgaben aus einem oder mehreren Buckets zusammen und geben sie mit einer Frist an Gruppen. Die Schüler sehen ihre Pakete mit Links zu den Aufgaben, Bearbeitetes wird grau, und die Statistik zeigt, was noch offen ist. Offene Pakete stehen auch links unter der Bucket-Liste
@@ -54,7 +54,8 @@ Die Aufgabe bleibt beim Einschätzen neben ihrer Kachel sichtbar. Die Einschätz
 - **Aufgaben und Inhalte:** Aufgaben bekommen Ampeln; andere Dokumente, etwa ein Skript, stehen mit eigenem Symbol in der Liste und bekommen Ampeln, sobald sie einen Aufgabentyp haben
 - **Einstellungen:** Hell oder Dunkel, Deutsch oder Englisch, Schriftgröße, Papier abdunkeln, Ränder in Vorschau und PDF abschneiden; für Administratoren auch Farben, Tags, Aufgabentypen, die Erkennung der Aufgabenteile und API-Schlüssel
 - **Gruppen:** Administratoren sehen, wer zu welcher Gruppe gehört, legen eigene Gruppen an und fassen mehrere zu einer zusammen; das Auge an jedem Bucket zeigt mit Häkchen, wer ihn sehen darf
-- **Klassen:** Jede Gruppe lässt sich als Klasse kennzeichnen. In der Leiste ganz links wählen Administratoren dann eine Klasse aus: MATHINO bekommt deren Farbe und zeigt nur ihre Buckets und Arbeitspakete. An den Zugriffsrechten ändert das nichts, und Schüler sehen davon nichts
+- **Aufgabentypen:** Ein Klick auf den Stift neben einer Datei wählt den Typ; er färbt Liste, Übersicht und Statistik und dient als Filter. Typen gelten für alle Klassen oder nur für einzelne
+- **Klassen:** Jede Gruppe lässt sich als Klasse kennzeichnen. In der Leiste ganz links wählen Administratoren dann eine Klasse aus: MATHINO bekommt deren Farbe und zeigt nur ihre Buckets und Arbeitspakete; auch die Statistik lässt sich nach Klassen auswählen. An den Zugriffsrechten ändert das nichts, und Schüler sehen davon nichts
 - **Buckets sichern und übertragen:** als ZIP-Datei herunterladen und wieder importieren, nur für Administratoren
 - **Bilder:** eigener Ordner je Bucket mit Übersicht, Einfügen per Ziehen
 - **Material:** PDF-Dateien und Simulationen (HTML-Dateien) liegen in jedem Bucket im Ordner „Material“, den Schüler nicht in der Liste sehen. Sie öffnen sich neben der Aufgabe, über einen Link in der Typst-Datei wie `#link("formelsammlung.pdf")[Formelsammlung öffnen]` oder `#link("binomial.html?n=50&p=0.3")[Simulation öffnen]`; aus der Liste in den Editor gezogen schreibt MATHINO ihn selbst. Material für mehrere Buckets kommt in den Ordner `material` des Buckets `packages`; das dürfen alle Angemeldeten öffnen. Simulationen laufen abgeschottet: ohne Zugriff auf MATHINO, die Anmeldung oder das Internet, deshalb muss alles in der einen Datei stehen
