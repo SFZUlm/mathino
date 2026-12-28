@@ -26,10 +26,9 @@ IMAGE_DIR = 'bilder'
 
 TASK = 'task'
 SOLUTION = 'solution'
-SCRIPT = 'script'
 CONTENT = 'content'
-SUFFIXES = {TASK: '-A.typ', SOLUTION: '-L.typ', SCRIPT: '-S.typ', CONTENT: '.typ'}
-_HEADERS = {TASK: 'Übung', SOLUTION: 'Lösung', SCRIPT: 'Skript', CONTENT: 'Material'}
+SUFFIXES = {TASK: '-A.typ', SOLUTION: '-L.typ', CONTENT: '.typ'}
+_HEADERS = {TASK: 'Übung', SOLUTION: 'Lösung', CONTENT: 'Material'}
 
 MAX_BYTES = 50 * 1024 * 1024
 _MAX_UNPACKED = 300 * 1024 * 1024
@@ -493,7 +492,7 @@ def convert(data: bytes, base: str, kind: str, topic: str = '') -> Converted:
             title = _take_title(document)
             converter = _Converter(archive, base, kind)
             _level_headings(document['blocks'])
-            blocks = converter.simple(document['blocks']) if kind not in (TASK, SOLUTION) \
+            blocks = converter.simple(document['blocks']) if kind == CONTENT \
                 else converter.task(document['blocks'])
     except (zipfile.BadZipFile, NotImplementedError, RuntimeError) as err:
         raise WordError('This is no Word document (.docx)') from err
@@ -514,7 +513,7 @@ def convert(data: bytes, base: str, kind: str, topic: str = '') -> Converted:
     if converter.uses_whole:
         lines += [f'#let teil(name, body) = if name == "{_WHOLE}" {{ body }} else {{',
                   '  grid(columns: (1.6em, 1fr), strong[#name)], body)', '}']
-    elif kind in (TASK, SOLUTION):
+    elif kind != CONTENT:
         lines.append('#let teil(name, body) = grid(columns: (1.6em, 1fr), strong[#name)], body)')
     lines += ['', heading]
     if topic:

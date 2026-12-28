@@ -70,8 +70,7 @@ Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. 
 |---|---|
 | `Tangente-A.typ` | Aufgabe, erscheint in der Übersicht und bekommt Ampeln |
 | `Tangente-L.typ` | Lösung zu dieser Aufgabe, in der Liste hinter dem **+** versteckt |
-| `Ableitungen-S.typ` | Skript, ohne Ampeln |
-| `Formelsammlung.typ` | anderer Inhalt, ohne Ampeln |
+| `Formelsammlung.typ` | anderer Inhalt, zum Beispiel ein Skript, ohne Ampeln |
 
 Mit dem Stift neben der Datei änderst du das auch später noch.
 

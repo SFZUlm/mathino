@@ -420,7 +420,6 @@ export const GERMAN = {
   'Slug': 'Kurzname',
   'Show the solution': 'Lösung zeigen',
   'Hide the solution': 'Lösung verstecken',
-  'Script (-S)': 'Skript (-S)',
   'Solution (-L)': 'Lösung (-L)',
   'Somebody asks for voluntary and anonymous feedback': 'Jemand bittet um eine freiwillige und anonyme Rückmeldung',
   'Source code': 'Quellcode',
