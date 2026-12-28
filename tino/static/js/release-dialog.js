@@ -1,5 +1,6 @@
 import { make } from './dom.js'
 import { isPdf } from './simulation.js'
+import { shownName } from './task-kind.js'
 import { t } from './i18n.js'
 
 const MINUTE_MS = 60000
@@ -47,13 +48,14 @@ export class ReleaseDialog {
   }
 
   /**
-   * @param {string} name - Name of the solution or PDF file.
+   * @param {string} path - Path of the solution or PDF file.
    * @param {Date|null} until - Time that was set before.
    * @param {function(Date|null): Promise} onSave - Gets the new time, or null for at once.
    */
 
-  open(name, until, onSave) {
-    const title = isPdf(name) ? t('Lock the PDF file until a time') : t('Lock the solution until a time')
+  open(path, until, onSave) {
+    const name = shownName(path.split('/').pop())
+    const title = isPdf(path) ? t('Lock the PDF file until a time') : t('Lock the solution until a time')
     this._dialog.setAttribute('aria-label', title)
     const header = make('div', 'dialog-header')
     header.append(make('span', '', title))
@@ -63,7 +65,7 @@ export class ReleaseDialog {
     const hint = make('p', 'settings-hint error-hint')
     const body = make('div', 'settings-body')
     body.append(
-      make('p', 'settings-hint', isPdf(name) ? t('Until then students do not see “{name}”. Teachers can open it at any time.', { name }) : t('Until then students see that there is a solution, but they cannot open “{name}”. Teachers can open it at any time.', { name })),
+      make('p', 'settings-hint', isPdf(path) ? t('Until then students do not see “{name}”. Teachers can open it at any time.', { name }) : t('Until then students see that there is a solution, but they cannot open “{name}”. Teachers can open it at any time.', { name })),
       make('h4', 'form-label', t('Open from')), input, hint,
     )
     const row = make('div', 'dialog-actions')

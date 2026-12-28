@@ -41,9 +41,9 @@ export const renamed = (path, name) => {
   return kindOf(path) ? withExtension(name) : name
 }
 
-/** Name to show: only other files than Typst files need their extension. */
+/** Name to show: Typst and PDF files are known by their icon, others need their extension. */
 
-export const shownName = path => path.endsWith(TYPST) ? path.slice(0, -TYPST.length) : path
+export const shownName = path => path.replace(/\.(?:typ|pdf)$/u, '')
 
 /** Whether a file is a Typst file or gets one as soon as its kind is chosen. */
 

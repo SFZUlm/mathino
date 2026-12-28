@@ -371,7 +371,7 @@ export class FileTree {
   /** Ask from when on students may see the solution of a task, or this file. */
 
   _editRelease(slug, path) {
-    this.releaseDialog.open(shownName(path.split('/').pop()), this.releaseOf(slug, path), async time => {
+    this.releaseDialog.open(path, this.releaseOf(slug, path), async time => {
       await this.app.api.releaseFile(slug, path, time)
       await this.reloadBuckets([slug])
       if (isPdf(path))
