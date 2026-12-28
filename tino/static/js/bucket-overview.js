@@ -483,6 +483,12 @@ export class BucketOverview {
       button.addEventListener('click', () => this._filter.toggleRating(value))
       legend.append(button)
     })
+    const help = make('button', 'icon-btn')
+    help.title = t('What the colours mean')
+    help.setAttribute('aria-label', help.title)
+    help.append(make('span', 'material-symbols-outlined', 'help'))
+    help.addEventListener('click', () => this.app.help.open())
+    legend.append(help)
     return legend
   }
 

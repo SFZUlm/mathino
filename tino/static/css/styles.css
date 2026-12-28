@@ -1655,6 +1655,51 @@ a.toolbar-btn {
   flex-shrink: 0;
 }
 
+/* ── Help ── */
+
+.dialog.help-dialog {
+  width: 520px;
+  max-height: 90vh;
+  max-width: calc(100vw - 24px);
+}
+
+.help-ratings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-ratings li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-ratings .task-light {
+  flex-shrink: 0;
+  zoom: 1.8;
+}
+
+.help-ratings strong {
+  display: block;
+}
+
+.help-title {
+  margin: 18px 0 6px;
+  font-size: calc(14px * var(--font-scale));
+}
+
+.help-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.help-steps li {
+  margin-bottom: 6px;
+}
+
 /* ── Classes above the buckets ── */
 
 .class-list {
