@@ -5,6 +5,7 @@ import shutil
 from datetime import datetime, timezone
 
 import pytest
+from PIL import Image
 from pypdf import PdfWriter
 
 from tino import config, dependencies, settings
@@ -270,3 +271,65 @@ def test_name_of_a_pdf_file_tells_its_type(pdfs):  # pylint: disable=unused-argu
     assert settings.describe_pdf('Ana1 Skript.pdf', None, current)['topic'] == 'Ana'
     assert settings.describe_pdf('Ana1 Skript.pdf', '', current)['topic'] == ''
     assert settings.describe_pdf('x.pdf', 'Weg', current)['topic'] == ''
+
+
+# ── Splitting ──
+
+SPLIT = '/api/buckets/proj/files/split'
+
+
+def _parts(*parts):
+    return [{'first': first, 'name': name, 'topic': topic} for first, name, topic in parts]
+
+
+def test_split(seeded, login):  # pylint: disable=unused-argument
+    files = dependencies.get_file_service()
+    files.upload('proj', 'k/heft.pdf', _pdf(5))
+    late = datetime(2999, 1, 1, tzinfo=timezone.utc)
+    files.releases.set('proj', 'k/heft.pdf', late)
+    admin = login(ADMIN)
+    resp = admin.post(SPLIT, json={'path': 'k/heft.pdf', 'parts': _parts((1, 'heft', 'Ana'), (3, 'Töne', ''), (5, 'Ende', ''))})
+    assert resp.json() == {'paths': ['k/heft.pdf', 'k/Töne.pdf', 'k/Ende.pdf']}
+    pages = [admin.get(f'{PDF}/pages/{path}').json()['pages'] for path in resp.json()['paths']]
+    assert pages == [[[200, 300], [200, 301]], [[200, 302], [200, 303]], [[304, 200]]]
+    assert files.releases.times('proj') == dict.fromkeys(resp.json()['paths'], late)
+    assert files.pdf_topics.all('proj')['k/heft.pdf'] == 'Ana'
+    assert [item['path'] for item in admin.get('/api/buckets/proj/trash').json()['items']] == ['k/heft.pdf']
+
+
+def test_split_can_keep_the_file(pdfs, login):  # pylint: disable=unused-argument
+    parts = _parts((1, 'a', ''), (2, 'b', ''))
+    admin = login(ADMIN)
+    assert admin.post(SPLIT, json={'path': 'material/a.pdf', 'parts': parts, 'keep': True}).status_code == 409
+    parts[0]['name'] = 'c'
+    assert admin.post(SPLIT, json={'path': 'material/a.pdf', 'parts': parts, 'keep': True}).status_code == 201
+    assert dependencies.get_file_service().resolve('proj', 'material/a.pdf')
+
+
+@pytest.mark.parametrize(('path', 'parts', 'status'), [
+    ('geheim.pdf', _parts((1, 'x', ''), (3, 'y', '')), 422),
+    ('geheim.pdf', _parts((2, 'x', ''), (1, 'y', '')), 422),
+    ('material/kaputt.pdf', _parts((1, 'x', ''), (2, 'y', '')), 422),
+    ('geheim.pdf', _parts((1, 'x', ''), (2, 'X', '')), 400),
+    ('geheim.pdf', _parts((1, '../x', ''), (2, 'y', '')), 400),
+    ('geheim.pdf', _parts((1, 'x', 'Nix'), (2, 'y', '')), 400),
+    ('geheim.pdf', _parts((1, 'x', '')), 422),
+    ('main.typ', _parts((1, 'x', ''), (2, 'y', '')), 404),
+])
+def test_split_changes_nothing_if_it_fails(pdfs, login, path, parts, status):  # pylint: disable=unused-argument
+    files = dependencies.get_file_service()
+    before = files.list('proj')
+    assert login(ADMIN).post(SPLIT, json={'path': path, 'parts': parts}).status_code == status
+    assert files.list('proj') == before
+
+
+def test_reader_may_not_split(pdfs, reader):  # pylint: disable=unused-argument
+    assert reader.post(SPLIT, json={'path': 'geheim.pdf', 'parts': _parts((1, 'x', ''), (2, 'y', ''))}).status_code == 403
+
+
+@pytest.mark.skipif(not shutil.which('typst'), reason='needs typst')
+def test_small_image(pdfs, login):  # pylint: disable=unused-argument
+    admin = login(ADMIN)
+    small = admin.get(f'{PDF}/page/1/material/a.pdf?small=true')
+    assert small.headers['content-type'] == 'image/webp'
+    assert max(Image.open(io.BytesIO(small.content)).size) == 640

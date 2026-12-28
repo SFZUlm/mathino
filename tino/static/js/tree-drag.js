@@ -232,8 +232,9 @@ export class TreeDrag {
     const others = files.filter(file => !toGallery(file) && !toMaterial(file) && !isWord(file))
       .map(file => isPdf(file.name) ? ImageManager.cleanFile(file) : file)
     this.app.fileTree.expandBucket(target)
+    const place = folder === IMAGE_DIR && others.every(file => isPdf(file.name)) ? '' : folder
     if (others.length)
-      await this.app.api.uploadFiles(target, others, folder === IMAGE_DIR && others.every(file => isPdf(file.name)) ? '' : folder)
+      await this.app.api.uploadFiles(target, others, place)
     if (material.length)
       await this.app.api.uploadFiles(target, material, MATERIAL_DIR)
     if (images.length)
@@ -244,6 +245,8 @@ export class TreeDrag {
       this.app.preview.reloadSimulations(target)
     if (documents.length)
       this.app.wordImport.open(target, documents, folder)
+    else if (files.length === 1 && isPdf(files[0].name) && place !== MATERIAL_DIR)
+      this.app.pdfSplitter.offer(target, (place ? place + '/' : '') + others[0].name)
   }
 
   static _dropTargetFolder(evt) {

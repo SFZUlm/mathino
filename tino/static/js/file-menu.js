@@ -22,13 +22,14 @@ export class FileMenu extends Popup {
   /**
    * @param {HTMLElement} button - The menu opens below it.
    * @param {string} path - Path of the file.
-   * @param {{ onKind: Function|null, onRelease: Function|null, onRename: Function, onTopic: Function, releaseText: string, topic: string, topics: object[] }} actions - What the items do.
+   * @param {{ onKind: Function|null, onRelease: Function|null, onRename: Function, onSplit: Function|undefined, onTopic: Function, releaseText: string, topic: string, topics: object[] }} actions - What the items do.
    */
 
-  open(button, path, { onKind, onRelease, onRename, onTopic, releaseText, topic, topics }) {
+  open(button, path, { onKind, onRelease, onRename, onSplit, onTopic, releaseText, topic, topics }) {
     const current = kindOf(path)
     this._menu.replaceChildren(
       this._item('edit', t('Rename…'), onRename),
+      ...onSplit ? [this._item('content_cut', t('Split…'), onSplit)] : [],
       ...onRelease ? [this._item('lock_clock', releaseText, onRelease)] : [],
       ...onKind ? [
         FileMenu._label(t('This file is')),

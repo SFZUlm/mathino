@@ -19,6 +19,7 @@ import { SettingsDialog } from './settings-dialog.js'
 import { SharedSimulations } from './simulation.js'
 import { HelpDialog } from './help-dialog.js'
 import { PdfShrinker } from './pdf-shrinker.js'
+import { PdfSplitter } from './pdf-splitter.js'
 import { WordImport } from './word-import.js'
 import { StatisticsDialog } from './statistics-dialog.js'
 import { TaskProgress } from './task-progress.js'
@@ -114,6 +115,7 @@ class TinoApp {
     this.help = new HelpDialog()
     this.wordImport = new WordImport(this)
     this.pdfShrinker = new PdfShrinker(this)
+    this.pdfSplitter = new PdfSplitter(this)
     this.packages = new Packages(this)
     this.wishes = new Wishes(this)
   }

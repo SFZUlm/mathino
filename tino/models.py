@@ -120,6 +120,21 @@ class FileTopic(BaseModel):
     topic: str = Field('', max_length=40)
 
 
+class PdfPart(BaseModel):
+    '''A part of a PDF file, up to where the next one begins.'''
+    first: int = Field(ge=1)
+    name: str = Field(min_length=1, max_length=150)
+    topic: str = Field('', max_length=40)
+
+
+class PdfSplit(BaseModel):
+    '''Cut a PDF file into parts, in the same folder.'''
+    path: str = Field(min_length=1, max_length=500)
+    parts: list[PdfPart] = Field(min_length=2, max_length=200)
+    keep: bool = False
+    '''Without it the file goes to the trash.'''
+
+
 class FileOrder(BaseModel):
     '''Names in a folder in the order of the list.'''
     folder: str = Field('', max_length=1000)

@@ -1038,6 +1038,7 @@ export class FileTree {
         onKind: null,
         onRelease: () => this._editRelease(slug, filePath),
         onRename,
+        onSplit: () => this.app.pdfSplitter.open(slug, filePath),
         onTopic: topic => this._setTopic(slug, filePath, topic),
         releaseText: until ? t('Locked for students until {time}', { time: timeText(until) }) : t('Lock for students…'),
         topic: this.app.topics.of(slug, filePath),

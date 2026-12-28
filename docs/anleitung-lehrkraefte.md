@@ -159,6 +159,15 @@ Vergleiche das Ergebnis einmal mit deinem Dokument, vor allem die Formeln. Älte
 
 Ein PDF zählt als Inhalt. Wählst du über den Stift einen **Aufgabentyp**, erscheint es auch in der Übersicht und die Schüler können es wie eine Aufgabe mit der Ampel bewerten. Eigene Teile hat ein PDF nicht, es bekommt eine Ampel für das Ganze.
 
+**PDF aufteilen:** Hat ein PDF mehrere Kapitel, mach daraus einzelne Dateien.
+
+1. Klicke nach dem Ablegen auf **Aufteilen** in der Meldung unten rechts oder später auf den Stift und **Aufteilen**.
+2. Klicke auf die Schere vor jeder Seite, mit der ein neuer Abschnitt beginnt.
+3. Gib den Abschnitten Namen und auf Wunsch einen Aufgabentyp.
+4. Klicke auf **In … Dateien aufteilen**. Das ganze PDF kommt in den Papierkorb, außer du setzt den Haken bei **Ganzes PDF zusätzlich behalten**.
+
+Geschnitten wird nur zwischen ganzen Seiten. Fang ein neues Kapitel in deinen Notizen also auf einer neuen Seite an.
+
 **Material:** Was die Schüler nicht in der Liste sehen, sondern nur über einen Link in einer Aufgabe öffnen sollen, gehört in den Ordner „Material“. Dort liegen auch die Simulationen. Eine Simulation ist eine einzelne HTML-Datei.
 
 1. Ziehe die Datei auf den Ordner „Material“. Simulationen landen von selbst dort, auch wenn du sie auf den Bucket ziehst.

@@ -139,11 +139,11 @@ def list_pdf_pages(slug: str, path: str, target=Depends(_pdf),
 
 @router.get('/buckets/{slug}/pdf/page/{number}/{path:path}')
 def show_pdf_page(slug: str, path: str, number: int = Path(ge=1, le=9999),
-                  v: str = Query('', max_length=30), target=Depends(_pdf),
+                  v: str = Query('', max_length=30), small: bool = False, target=Depends(_pdf),
                   images: PageImages = Depends(get_page_images)):
     '''One page as an image. With a version the browser may keep it.'''
     try:
-        image = images.get(slug, path, target, number)
+        image = (images.get_small if small else images.get)(slug, path, target, number)
     except RuntimeError as err:
         raise HTTPException(422, str(err)) from err
     return Response(image, media_type=media_type(image), headers={

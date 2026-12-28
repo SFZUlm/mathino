@@ -32,6 +32,8 @@ _VERSION = 1
 _MAX_EXACT_BYTES = 1_200_000
 _PHOTO_QUALITY = 88
 
+_SMALL_SIZE = 640
+
 _KEEP_SECONDS = 60 * 86400
 _DAY = 86400
 
@@ -92,6 +94,19 @@ class PageImages:
             finally:
                 with self._guard:
                     self._locks.pop(key, None)
+
+    def get_small(self, slug: str, path: str, source: Path, number: int) -> bytes:
+        '''A page as a small image, to show many of them at once.'''
+        target = self._target(source, number)
+        target = target.with_name(f'{target.name}-klein')
+        if image := self.is_on() and self._read(target):
+            return image
+        with Image.open(io.BytesIO(self.get(slug, path, source, number))) as page:
+            page.thumbnail((_SMALL_SIZE, _SMALL_SIZE))
+            result = io.BytesIO()
+            page.convert('RGB').save(result, 'WEBP', quality=80)
+        self._store(target, result.getvalue())
+        return result.getvalue()
 
     def prepare(self, slug: str, path: str, source: Path) -> None:
         '''Draw all pages in the background, one after the other.'''

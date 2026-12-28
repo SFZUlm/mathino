@@ -43,6 +43,12 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', `${bucketPath(slug)}/files/release`, { path, time })
   }
 
+  /** Cut a PDF file into `parts`, each `{ first, name, topic }`. */
+
+  splitPdf(slug, path, parts, keep) {
+    return this._json('POST', `${bucketPath(slug)}/files/split`, { keep, parts, path })
+  }
+
   /** Give a document another topic; an empty one for none. */
 
   setTopic(slug, path, topic) {

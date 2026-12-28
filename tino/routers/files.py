@@ -15,8 +15,8 @@ from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
     get_notifier, get_page_images, require_editor, require_global_admin, require_reader, require_viewer, source_access
 from ..models import FileCreate, FileEntry, FileOrder, FileRelease, FileSave, \
-    FileTopic, FileTransfer, User
-from ..services import word
+    FileTopic, FileTransfer, PdfSplit, User
+from ..services import pdf_split, word
 from ..services.bucket import BucketService
 from ..services.file import FileService, is_pdf_content
 from ..services.page_images import PageImages
@@ -315,6 +315,49 @@ async def set_topic(
         raise HTTPException(404, 'File not found')
 
     logger.info('Topic of %s/%s: %s (user: %s)', slug, body.path, body.topic or '-', user.username)
+
+
+@router.post('/split', status_code=201)
+async def split_pdf(
+    slug: str, body: PdfSplit,
+    user=Depends(require_editor),
+    svc: FileService = Depends(get_file_service),
+    buckets: BucketService = Depends(get_bucket_service),
+    images: PageImages = Depends(get_page_images),
+):
+    '''Cut a PDF file into several ones. Nothing is ever replaced.'''
+    source = svc.resolve(slug, body.path) if body.path.endswith('.pdf') else None
+    if source is None:
+        raise HTTPException(404, 'File not found')
+    folder = body.path.rpartition('/')[0]
+    names = [part.name.strip() for part in body.parts]
+    known = {'', *(topic.short for topic in settings.for_bucket(settings.load(), buckets.get(slug)).topics)}
+    if any(not name or name.startswith('.') or re.search(r'[\\/#?%:*"<>|]', name) for name in names) \
+            or len({name.casefold() for name in names}) < len(names) \
+            or any(part.topic not in known for part in body.parts):
+        raise HTTPException(400, 'Every part needs a name of its own')
+    paths = [f'{folder}/{name}.pdf' if folder else f'{name}.pdf' for name in names]
+    if any(svc.resolve(slug, path) and (body.keep or path != body.path) for path in paths):
+        raise HTTPException(409, 'There is already a file of this name')
+    try:
+        contents = await asyncio.to_thread(pdf_split.split, source, [part.first for part in body.parts])
+    except ValueError as err:
+        raise HTTPException(422, str(err)) from err
+
+    until = svc.releases.times(slug).get(body.path)
+    if not body.keep:
+        svc.delete(slug, body.path, user.username)
+    for path, part, content in zip(paths, body.parts, contents, strict=True):
+        # Locked and typed first, so that nobody sees a part too early.
+        if until:
+            svc.releases.set(slug, path, until)
+        if is_pdf_content(path):
+            svc.pdf_topics.set(slug, path, part.topic)
+        svc.upload(slug, path, content)
+        images.prepare(slug, path, svc.resolve(slug, path))
+    logger.info('Split %s/%s into %d parts (user: %s)', slug, body.path, len(paths), user.username)
+    await get_notifier().notify(slug)
+    return {'paths': paths}
 
 
 @router.post('/rename')
