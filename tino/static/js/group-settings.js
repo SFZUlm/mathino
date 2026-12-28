@@ -23,6 +23,52 @@ const iconButton = (icon, title, onClick) => {
 
 const splitNames = text => [...new Set(text.split(/[\n,;]+/u).map(name => name.trim()).filter(Boolean))]
 
+const MAX_SHORT = 4
+
+/**
+ * Fields for the colour and the short name of a class.
+ *
+ * @returns {{root: HTMLElement, value: function(): object}}
+ */
+
+const lookFields = (colours, look) => {
+  let chosen = look ? look.colour : ''
+  const root = make('div', 'class-look')
+  const swatches = make('div', 'class-colours')
+  const own = make('input', '')
+  Object.assign(own, { title: t('Another colour'), type: 'color', value: chosen || colours[0] })
+  own.setAttribute('aria-label', own.title)
+  const mark = () => {
+    swatches.querySelectorAll('button').forEach(swatch =>
+      swatch.setAttribute('aria-pressed', String(swatch.value === chosen)))
+    own.classList.toggle('active', Boolean(chosen) && !colours.includes(chosen))
+  }
+  swatches.append(...colours.map((colour, index) => {
+    const swatch = make('button', 'class-swatch')
+    Object.assign(swatch, { type: 'button', value: colour })
+    swatch.setAttribute('aria-label', t('Colour {number}', { number: index + 1 }))
+    swatch.style.background = colour
+    swatch.addEventListener('click', () => {
+      chosen = colour
+      mark()
+    })
+    return swatch
+  }), own)
+  own.addEventListener('input', () => {
+    chosen = own.value
+    mark()
+  })
+  const short = make('input', 'form-input')
+  Object.assign(short, { maxLength: MAX_SHORT, placeholder: t('automatic'), type: 'text', value: look ? look.short : '' })
+  short.setAttribute('aria-label', t('Short name'))
+  root.append(
+    make('span', 'settings-label', t('Colour')), swatches,
+    make('span', 'settings-label', t('Short name for the bar on the left, for example 7c')), short,
+  )
+  mark()
+  return { root, value: () => ({ colour: chosen, short: short.value.trim() }) }
+}
+
 /**
  * The groups in the settings: which there are, who belongs to them, and groups
  * of the own that put people and other groups together. Only for administrators.
@@ -84,7 +130,7 @@ export class GroupSettings {
     )
     if (!group.is_admin) {
       const mark = iconButton('school', group.is_class
-        ? t('This is a class. Click if it shall not be one any more') : t('Make this group a class: you can pick it above the buckets'),
+        ? t('This is a class. Click if it shall not be one any more') : t('Make this group a class: you can pick it in the bar on the left'),
       async evt => {
         evt.preventDefault()
         this._showList(await this.app.api.markClass(group.name, !group.is_class))
@@ -93,6 +139,11 @@ export class GroupSettings {
       mark.setAttribute('aria-pressed', String(group.is_class))
       summary.append(mark)
     }
+    if (group.is_class && !group.is_own)
+      summary.append(iconButton('palette', t('Colour and short name'), evt => {
+        evt.preventDefault()
+        this._showLook(group)
+      }))
     if (group.is_own)
       summary.append(
         iconButton('edit', t('Edit'), evt => {
@@ -148,6 +199,19 @@ export class GroupSettings {
     return row
   }
 
+  /** Colour and short name of a class that comes from the school server. */
+
+  _showLook({ look, name }) {
+    const fields = lookFields(this._data.class_colours, look)
+    const actions = make('div', 'dialog-actions settings-actions')
+    actions.append(
+      button('btn-secondary', '', t('Cancel'), () => this._showList(this._data)),
+      button('btn-primary', '', t('Save'), async () =>
+        this._showList(await this.app.api.markClass(name, true, fields.value()))),
+    )
+    this._root.replaceChildren(make('h3', 'form-label', name), fields.root, actions)
+  }
+
   // ── Form ──
 
   _showForm(group, isClass = false) {
@@ -170,10 +234,17 @@ export class GroupSettings {
     const classLabel = make('label', 'settings-class')
     const classBox = make('input', '')
     Object.assign(classBox, { checked: Boolean(group ? group.is_class : isClass), type: 'checkbox' })
-    classLabel.append(classBox, t('This is a class: it can be picked above the buckets'))
+    classLabel.append(classBox, t('This is a class: it can be picked in the bar on the left'))
+    const look = lookFields(this._data.class_colours, group && group.look)
+    const showLook = () => {
+      look.root.hidden = !classBox.checked
+    }
+    classBox.addEventListener('change', showLook)
+    showLook()
     const save = button('btn-primary', '', t('Save'), () => this._save(group, {
       includes: [...boxes.querySelectorAll('input:checked')].map(box => box.value),
       is_class: classBox.checked,
+      look: classBox.checked ? look.value() : null,
       members: splitNames(members.value),
       name: name.value.trim(),
     }))
@@ -181,7 +252,7 @@ export class GroupSettings {
     actions.append(button('btn-secondary', '', t('Cancel'), () => this._showList(this._data)), save)
     this._root.replaceChildren(
       make('h3', 'form-label', group ? t('Edit group') : isClass ? t('New class') : t('New group')),
-      make('span', 'settings-label', t('Name')), name, classLabel,
+      make('span', 'settings-label', t('Name')), name, classLabel, look.root,
       make('span', 'settings-label', t('Members')),
       make('p', 'settings-hint', t('User names of the school server, one per line. They may also belong to people who have not logged in yet.')),
       members, this._suggestions(members),

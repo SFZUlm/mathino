@@ -87,8 +87,9 @@ def save_group(name: str, members: list[str], includes: list[str], old: str | No
         groups[name] = {'members': members, 'includes': includes}
         _store('groups.json', groups)
         if old not in (None, name) and old in classes():
+            look = class_looks()[old]
             set_class(old, False)
-            set_class(name, True)
+            set_class(name, True, {'colour': look['colour']})
 
 
 def delete_group(name: str) -> None:
@@ -104,10 +105,33 @@ def delete_group(name: str) -> None:
 
 # ── Classes ──
 
+CLASS_COLOURS = ('#9a7bff', '#12a5b0', '#e85fae', '#c07c50', '#7d8fa9', '#c266e0')
+'''Far from red, yellow and green, which the traffic lights need, and from the usual blue.'''
+
 
 def classes() -> list[str]:
-    '''Groups that administrators can pick above the list of buckets, one at a time.'''
+    '''Groups that administrators can pick beside the list of buckets, one at a time.'''
     return _load('classes.json').get('groups', [])
+
+
+def class_looks() -> dict[str, dict]:
+    '''Colour and short name of each class: as chosen, else a free colour and a part of the name.'''
+    chosen = _load('classes.json').get('looks', {})
+    used = {look.get('colour') for look in chosen.values()}
+    looks = {}
+    for name in classes():
+        look = chosen.get(name, {})
+        colour = look.get('colour') or next(
+            (item for item in CLASS_COLOURS if item not in used), CLASS_COLOURS[len(looks) % len(CLASS_COLOURS)])
+        used.add(colour)
+        looks[name] = {'colour': colour, 'short': look.get('short') or _short_name(name)}
+    return looks
+
+
+def _short_name(name: str) -> str:
+    '''``7c`` for ``Physik 7c``, else the first letters.'''
+    words = name.split()
+    return next((word for word in words if any(char.isdigit() for char in word)), words[0])[:4]
 
 
 def groups_of_class(name: str) -> list[str]:
@@ -119,11 +143,20 @@ def groups_of_class(name: str) -> list[str]:
     return all_groups('', found)
 
 
-def set_class(name: str, is_class: bool) -> None:
-    '''Mark a group as a class or take the mark away.'''
+def set_class(name: str, is_class: bool, look: dict | None = None) -> None:
+    '''Mark a group as a class or take the mark away; ``look`` is its colour and short name.'''
     with _lock:
+        looks = class_looks()
         groups = [item for item in classes() if item != name] + ([name] if is_class else [])
-        _store('classes.json', {'groups': sorted(groups, key=str.casefold)})
+        if look:
+            looks[name] = {**looks.get(name, {}), **{key: value for key, value in look.items() if value}}
+        _store('classes.json', {
+            'groups': sorted(groups, key=str.casefold),
+            'looks': {key: value for key, value in looks.items() if key in groups},
+        })
+        if is_class:
+            # A colour that was free now stays, whatever classes come later.
+            _store('classes.json', {**_load('classes.json'), 'looks': class_looks()})
 
 
 # ── People ──

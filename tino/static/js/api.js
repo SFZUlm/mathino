@@ -191,17 +191,17 @@ export class TinoAPI extends GitAPI {
     return this._fetch('api/simulations')
   }
 
-  /** Groups that can be picked above the buckets: `{ buckets, groups, name }`. */
+  /** Groups that can be picked beside the buckets: `{ buckets, colour, groups, name, short }`. */
 
   classes() {
     return this._fetch('api/groups/classes')
   }
 
-  markClass(name, isClass) {
-    return this._json('PUT', 'api/groups/class', { is_class: isClass, name })
+  markClass(name, isClass, look = null) {
+    return this._json('PUT', 'api/groups/class', { is_class: isClass, look, name })
   }
 
-  /** Make or change a group: `{ includes, is_class, members, name, old_name }`. */
+  /** Make or change a group: `{ includes, is_class, look, members, name, old_name }`. */
 
   saveGroup(group) {
     return this._json('PUT', 'api/groups', group)

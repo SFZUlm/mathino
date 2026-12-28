@@ -113,6 +113,15 @@ def test_classes(login, app_buckets):
     assert {name: item['buckets'] for name, item in found.items()} == {
         '7a': [], 'K1': ['abi'], 'Physik 7': ['physik']}
     assert found['Physik 7']['groups'] == ['Physik 7', '7b']
+    assert {name: item['short'] for name, item in found.items()} == {
+        '7a': '7a', 'K1': 'K1', 'Physik 7': '7'}
+    assert len({item['colour'] for item in found.values()}) == 3
+    look = {'colour': '#123456', 'short': 'LK'}
+    assert put(client, 'K1', old_name='K1', is_class=True, look=look).status_code == 200
+    assert put(client, 'K1', old_name='K1', is_class=True, look={'colour': 'red'}).status_code == 422
+    after = {item['name']: item for item in client.get(f'{URL}/classes').json()}
+    assert (after['K1']['colour'], after['K1']['short']) == ('#123456', 'LK')
+    assert after['7a'] == found['7a']
     assert put(client, 'K2', old_name='K1', members=['mia']).status_code == 200
     client.delete(URL, params={'name': 'Physik 7'})
     assert [item['name'] for item in client.get(f'{URL}/classes').json()] == ['7a', 'K2']
