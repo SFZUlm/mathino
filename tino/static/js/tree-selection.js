@@ -67,17 +67,30 @@ export class TreeSelection {
     this._show()
   }
 
-  /** Mark everything from the last one to this one, as it is in the list. */
+  /** A file was clicked without a key: a range can begin there. */
+
+  startAt(slug, path) {
+    this.clear()
+    this._slug = slug
+    this._last = path
+  }
+
+  /**
+   * Mark everything from the file clicked last, or else the open one, to this one,
+   * as it is in the list. The beginning stays, so the range can be changed.
+   */
 
   extend(slug, path) {
+    if (!this._last && slug === this.app.bucket)
+      Object.assign(this, { _last: this.app.currentFile, _slug: slug })
     const rows = this._rowsBeside(slug, path)
-    const from = this._slug === slug && this._paths.size ? rows.indexOf(this._last) : -1
+    const from = this._slug === slug ? rows.indexOf(this._last) : -1
     if (from < 0) {
       this.toggle(slug, path)
       return
     }
     const ends = [from, rows.indexOf(path)].sort((one, two) => one - two)
-    rows.slice(ends[0], ends[1] + 1).forEach(item => this._paths.add(item))
+    this._paths = new Set(rows.slice(ends[0], ends[1] + 1))
     this._show()
   }
 

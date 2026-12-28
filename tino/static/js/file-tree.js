@@ -1011,7 +1011,7 @@ export class FileTree {
     else if (this.canEdit(slug) && evt.shiftKey)
       this.selection.extend(slug, filePath)
     else {
-      this.selection.clear()
+      this.selection.startAt(slug, filePath)
       this.openIn(slug, filePath)
     }
   }

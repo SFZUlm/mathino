@@ -2299,3 +2299,8 @@ button.package-task:hover {
 .trash-name {
   overflow-wrap: anywhere;
 }
+
+/* A click with the Shift key marks files, not their names. */
+.file-item {
+  user-select: none;
+}

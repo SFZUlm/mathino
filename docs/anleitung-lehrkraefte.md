@@ -117,7 +117,7 @@ MATHINO speichert beim Schreiben von selbst.
 
 **Reihenfolge ändern:** Ziehe eine Datei oder einen Ordner an den Punkten links vor dem Symbol nach oben oder unten. Die Schüler sehen dieselbe Reihenfolge, auch in der Übersicht. Die Lösung wandert mit ihrer Aufgabe mit, neue Dateien kommen ans Ende.
 
-**Mehrere Dateien auf einmal:** Klicke mit gedrückter Strg-Taste auf Dateien im selben Ordner (am Mac die Befehlstaste), auf dem Tablet hältst du den Finger kurz darauf. Mit der Umschalttaste markierst du alles dazwischen. Ziehe eine davon auf einen Ordner oder einen anderen Bucket, dann wandern alle mit, auch die versteckten Lösungen markierter Aufgaben. Unter der Liste steht, wie viele markiert sind; die Esc-Taste hebt die Markierung auf.
+**Mehrere Dateien auf einmal:** Klicke mit gedrückter Strg-Taste auf Dateien im selben Ordner (am Mac die Befehlstaste), auf dem Tablet hältst du den Finger kurz darauf. Für eine ganze Reihe klickst du die erste Datei normal an und die letzte mit gedrückter Umschalttaste, dann ist alles dazwischen markiert. Ziehe eine davon auf einen Ordner oder einen anderen Bucket, dann wandern alle mit, auch die versteckten Lösungen markierter Aufgaben. Unter der Liste steht, wie viele markiert sind; die Esc-Taste hebt die Markierung auf.
 
 **Papierkorb:** Gelöschtes landet im Papierkorb ganz unten im Bucket, mit dem Papierkorb-Symbol, der Entf-Taste oder durch Ziehen. Mit **Rückgängig** holst du es gleich zurück, später klickst du auf den Papierkorb und legst es dort wieder an seinen Platz. Nach 30 Tagen wird es endgültig gelöscht. Die Ampeln der Schüler bleiben beim Zurücklegen erhalten, und Schüler sehen den Papierkorb nicht.
 
