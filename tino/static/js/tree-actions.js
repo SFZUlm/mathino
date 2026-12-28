@@ -2,6 +2,9 @@ import { BinaryPreview } from './editor-binary.js'
 import { pathForKind, renamed, shownName } from './task-kind.js'
 import { t } from './i18n.js'
 
+const splitPath = path => ({ folder: path.split('/').slice(0, -1).join('/'), name: path.split('/').pop() })
+const inFolder = (folder, name) => (folder ? folder + '/' : '') + name
+
 /**
  * Handles file and folder CRUD actions triggered from the tree:
  * delete, rename, and folder equivalents.
@@ -74,16 +77,35 @@ export class TreeActions {
     await fileTree.reloadBuckets([slug])
   }
 
+  /** Only the name is asked for: the file stays in its folder and at its place there. */
+
   async renameFile(filePath) {
+    const { folder, name: old } = splitPath(filePath)
     // eslint-disable-next-line no-alert
-    const input = prompt(t('Rename file:'), shownName(filePath))
-    if (!input || !input.trim() || input.trim() === shownName(filePath))
+    const input = prompt(t('Rename file:'), shownName(old))
+    if (!input || !input.trim() || input.trim() === shownName(old))
       return
-    const name = renamed(filePath, input.trim())
-    if (name === filePath)
+    const target = inFolder(folder, renamed(filePath, input.trim()))
+    if (target === filePath)
       return
-    await this._moveFile(filePath, name)
-    this.app.editor.openFile(name)
+    await this._keepingPlace(filePath, target, () => this._moveFile(filePath, target))
+    this.app.editor.openFile(target)
+  }
+
+  /** Files nobody has sorted are in the order of their names, so a new name would move them. */
+
+  async _keepingPlace(path, target, rename) {
+    const { bucket: slug, fileTree } = this.app
+    const { folder, name } = splitPath(path)
+    const before = fileTree.namesIn(slug, folder)
+    await rename()
+    if (splitPath(target).folder !== folder)
+      return
+    const wanted = before.map(item => item === name ? splitPath(target).name : item)
+    if (fileTree.namesIn(slug, folder).join('/') === wanted.join('/'))
+      return
+    await this.app.api.orderFiles(slug, folder, wanted)
+    await this._refresh()
   }
 
   /** Turn a file into a task, a solution or other content: its name gets the ending. */
@@ -115,15 +137,16 @@ export class TreeActions {
 
   async renameFolder(folderPath) {
     // eslint-disable-next-line no-alert
-    const name = prompt(t('Rename folder:'), folderPath)
-    if (!name || name.trim() === folderPath)
+    const input = prompt(t('Rename folder:'), splitPath(folderPath).name)
+    const target = input && input.trim() && inFolder(splitPath(folderPath).folder, input.trim())
+    if (!target || target === folderPath)
       return
-    await this.app.api.renameDir(
-      this.app.bucket, folderPath, name.trim(),
-    )
-    await this.app.progress.move(this.app.bucket, folderPath, this.app.bucket, name.trim())
-    this._closeTabsUnder(folderPath)
-    await this._refresh()
+    await this._keepingPlace(folderPath, target, async () => {
+      await this.app.api.renameDir(this.app.bucket, folderPath, target)
+      await this.app.progress.move(this.app.bucket, folderPath, this.app.bucket, target)
+      this._closeTabsUnder(folderPath)
+      await this._refresh()
+    })
   }
 
   _closeTabsUnder(folderPath) {

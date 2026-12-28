@@ -113,6 +113,14 @@ export class FileTree {
     return tree ? flatten(tree.nodes).filter(path => tree.filePaths.has(path)) : []
   }
 
+  /** Names in a folder as they are shown; solutions follow their tasks and don't count. */
+
+  namesIn(slug, folder) {
+    const tree = this._trees.get(slug)
+    const nodes = folder ? FileTree._find(tree.nodes, folder).children : tree.nodes
+    return nodes.filter(node => !TreeBuilder.isAttached(node, nodes)).map(({ name }) => name)
+  }
+
   /** Fetch all buckets and auto-select if only one. */
 
   async loadBuckets() {
