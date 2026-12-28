@@ -28,7 +28,7 @@ import { filterNodes } from './tree-filter.js'
 import { bindLongPress } from './long-press.js'
 import { make } from './dom.js'
 import { SIMULATION_DIR, isSimulation, simulationName } from './simulation.js'
-import { TASK, canHaveKind, kindOf, shownName } from './task-kind.js'
+import { SOLUTION, TASK, canHaveKind, kindOf, pathForKind, shownName, taskPathOf } from './task-kind.js'
 import { taskPaths } from './task-parser.js'
 import { t } from './i18n.js'
 
@@ -66,6 +66,10 @@ export class FileTree {
 
     this._trees = new Map()
     this._expanded = loadExpandedBuckets()
+
+    /** Tasks whose solution is shown below them, as `bucket/path`. */
+
+    this._openSolutions = new Set()
 
     /** Buckets that were open before all were closed. */
 
@@ -303,13 +307,52 @@ export class FileTree {
     const wasHidden = !this._expanded.has(slug)
     if (wasHidden)
       this.expandBucket(slug)
-    if (this._expandParents(slug, filePath) || wasHidden)
+    if ([this._expandParents(slug, filePath), this._showSolution(slug, filePath), wasHidden].some(Boolean))
       this._renderTree()
     setTimeout(() => {
       const el = this._bucketElement(slug, `[data-file="${CSS.escape(filePath)}"]`)
       if (el)
         el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }, 0)
+  }
+
+  /** Solutions are hidden until somebody wants to see them. */
+
+  _isHiddenSolution(slug, path) {
+    const task = taskPathOf(path)
+    return kindOf(path) === SOLUTION && this.filesOf(slug).has(task)
+      && !this._openSolutions.has(slug + '/' + task)
+  }
+
+  /** Show a solution in the list; tells whether it was hidden. */
+
+  _showSolution(slug, path) {
+    const wasHidden = this._isHiddenSolution(slug, path)
+    if (wasHidden)
+      this._openSolutions.add(slug + '/' + taskPathOf(path))
+    return wasHidden
+  }
+
+  _toggleSolution(slug, task) {
+    const id = slug + '/' + task
+    if (!this._openSolutions.delete(id))
+      this._openSolutions.add(id)
+    this._renderTree()
+    this._bucketElement(slug, `[data-file="${CSS.escape(task)}"] .solution-toggle`)?.focus()
+  }
+
+  /** The box behind a task that has a solution. */
+
+  _solutionToggle(slug, task) {
+    if (this._isFiltered || kindOf(task) !== TASK || !this.filesOf(slug).has(pathForKind(task, SOLUTION)))
+      return null
+    const isOpen = this._openSolutions.has(slug + '/' + task)
+    const button = make('button', 'solution-toggle')
+    button.title = isOpen ? t('Hide the solution') : t('Show the solution')
+    button.setAttribute('aria-label', button.title)
+    button.setAttribute('aria-expanded', String(isOpen))
+    button.append(make('span', 'material-symbols-outlined', isOpen ? 'remove' : 'add'))
+    return button
   }
 
   _expandParents(slug, filePath) {
@@ -394,6 +437,7 @@ export class FileTree {
 
     this._canEditCached = this.canEdit(bkt.slug)
     this._renderSlug = bkt.slug
+    this._isFiltered = Boolean(query)
     const li = this._bucketNode(bkt, query)
     const list = li.querySelector('.bucket-children')
     this._renderNodes(list, nodes, query || !tree ? new Set() : tree.collapsed)
@@ -450,7 +494,7 @@ export class FileTree {
     nodes.forEach(node => {
       if (node.type === 'directory')
         this._renderFolder(parent, node, collapsed)
-      else
+      else if (this._isFiltered || !this._isHiddenSolution(this._renderSlug, node.path))
         this._renderFile(parent, node)
     })
   }
@@ -528,6 +572,9 @@ export class FileTree {
     const wish = this.app.wishes.badge(this._renderSlug, node.path)
     if (wish)
       li.querySelector('.file-icon').nextElementSibling.after(wish)
+    const toggle = this._solutionToggle(this._renderSlug, node.path)
+    if (toggle)
+      li.querySelector('.file-icon').nextElementSibling.after(toggle)
     this._mark(li, this._renderSlug)
     parent.appendChild(li)
   }
@@ -641,6 +688,8 @@ export class FileTree {
         this._handleBucketClick(evt, slug)
       else if (folder)
         this._handleFolderClick(evt, folder, slug)
+      else if (evt.target.closest('.solution-toggle'))
+        this._toggleSolution(slug, evt.target.closest('.file-item').dataset.file)
       else
         this._handleFileClick(evt, slug)
     })

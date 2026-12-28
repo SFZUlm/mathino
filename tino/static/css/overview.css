@@ -465,6 +465,39 @@
 }
 
 /* Solutions are indented below their tasks. */
+/* The box behind a task that shows its solution; easy to hit with a finger. */
+.solution-toggle {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.solution-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -7px -8px;
+}
+
+.solution-toggle:hover,
+.solution-toggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.solution-toggle .material-symbols-outlined {
+  font-size: 13px;
+}
+
 .file-item.solution-file > .file-icon {
   margin-left: 16px;
 }
