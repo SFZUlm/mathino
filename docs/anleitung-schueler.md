@@ -33,13 +33,13 @@ Auf schmalen Bildschirmen siehst du nur die Symbole ohne Text.
 
 ## Aufgaben finden und lösen
 
-Klicke links auf einen Bucket, dann klappt er auf. Dateien mit **-A** am Ende sind Aufgaben, Dateien mit **-L** die Lösungen dazu. Eine Lösung siehst du nur, wenn deine Lehrkraft sie schon hochgeladen hat.
+Klicke links auf einen Bucket, dann klappt er auf. Dateien mit **-A** am Ende sind Aufgaben, Dateien mit **-L** die Lösungen dazu und Dateien mit **-S** Skripte zum Nachlesen. Die Lösung ist zuerst versteckt: Klicke auf das **+** hinter der Aufgabe, dann erscheint sie darunter. Eine Lösung siehst du nur, wenn deine Lehrkraft sie schon hochgeladen hat.
 
 **Aufgabe und Lösung nebeneinander**
 
 1. Öffne die Aufgabe. Sie erscheint in Vorschau 1.
 2. Löse sie zuerst auf Papier.
-3. Schalte oben **Vorschau 2** ein und klicke links auf die Lösung.
+3. Schalte oben **Vorschau 2** ein, klicke links auf das **+** hinter der Aufgabe und dann auf die Lösung.
 
 Ein Klick in der Liste öffnet die Datei immer im Fenster mit dem farbigen Rahmen. Klicke vorher in das andere Fenster, wenn sie dort erscheinen soll.
 

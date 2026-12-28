@@ -11,6 +11,7 @@ In MATHINO stellst du Aufgaben mit Lösungen für deine Klassen bereit. Die Sch�
 - [Überblick](#überblick)
 - [Klassen anlegen und Buckets freigeben](#klassen-anlegen-und-buckets-freigeben)
 - [Aufgaben schreiben](#aufgaben-schreiben)
+- [Word-Dokumente umwandeln](#word-dokumente-umwandeln)
 - [Simulationen einbinden](#simulationen-einbinden)
 - [Arbeitspakete, Wünsche und Rückmeldungen](#arbeitspakete-wünsche-und-rückmeldungen)
 - [Aufgabentypen und Tags](#aufgabentypen-und-tags)
@@ -68,7 +69,8 @@ Einen neuen Bucket legst du über den Knopf mit dem Bucket-Namen oben links an. 
 | Ende des Namens | Bedeutung |
 |---|---|
 | `Tangente-A.typ` | Aufgabe, erscheint in der Übersicht und bekommt Ampeln |
-| `Tangente-L.typ` | Lösung zu dieser Aufgabe |
+| `Tangente-L.typ` | Lösung zu dieser Aufgabe, in der Liste hinter dem **+** versteckt |
+| `Ableitungen-S.typ` | Skript, ohne Ampeln |
 | `Formelsammlung.typ` | anderer Inhalt, ohne Ampeln |
 
 Mit dem Stift neben der Datei änderst du das auch später noch.
@@ -106,6 +108,25 @@ Ohne Teile bekommt die ganze Aufgabe eine einzige Ampel.
 MATHINO speichert beim Schreiben von selbst.
 
 ⚠️ Alles, was in einem freigegebenen Bucket liegt, sehen die Schüler sofort. Lade eine Lösung also erst hoch, wenn sie sichtbar sein darf.
+
+## Word-Dokumente umwandeln
+
+MATHINO macht aus einem Word-Dokument eine Typst-Datei. Das Dokument selbst wird nicht gespeichert.
+
+1. Ziehe die `.docx`-Datei auf den Bucket, oder klicke auf das **Plus** über der Liste und dann auf **Aus Word-Dokument**.
+2. Prüfe den Namen und wähle Art und Aufgabentyp.
+3. Klicke auf **Umwandeln**. Danach öffnet sich die neue Datei.
+
+Formeln, Tabellen und Bilder werden übernommen. „Aufgabe 1“ und Teile wie a), b) erkennt MATHINO und gibt ihnen Ampeln.
+
+Das geht verloren, MATHINO weist dich danach darauf hin:
+
+- Zeichnungen, Formen und Diagramme. Speichere sie in Word als Bild und ziehe sie auf den Bucket.
+- Formeln aus MathType oder dem alten Formel-Editor
+- Kopf- und Fußzeilen
+- Textfelder. Ihr Text steht als Kommentar am Ende der Datei.
+
+Vergleiche das Ergebnis einmal mit deinem Dokument, vor allem die Formeln. Ältere `.doc`-Dateien speicherst du vorher in Word als `.docx`.
 
 ## Simulationen einbinden
 
