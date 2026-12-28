@@ -58,6 +58,12 @@ export class ViewPanes {
     return this.isEditorMode ? number === 1 && this._editorPreview : this._shown.has(number)
   }
 
+  /** Whether any file is visible, also beside the overview. */
+
+  get hasFile() {
+    return this.isEditorMode || [1, 2].some(number => this.isShown(number))
+  }
+
   /** Bind the toolbar buttons and the windows themselves. */
 
   bind() {

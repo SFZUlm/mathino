@@ -86,7 +86,6 @@ export class BucketPicker {
 
   _selectFromPicker(slug) {
     const bkt = this._buckets.find(item => item.slug === slug)
-    this.app.els.bucketLabel.textContent = (bkt && bkt.name) || slug
     this.close()
     this.app.selectBucket(slug, bkt ? bkt.role : null)
   }

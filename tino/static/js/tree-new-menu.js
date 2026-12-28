@@ -1,3 +1,7 @@
+import { Popup } from './popup.js'
+import { make } from './dom.js'
+import { t } from './i18n.js'
+
 /**
  * The "New" dropdown menu in the file-explorer header. Offers creating a file,
  * a folder, a bucket from a template or a file from a Word document, delegating to the existing actions.
@@ -11,6 +15,7 @@ export class TreeNewMenu {
     this.app = app
     this._btn = document.getElementById('btn-tree-new')
     this._menu = document.getElementById('tree-new-menu')
+    this._targets = new Popup('file-menu new-target')
   }
 
   /** Bind the toggle button, item clicks, and outside-click / Escape dismissal. */
@@ -25,7 +30,7 @@ export class TreeNewMenu {
       if (!item)
         return
       this._close()
-      this._run(item.dataset.action)
+      this._chooseTarget(item.dataset.action)
     })
     document.addEventListener('click', () => this._close())
     document.addEventListener('keydown', evt => {
@@ -45,6 +50,30 @@ export class TreeNewMenu {
       return
     this._menu.classList.add('hidden')
     this._btn.setAttribute('aria-expanded', 'false')
+  }
+
+  /** New things go to the marked bucket; with several of them the user is asked. */
+
+  _chooseTarget(action) {
+    const { fileTree } = this.app
+    const slugs = this.app.shownBuckets.filter(slug => fileTree.canEdit(slug))
+    const run = slug => fileTree.runIn(slug, () => this._run(action))
+    if (action === 'template')
+      this._run(action)
+    else if (slugs.length > 1) {
+      this._targets.fill(make('div', 'file-menu-label', t('In which bucket?')), ...slugs.map(slug => {
+        const item = make('button', 'tree-new-item')
+        item.append(make('span', 'material-symbols-outlined', 'database'), this.app.bucketDisplayName(slug))
+        item.addEventListener('click', () => {
+          this._targets.close()
+          run(slug)
+        })
+        return item
+      }))
+      this._targets.show(this._btn)
+    }
+    else
+      run(slugs[0] || this.app.bucket)
   }
 
   _run(action) {

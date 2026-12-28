@@ -113,13 +113,11 @@ export class FileTree {
 
   async loadBuckets() {
     [this._buckets] = await Promise.all([this.app.api.listBuckets(), this.app.classes.load()])
-    this.app.els.bucketLabel.textContent = this.app.currentBucketLabel()
     this._forgetMissingBuckets()
     this._renderTree()
 
     if (this._buckets.length === SINGLE_ITEM && !this.app.bucket) {
       const [only] = this._buckets
-      this.app.els.bucketLabel.textContent = only.name || only.slug
       await this.app.selectBucket(only.slug, only.role)
     }
     await this._loadMissingTrees([...this._expanded])
@@ -510,6 +508,8 @@ export class FileTree {
     const tree = this.app.els.fileTree
     const scroll = tree.scrollTop
     tree.innerHTML = ''
+    this._marked = new Set(this.app.shownBuckets)
+    this.app.renderBucketLabel()
     this._shownBuckets.forEach(bkt => this._renderBucket(tree, bkt, query))
     if (this._buckets.length && !this._shownBuckets.length)
       tree.append(make('li', 'bucket-empty', t('This class has no bucket yet. The eye beside a bucket gives it to a class.')))
@@ -564,13 +564,12 @@ export class FileTree {
     const li = document.createElement('li')
     li.className = 'bucket-root'
     li.dataset.bucket = bkt.slug
-    li.classList.toggle('active-bucket', bkt.slug === this.app.bucket)
-    li.classList.toggle('chosen-bucket', this.app.overview.isChosen(bkt.slug))
+    li.classList.toggle('active-bucket', this._marked.has(bkt.slug))
     const open = Boolean(query) || this._expanded.has(bkt.slug)
     li.classList.toggle('collapsed', !open)
     li.innerHTML =
       `<div class="bucket-header" role="button" tabindex="0" aria-expanded="${open}" ` +
-      `title="${t('Double-click to make this the active bucket, Ctrl+click or a long press to choose several for the overview')}">` +
+      `title="${t('Double-click to show this bucket, Ctrl+click or a long press to choose several for the overview')}">` +
       `${this.app.isAdmin && !query ? BucketSort.gripHtml() : ''}` +
       `${TOGGLE_ICON}<span class="material-symbols-outlined bucket-icon">database</span>` +
       `<span class="bucket-name">${escapeHtml(bkt.name || bkt.slug)}</span>` +
@@ -864,7 +863,7 @@ export class FileTree {
    * user cancelled the switch or clicked something else in the meantime.
    */
 
-  async _runIn(slug, action) {
+  async runIn(slug, action) {
     this._openSeq += SINGLE_ITEM
     const seq = this._openSeq
     if (await this.app.activateBucket(slug) && seq === this._openSeq)
@@ -874,27 +873,36 @@ export class FileTree {
   /** Open a file of any bucket; see `openFile` of the editor for `isNew`. */
 
   openIn(slug, path, isNew = true) {
-    return this._runIn(slug, () => this.app.editor.openFile(path, isNew))
+    return this.runIn(slug, () => this.app.editor.openFile(path, isNew))
   }
 
   _handleBucketClick(evt, slug) {
     if (evt.target.closest('.bucket-new-file'))
-      this._runIn(slug, () => this.app.editor.createNewFile())
+      this.runIn(slug, () => this.app.editor.createNewFile())
     else if (evt.target.closest('.bucket-new-folder'))
-      this._runIn(slug, () => this.actions.createFolder())
+      this.runIn(slug, () => this.actions.createFolder())
     else if (evt.target.closest('.bucket-visibility-btn'))
       this.visibility.open(evt.target.closest('.bucket-visibility-btn'), this._buckets.find(item => item.slug === slug))
     else if (evt.ctrlKey || evt.metaKey)
       this.app.overview.toggleBucket(slug)
     else if (evt.detail === DOUBLE_CLICK)
       this._activateFromTree(slug)
+    else if (this._isOverviewOf(slug))
+      this._activateFromTree(slug)
     else
       this._toggleBucket(slug)
   }
 
+  /** In the overview of one bucket a click on another one shows that instead. */
+
+  _isOverviewOf(slug) {
+    const { overview, viewPanes } = this.app
+    return overview.isSingle && !viewPanes.hasFile && !this._marked.has(slug)
+  }
+
   /**
-   * Double click: the first click already toggled the bucket, so make sure it
-   * ends up expanded and active.
+   * Show a bucket. The first click of a double click already toggled it, so make
+   * sure it ends up expanded.
    */
 
   async _activateFromTree(slug) {
@@ -927,13 +935,13 @@ export class FileTree {
     const folderItem = folder.closest('.folder-item')
     const folderPath = folderItem.dataset.folder
     if (evt.target.closest('.folder-new-file'))
-      this._runIn(slug, () => this.actions.createFileInFolder(folderPath))
+      this.runIn(slug, () => this.actions.createFileInFolder(folderPath))
     else if (evt.target.closest('.folder-new-folder'))
-      this._runIn(slug, () => this.actions.createFolder(`${folderPath}/`))
+      this.runIn(slug, () => this.actions.createFolder(`${folderPath}/`))
     else if (evt.target.closest('.folder-delete'))
-      this._runIn(slug, () => this.actions.deleteFolder(folderPath))
+      this.runIn(slug, () => this.actions.deleteFolder(folderPath))
     else if (evt.target.closest('.folder-rename'))
-      this._runIn(slug, () => this.actions.renameFolder(folderPath))
+      this.runIn(slug, () => this.actions.renameFolder(folderPath))
     else if (folderPath === IMAGE_DIR && !evt.target.closest('.folder-toggle'))
       this.app.gallery.open(slug)
     else
@@ -970,7 +978,7 @@ export class FileTree {
     if (until)
       this._tellLocked(until)
     else if (evt.target.closest('.file-delete'))
-      this._runIn(slug, () => this.actions.deleteFile(filePath))
+      this.runIn(slug, () => this.actions.deleteFile(filePath))
     else if (evt.target.closest('.file-rename'))
       this._editFile(evt.target.closest('.file-rename'), slug, filePath)
     else
@@ -980,7 +988,7 @@ export class FileTree {
   /** Only Typst files have a kind, everything else can just be renamed. */
 
   _editFile(button, slug, filePath) {
-    const onRename = () => this._runIn(slug, () => this.actions.renameFile(filePath))
+    const onRename = () => this.runIn(slug, () => this.actions.renameFile(filePath))
     if (!canHaveKind(filePath)) {
       onRename()
       return
@@ -990,7 +998,7 @@ export class FileTree {
     const until = this.releaseOf(slug, target)
     const hasRelease = until || isTask || kindOf(filePath) === SOLUTION
     this.fileMenu.open(button, filePath, {
-      onKind: kind => this._runIn(slug, () => this.actions.setKind(filePath, kind)),
+      onKind: kind => this.runIn(slug, () => this.actions.setKind(filePath, kind)),
       onRelease: hasRelease ? () => this._editRelease(slug, target) : null,
       onRename,
       releaseText: until ? t('Solution locked until {time}', { time: timeText(until) }) : t('Lock the solution…'),

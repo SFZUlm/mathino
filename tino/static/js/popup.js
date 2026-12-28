@@ -25,6 +25,12 @@ export class Popup {
     document.getElementById('file-tree').addEventListener('scroll', () => this.close())
   }
 
+  /** Put the contents in. */
+
+  fill(...items) {
+    this._menu.replaceChildren(...items)
+  }
+
   /** Open the menu, after its contents were put in. */
 
   show(button) {

@@ -186,7 +186,6 @@ export class SearchModal {
     this.close()
     if (bucket !== this.app.bucket) {
       const info = this.app.fileTree._buckets.find(bkt => bkt.slug === bucket)
-      this.app.els.bucketLabel.textContent = (info && info.name) || bucket
       await this.app.selectBucket(bucket, info ? info.role : null)
     }
     await this.app.editor.openFile(path)

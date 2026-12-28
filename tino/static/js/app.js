@@ -31,6 +31,10 @@ import { bindToolbar } from './app-bindings.js'
 import { personal } from './personal-settings.js'
 import { t } from './i18n.js'
 
+/** So many buckets are named at the top, of more only the first. */
+
+const NAMED_BUCKETS = 2
+
 class TinoApp {
 
   constructor() {
@@ -246,7 +250,6 @@ class TinoApp {
     this._applyRoleVisibility()
     this.bucketEvents.connect(slug)
     writeRoute(slug, null)
-    this.els.bucketLabel.textContent = this.currentBucketLabel()
     this.fileTree.expandBucket(slug)
     await this.fileTree.loadFiles()
     if (this.overview.isOpen)
@@ -315,8 +318,24 @@ class TinoApp {
 
   /** Toolbar label for the active bucket, or a placeholder when none selected. */
 
-  currentBucketLabel() {
-    return this.bucket ? this.bucketDisplayName(this.bucket) : t('Select bucket...')
+  /** Buckets the user looks at: those of the overview, else the one of the opened file. */
+
+  get shownBuckets() {
+    const slugs = this.overview.isOpen ? this.overview.scope : [this.bucket]
+    return slugs.filter(slug => slug && this.classes.has(slug))
+  }
+
+  /** The button at the top names the same buckets that are marked in the list. */
+
+  renderBucketLabel() {
+    const slugs = this.shownBuckets
+    const names = slugs.map(slug => this.bucketDisplayName(slug))
+    const isAll = slugs.length > NAMED_BUCKETS && slugs.length === this.fileTree.slugs.length
+    this.els.bucketLabel.textContent = (!slugs.length && t('Select bucket...'))
+      || (isAll && t('All buckets'))
+      || (slugs.length > NAMED_BUCKETS && t('{name} + {count} more', { count: slugs.length - 1, name: names[0] }))
+      || names.join(' + ')
+    this.els.bucketLabel.parentElement.title = names.join('\n')
   }
 
   /** Return to the no-bucket state, e.g. after deleting the active bucket. */
@@ -342,7 +361,6 @@ class TinoApp {
       )
       if (!bkt)
         return
-      this.els.bucketLabel.textContent = bkt.name || bkt.slug
       await this.selectBucket(bkt.slug, bkt.role, restoreTabs)
     }
     const target =

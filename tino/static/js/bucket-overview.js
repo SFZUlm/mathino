@@ -148,17 +148,17 @@ export class BucketOverview {
         return
       await this.open(this.app.bucket)
     }
-    const slugs = new Set(this._scope)
+    const slugs = new Set(this.scope)
     if (!slugs.delete(slug))
       slugs.add(slug)
     const isCurrent = slugs.size === 1 && slugs.has(this._slug)
     this._choose(slugs.size && !isCurrent ? slugs : null)
   }
 
-  /** Whether a bucket is one of several chosen ones, to mark it in the list. */
+  /** Whether only one bucket is shown because nobody chose some or a package. */
 
-  isChosen(slug) {
-    return this.isOpen && this._chosen !== null && this._chosen.has(slug)
+  get isSingle() {
+    return this.isOpen && this._chosen === null && !this._package
   }
 
   /** Only administrators make packages. */
@@ -191,14 +191,14 @@ export class BucketOverview {
 
   /** Slugs of the buckets that are shown, in the order of the list. */
 
-  get _scope() {
+  get scope() {
     if (!this._chosen)
       return [this._slug]
     return this.app.fileTree.slugs.filter(slug => this._chosen.has(slug))
   }
 
   _renderTitle() {
-    const { _scope: slugs } = this
+    const { scope: slugs } = this
     const names = slugs.length === this.app.fileTree.slugs.length && slugs.length > 1 ? t('All buckets')
       : slugs.length > MAX_NAMES ? t('{count} buckets', { count: slugs.length })
         : slugs.map(slug => this.app.bucketDisplayName(slug)).join(', ')
@@ -316,7 +316,7 @@ export class BucketOverview {
 
   async _scopeSlugs() {
     const known = new Set((await this.app.fileTree.allBuckets()).map(({ slug }) => slug))
-    return this._scope.filter(slug => known.has(slug))
+    return this.scope.filter(slug => known.has(slug))
   }
 
   /** From now on the other buckets are needed, too. */
@@ -678,7 +678,7 @@ export class BucketOverview {
   /** Whether a task passes the search and the filters for whole tasks. */
 
   _isWanted(task) {
-    return this._scope.includes(task.slug)
+    return this.scope.includes(task.slug)
       && (!this._package || this._package.ids.has(task.id)) && this._tags.matches(task) && this._find.matches(task)
   }
 
@@ -690,8 +690,8 @@ export class BucketOverview {
     const viewed = this._shownId()
     const all = this._filter.mode === 'all'
     const isUnfiltered = !this._isFiltered
-    const scope = new Set(this._scope)
-    if (this._chosen && this._scope.some(slug => !this._groups.has(slug)))
+    const scope = new Set(this.scope)
+    if (this._chosen && this.scope.some(slug => !this._groups.has(slug)))
       this._loadOthers()
     const visible = new Set()
     const count = { parts: 0, tasks: 0, undated: 0, worked: 0 }
