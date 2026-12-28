@@ -276,6 +276,14 @@ def with_topic(source: str, path: str, short: str, topics: list[Topic]) -> str:
     return '\n'.join(lines)
 
 
+def with_known_topic(source: str, path: str, topics: list[Topic]) -> str:
+    '''The source with a line for its topic, if the header or the name tells it.'''
+    if any(_TYPE_LINE.fullmatch(line) for line in source.splitlines()):
+        return source
+    short = _topic_of(source, path, topics)
+    return with_topic(source, path, short, topics) if short else source
+
+
 def describe_pdf(path: str, chosen: str | None, settings: Settings) -> dict:
     '''Like :func:`describe`, for a PDF file; *chosen* is None if nobody chose a topic.'''
     known = {topic.short for topic in settings.topics}

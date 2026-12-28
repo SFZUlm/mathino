@@ -195,3 +195,12 @@ def test_types_follow_the_name_of_a_class(app_env):  # pylint: disable=unused-ar
     assert classes() == [['8c'], ['K1', '8c'], []]
     settings.rename_class('8c', None)
     assert classes() == [[], ['K1'], []]
+
+
+def test_new_file_gets_its_type(app_env, acl_bucket, login):  # pylint: disable=unused-argument
+    admin = login(ADMIN)
+    for path in ('Geom1-A.typ', 'neu.typ'):
+        admin.post('/api/buckets/proj/files', json={'path': path, 'content': ''})
+    files = dependencies.get_file_service()
+    assert files.read('proj', 'Geom1-A.typ')['content'] == '// Typ: Geom\n'
+    assert files.read('proj', 'neu.typ')['content'] == ''

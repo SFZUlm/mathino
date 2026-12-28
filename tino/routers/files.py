@@ -109,9 +109,17 @@ async def create_file(
     slug: str, body: FileCreate,
     user=Depends(require_editor),
     svc: FileService = Depends(get_file_service),
+    buckets: BucketService = Depends(get_bucket_service),
 ):
-    '''Create a new file in the bucket. Fails if the file already exists.'''
-    if not svc.create(slug, body.path, body.content):
+    '''Create a new file in the bucket. Fails if the file already exists.
+
+    An empty Typst file starts with a line for its type if the name tells it.
+    '''
+    content = body.content
+    if not content and body.path.endswith('.typ'):
+        topics = settings.for_bucket(settings.load(), buckets.get(slug)).topics
+        content = settings.with_known_topic('', body.path, topics)
+    if not svc.create(slug, body.path, content):
         logger.warning(
             'File creation rejected for %s/%s (exists or invalid path) (user: %s)',
             slug, body.path, user.username,
@@ -231,7 +239,7 @@ async def convert_word(
     except word.WordError as err:
         raise HTTPException(422, str(err)) from err
 
-    source = result.source
+    source = settings.with_topic(result.source, path, topic, chosen.topics) if topic else result.source
     for image, content in result.images.items():
         target = svc.unique_path(slug, f'{word.IMAGE_DIR}/{image}', content)
         svc.upload(slug, target, content)
