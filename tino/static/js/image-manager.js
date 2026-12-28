@@ -194,7 +194,10 @@ export class ImageManager {
       return
     }
     try {
-      const { uploaded } = await this.app.api.uploadFiles(bucket, files.map(ImageManager.cleanFile), MATERIAL_DIR, true)
+      const small = await this.app.pdfShrinker.shrink(files)
+      if (!small.length)
+        return
+      const { uploaded } = await this.app.api.uploadFiles(bucket, small.map(ImageManager.cleanFile), MATERIAL_DIR, true)
       await this.app.fileTree.reloadBuckets([bucket])
       if (bucket === this.app.bucket && currentFile === this.app.currentFile)
         this._linkMaterial(bucket, uploaded, pos)

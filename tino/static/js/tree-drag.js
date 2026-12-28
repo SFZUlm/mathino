@@ -213,9 +213,12 @@ export class TreeDrag {
 
   /** Images and material go to their folders unless dropped on another specific one. */
 
-  async _uploadFiles(files, evt) {
+  async _uploadFiles(dropped, evt) {
     const target = this._targetBucket(evt)
     const folder = TreeDrag._dropTargetFolder(evt)
+    const files = await this.app.pdfShrinker.shrink(dropped)
+    if (!files.length)
+      return
     const toGallery = file =>
       BinaryPreview.isImage(file.name) && (!folder || folder === IMAGE_DIR)
     const images = files.filter(toGallery)

@@ -2304,3 +2304,20 @@ button.package-task:hover {
 .file-item {
   user-select: none;
 }
+
+/* ── PDF files before the upload ── */
+
+.pdf-dialog {
+  width: 440px;
+  max-width: calc(100vw - 24px);
+}
+
+.pdf-dialog progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.pdf-dialog .settings-body {
+  height: auto;
+  min-height: 0;
+}

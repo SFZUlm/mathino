@@ -170,6 +170,8 @@ Von Hand sehen die Links so aus. Bei einer Simulation sind hinter dem Fragezeich
 #link("binomial.html?n=50&p=0.3")[Simulation öffnen]
 ```
 
+**PDFs aus Goodnotes** sind oft riesig. MATHINO verkleinert sie auf deinem Gerät, bevor es sie hochlädt, und zeigt danach zum Beispiel „16,4 MB → 0,5 MB“. Die Handschrift bleibt beim Vergrößern scharf. Dauert es dir zu lange, klickst du auf **Original hochladen**. Scans und Fotos werden dadurch kaum kleiner, sie kommen unverändert an.
+
 Den Ordner musst du nicht angeben. Eine Datei mit demselben Namen ersetzt die alte, wenn du sie auf den Bucket ziehst.
 
 - Die Schüler sehen den Ordner „Material“ nicht in der Liste, dürfen die Dateien darin aber öffnen. Lösungen gehören erst hinein, wenn sie sichtbar sein dürfen.
