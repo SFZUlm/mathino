@@ -2124,3 +2124,25 @@ button.package-task:hover {
   white-space: pre;
   overflow-x: auto;
 }
+
+/* ── Locked solutions ── */
+
+.release-dialog {
+  width: 420px;
+  max-width: calc(100vw - 24px);
+}
+
+.release-dialog .form-input {
+  width: 100%;
+}
+
+.error-hint {
+  min-height: 1.5em;
+  color: var(--cd-red-50);
+}
+
+.material-symbols-outlined.release-badge {
+  flex-shrink: 0;
+  font-size: calc(14px * var(--font-scale));
+  color: var(--text-muted);
+}

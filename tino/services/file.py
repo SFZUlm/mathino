@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 from threading import Lock
 
 from ..models import FileEntry
+from .release import ReleaseStore
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class FileService:
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
         self._order_lock = Lock()
+        self.releases = ReleaseStore(data_dir)
 
     def _bucket_path(self, slug: str) -> Path:
         '''Resolve a bucket slug to its directory path.'''
@@ -112,10 +114,17 @@ class FileService:
         os.replace(name, root / ORDER_FILE)
 
     def list_ordered(self, slug: str) -> list[FileEntry]:
-        '''Like :meth:`list`, but each entry tells its place.'''
+        '''Like :meth:`list`, but each entry tells its place and until when it is locked.'''
         places = {folder: {name: rank for rank, name in enumerate(names)}
                   for folder, names in self._order(slug).items()}
         entries = self.list(slug)
+        for path, time in self.releases.times(slug).items():
+            task = path.removesuffix('-L.typ') + '-A.typ' if path.endswith('-L.typ') else None
+            for entry in entries:
+                if entry.path == path:
+                    entry.release = time
+                elif entry.path == task:
+                    entry.solution_release = time
         for entry in entries if places else ():
             parts = entry.path.split('/')
             ranks = [places.get('/'.join(parts[:depth]), {}).get(name) for depth, name in enumerate(parts)]
@@ -153,6 +162,15 @@ class FileService:
                 changed[folder] = names
             if changed != order:
                 self._store_order(slug, changed)
+
+    def is_locked(self, slug: str, file_path: str) -> bool:
+        '''Whether readers may not see a file yet, however its path is written.'''
+        times = self.releases.times(slug)
+        if not times:
+            return False
+        root = self._bucket_path(slug)
+        target = self._safe_path(root, file_path)
+        return target is None or target.relative_to(root.resolve()).as_posix() in times
 
     def read(self, slug: str, file_path: str) -> dict | None:
         '''Read a file's content and modification time, or None if not found.'''
@@ -261,6 +279,7 @@ class FileService:
         source.rename(dest)
         logger.info('Renamed %s/%s -> %s', slug, old_path, new_path)
         self._keep_place(slug, old_path, new_path)
+        self.releases.move(slug, old_path, slug, new_path)
 
         return True
 
@@ -295,6 +314,7 @@ class FileService:
             slug, old_path, new_path, len(affected),
         )
         self._keep_place(slug, old_path, new_path)
+        self.releases.move(slug, old_path, slug, new_path)
 
         return affected
 
@@ -321,6 +341,7 @@ class FileService:
             return False
 
         dest.parent.mkdir(parents=True, exist_ok=True)
+        self.releases.move(slug, path, target_slug, target_path)
         shutil.move(source, dest)
         logger.info('Moved %s/%s -> %s/%s', slug, path, target_slug, target_path)
 

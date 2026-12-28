@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from . import config, packages, settings, wishes
 from .auth import get_current_user, is_global_admin, resolve_role
-from .dependencies import get_bucket_service, get_file_service, require_editor
+from .dependencies import get_bucket_service, get_file_service, require_editor, source_access
 
 logger = logging.getLogger(__name__)
 
@@ -153,14 +153,16 @@ def read_progress(slug: str, user=Depends(require_member)):
 
 
 @router.get('/tasks')
-def read_tasks(slug: str, _user=Depends(require_member), files=Depends(get_file_service)):
+def read_tasks(slug: str, _user=Depends(require_member), source=Depends(source_access),
+               files=Depends(get_file_service)):
     '''Title, topic and names of the parts of every document, but not its text.'''
     current = settings.load()
+    locked = {} if source else files.releases.times(slug)
     return {
         entry.path: settings.describe(
             (files.read(slug, entry.path) or {}).get('content') or '', entry.path, current)
         for entry in files.list(slug)
-        if entry.type == 'file' and entry.path.endswith('.typ')
+        if entry.type == 'file' and entry.path.endswith('.typ') and entry.path not in locked
     }
 
 
@@ -177,7 +179,7 @@ def _searchable(source: str) -> str:
 
 @router.get('/find')
 def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_member),
-               files=Depends(get_file_service)):
+               source=Depends(source_access), files=Depends(get_file_service)):
     '''Paths of the tasks that have all words in their name, title, type, text or solution.
 
     Readers may use it, too: it only tells about text that they can see anyway.
@@ -188,14 +190,18 @@ def find_tasks(slug: str, q: str = Query(max_length=100), _user=Depends(require_
     current = settings.load()
     names = {topic.short: topic.name for topic in current.topics}
     found = []
+    locked = {} if source else files.releases.times(slug)
     for path in sorted(entry.path for entry in files.list(slug) if entry.path.endswith('-A.typ')):
-        source = (files.read(slug, path) or {}).get('content') or ''
-        solution = (files.read(slug, path.removesuffix('-A.typ') + '-L.typ') or {}).get('content') or ''
-        about = settings.describe(source, path, current)
-        text = _plain('\n'.join([
+        if path in locked:
+            continue
+        text = (files.read(slug, path) or {}).get('content') or ''
+        solution_path = path.removesuffix('-A.typ') + '-L.typ'
+        solution = '' if solution_path in locked else (files.read(slug, solution_path) or {}).get('content') or ''
+        about = settings.describe(text, path, current)
+        plain = _plain('\n'.join([
             path.removesuffix('-A.typ'), about['title'], about['topic'], names.get(about['topic'], ''),
-            _searchable(source), _searchable(solution)]))
-        if all(word in text for word in words):
+            _searchable(text), _searchable(solution)]))
+        if all(word in plain for word in words):
             found.append(path)
     return found
 

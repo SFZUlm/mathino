@@ -7,22 +7,25 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
-from ..dependencies import get_compiler_service, require_reader, require_viewer, source_access
+from ..dependencies import get_compiler_service, get_file_service, require_reader, require_viewer, source_access
 from ..services.compiler import CompileError, CompilerService
+from ..services.file import FileService
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix='/api/buckets/{slug}/compile', tags=['compile'])
 
 
-def _check_target(path: str, source: bool) -> None:
-    '''Restrict readers to ``.typ`` files.
+def _check_target(slug: str, path: str, source: bool, files: FileService) -> None:
+    '''Restrict readers to ``.typ`` files that are not locked.
 
     Typst renders any text file as markup, so compiling e.g. a data file would
     otherwise hand its raw content to a reader.
     '''
     if not source and not path.endswith('.typ'):
         raise HTTPException(403, 'viewer role required')
+    if not source and files.is_locked(slug, path):
+        raise HTTPException(403, 'This solution is not open yet.')
 
 
 def _compile_failed(exc: RuntimeError, source: bool = True) -> HTTPException:
@@ -49,10 +52,11 @@ async def compile_pdf(
     user=Depends(require_reader),
     source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
+    files: FileService = Depends(get_file_service),
 ):
     '''Compile a .typ file and return the PDF, enlarged by cutting ``crop`` percent of margin.'''
     logger.info('Compiling PDF for %s/%s (user: %s)', slug, path, user.username)
-    _check_target(path, source)
+    _check_target(slug, path, source, files)
     try:
         pdf_path = svc.compile_pdf(slug, path, crop / 100)
         filename = path.rsplit('/', maxsplit=1)[-1].replace('.typ', '.pdf')
@@ -77,10 +81,11 @@ async def compile_svg(
     user=Depends(require_reader),
     source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
+    files: FileService = Depends(get_file_service),
 ):
     '''Compile a .typ file and return a list of SVG strings (one per page).'''
     logger.debug('Compiling SVG for %s/%s (user: %s)', slug, path, user.username)
-    _check_target(path, source)
+    _check_target(slug, path, source, files)
     try:
         pages = svc.compile_svg(slug, path)
         return {'pages': pages}

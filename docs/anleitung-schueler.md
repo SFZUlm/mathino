@@ -33,7 +33,7 @@ Auf schmalen Bildschirmen siehst du nur die Symbole ohne Text.
 
 ## Aufgaben finden und lösen
 
-Klicke links auf einen Bucket, dann klappt er auf. Dateien mit **-A** am Ende sind Aufgaben, Dateien mit **-L** die Lösungen dazu. Die Lösung ist zuerst versteckt: Klicke auf das **+** hinter der Aufgabe, dann erscheint sie darunter. Eine Lösung siehst du nur, wenn deine Lehrkraft sie schon hochgeladen hat.
+Klicke links auf einen Bucket, dann klappt er auf. Dateien mit **-A** am Ende sind Aufgaben, Dateien mit **-L** die Lösungen dazu. Die Lösung ist zuerst versteckt: Klicke auf das **+** hinter der Aufgabe, dann erscheint sie darunter. Eine Lösung siehst du nur, wenn deine Lehrkraft sie schon hochgeladen hat. Steht dort ein Schloss, ist sie noch gesperrt; beim Draufklicken siehst du, bis wann.
 
 **Aufgabe und Lösung nebeneinander**
 

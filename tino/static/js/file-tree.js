@@ -19,6 +19,7 @@ import { BinaryPreview } from './editor-binary.js'
 import { BucketSort } from './bucket-sort.js'
 import { BucketVisibility } from './bucket-visibility.js'
 import { FileMenu } from './file-menu.js'
+import { ReleaseDialog, timeText } from './release-dialog.js'
 import { IMAGE_DIR } from './image-manager.js'
 import { TreeActions } from './tree-actions.js'
 import { TreeBuilder } from './tree-builder.js'
@@ -35,6 +36,11 @@ import { t } from './i18n.js'
 /** `detail` of the second click of a double click. */
 
 const DOUBLE_CLICK = 2
+
+/** Longest time to wait for the release of a solution before looking again. */
+
+const LONGEST_WAIT_MS = 6 * 60 * 60 * 1000
+const SECOND_MS = 1000
 
 /** Folders with their own kind of files, in the order in which they are shown. */
 
@@ -60,10 +66,11 @@ export class FileTree {
     this.drag = new TreeDrag(app)
     this.newMenu = new TreeNewMenu(app)
     this.fileMenu = new FileMenu()
+    this.releaseDialog = new ReleaseDialog()
     this.visibility = new BucketVisibility(app)
     this._buckets = []
 
-    /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes }`. */
+    /** Loaded trees by bucket slug: `{ collapsed, filePaths, nodes, releases }`. */
 
     this._trees = new Map()
     this._expanded = loadExpandedBuckets()
@@ -294,11 +301,84 @@ export class FileTree {
       collapsed,
       filePaths: new Set(files.map(fl => fl.path)),
       nodes,
+      releases: FileTree._releasesOf(files),
     })
+    this._watchReleases()
     this.app.preview.prune(slug, this.filesOf(slug))
     this.app.gallery.refresh(slug)
     this.app.overview.refresh(slug)
     this.app.topics.load(slug, files.map(file => file.path))
+  }
+
+  // ── Locked solutions ──
+
+  /** Times by path; a task tells about its solution, even if that is not there yet. */
+
+  static _releasesOf(files) {
+    const releases = new Map()
+    files.forEach(({ path, release, solution_release: solutionRelease }) => {
+      if (solutionRelease)
+        releases.set(pathForKind(path, SOLUTION), new Date(solutionRelease))
+      if (release)
+        releases.set(path, new Date(release))
+    })
+    return releases
+  }
+
+  /** From when on students may see a file, or null if they may already. */
+
+  releaseOf(slug, path) {
+    const tree = this._trees.get(slug)
+    const time = tree && tree.releases.get(path)
+    return time > new Date() ? time : null
+  }
+
+  /** The same for the user: teachers can open everything. */
+
+  lockedUntil(slug, path) {
+    return this.roleOf(slug) === 'reader' ? this.releaseOf(slug, path) : null
+  }
+
+  /** Load the files again as soon as a solution is open. */
+
+  _watchReleases() {
+    clearTimeout(this._releaseTimer)
+    const times = [...this._trees].flatMap(([slug, { releases }]) => [...releases.values()].map(time => ({ slug, time })))
+      .sort((one, other) => one.time - other.time)
+    if (!times.length)
+      return
+    const [{ slug, time }] = times
+    const wait = time - Date.now() + SECOND_MS
+    this._releaseTimer = setTimeout(
+      () => wait > LONGEST_WAIT_MS ? this._watchReleases() : this.reloadBuckets([slug]),
+      Math.max(SECOND_MS, Math.min(wait, LONGEST_WAIT_MS)),
+    )
+  }
+
+  _tellLocked(until) {
+    this.app.toast.info(t('Locked until {time}', { time: timeText(until) }))
+  }
+
+  /** Ask from when on students may see the solution of a task, or this file. */
+
+  _editRelease(slug, path) {
+    this.releaseDialog.open(shownName(path.split('/').pop()), this.releaseOf(slug, path), async time => {
+      await this.app.api.releaseFile(slug, path, time)
+      await this.reloadBuckets([slug])
+      this.app.toast.success(time
+        ? t('Students can open the solution from {time} on.', { time: timeText(time) }) : t('Students can open the solution now.'))
+    })
+  }
+
+  /** A clock tells teachers that students cannot open a solution yet, or null. */
+
+  _releaseBadge(slug, path) {
+    const until = this._canEditCached && this.releaseOf(slug, kindOf(path) === TASK ? pathForKind(path, SOLUTION) : path)
+    if (!until)
+      return null
+    const badge = make('span', 'material-symbols-outlined release-badge', 'lock_clock')
+    badge.title = t('Locked for students until {time}', { time: timeText(until) })
+    return badge
   }
 
   /** Expand the active bucket and all parents of a file, then scroll to it. */
@@ -324,7 +404,7 @@ export class FileTree {
   _isHiddenSolution(slug, path) {
     const task = taskPathOf(path)
     return kindOf(path) === SOLUTION && this.filesOf(slug).has(task)
-      && !this._openSolutions.has(slug + '/' + task)
+      && (!this._openSolutions.has(slug + '/' + task) || Boolean(this.lockedUntil(slug, path)))
   }
 
   /** Show a solution in the list; tells whether it was hidden. */
@@ -337,6 +417,11 @@ export class FileTree {
   }
 
   _toggleSolution(slug, task) {
+    const until = this.lockedUntil(slug, pathForKind(task, SOLUTION))
+    if (until) {
+      this._tellLocked(until)
+      return
+    }
     const id = slug + '/' + task
     if (!this._openSolutions.delete(id))
       this._openSolutions.add(id)
@@ -349,12 +434,15 @@ export class FileTree {
   _solutionToggle(slug, task) {
     if (this._isFiltered || kindOf(task) !== TASK || !this.filesOf(slug).has(pathForKind(task, SOLUTION)))
       return null
-    const isOpen = this._openSolutions.has(slug + '/' + task)
+    const until = this.lockedUntil(slug, pathForKind(task, SOLUTION))
+    const isOpen = !until && this._openSolutions.has(slug + '/' + task)
     const button = make('button', 'solution-toggle')
     button.title = isOpen ? t('Hide the solution') : t('Show the solution')
+    if (until)
+      button.title = t('Solution locked until {time}', { time: timeText(until) })
     button.setAttribute('aria-label', button.title)
     button.setAttribute('aria-expanded', String(isOpen))
-    button.append(make('span', 'material-symbols-outlined', isOpen ? 'remove' : 'add'))
+    button.append(make('span', 'material-symbols-outlined', (until && 'lock') || (isOpen ? 'remove' : 'add')))
     return button
   }
 
@@ -581,6 +669,9 @@ export class FileTree {
     const wish = this.app.wishes.badge(this._renderSlug, node.path)
     if (wish)
       li.querySelector('.file-icon').nextElementSibling.after(wish)
+    const badge = this._releaseBadge(this._renderSlug, node.path)
+    if (badge)
+      li.querySelector('.file-icon').nextElementSibling.after(badge)
     const toggle = this._solutionToggle(this._renderSlug, node.path)
     if (toggle)
       li.querySelector('.file-icon').nextElementSibling.after(toggle)
@@ -875,7 +966,10 @@ export class FileTree {
     if (!item)
       return
     const filePath = item.dataset.file
-    if (evt.target.closest('.file-delete'))
+    const until = this.lockedUntil(slug, filePath)
+    if (until)
+      this._tellLocked(until)
+    else if (evt.target.closest('.file-delete'))
       this._runIn(slug, () => this.actions.deleteFile(filePath))
     else if (evt.target.closest('.file-rename'))
       this._editFile(evt.target.closest('.file-rename'), slug, filePath)
@@ -891,9 +985,15 @@ export class FileTree {
       onRename()
       return
     }
+    const isTask = kindOf(filePath) === TASK
+    const target = isTask ? pathForKind(filePath, SOLUTION) : filePath
+    const until = this.releaseOf(slug, target)
+    const hasRelease = until || isTask || kindOf(filePath) === SOLUTION
     this.fileMenu.open(button, filePath, {
       onKind: kind => this._runIn(slug, () => this.actions.setKind(filePath, kind)),
+      onRelease: hasRelease ? () => this._editRelease(slug, target) : null,
       onRename,
+      releaseText: until ? t('Solution locked until {time}', { time: timeText(until) }) : t('Lock the solution…'),
     })
   }
 

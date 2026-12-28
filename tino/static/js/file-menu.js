@@ -22,16 +22,17 @@ export class FileMenu extends Popup {
   /**
    * @param {HTMLElement} button - The menu opens below it.
    * @param {string} path - Path of the file.
-   * @param {{ onKind: Function, onRename: Function }} actions - What the items do.
+   * @param {{ onKind: Function, onRelease: Function|null, onRename: Function, releaseText: string }} actions - What the items do.
    */
 
-  open(button, path, { onKind, onRename }) {
+  open(button, path, { onKind, onRelease, onRename, releaseText }) {
     const label = document.createElement('div')
     label.className = 'file-menu-label'
     label.textContent = t('This file is')
     const current = kindOf(path)
     this._menu.replaceChildren(
       this._item('edit', t('Rename…'), onRename),
+      ...onRelease ? [this._item('lock_clock', releaseText, onRelease)] : [],
       label,
       ...KINDS.map(({ kind, text }) => {
         const isCurrent = kind === current

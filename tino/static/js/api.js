@@ -35,6 +35,12 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', `${bucketPath(slug)}/files/order`, { folder, names })
   }
 
+  /** Lock a document for students until a time; null opens it at once. */
+
+  releaseFile(slug, path, time) {
+    return this._json('POST', `${bucketPath(slug)}/files/release`, { path, time })
+  }
+
   /** Change them (admin only). */
 
   saveSettings(settings) {

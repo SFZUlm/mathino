@@ -14,7 +14,7 @@ from ..auth import check_access
 from ..collab import CollabManager
 from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, \
     get_notifier, require_editor, require_global_admin, require_reader, require_viewer, source_access
-from ..models import FileCreate, FileEntry, FileOrder, FileSave, FileTransfer, User
+from ..models import FileCreate, FileEntry, FileOrder, FileRelease, FileSave, FileTransfer, User
 from ..services import word
 from ..services.bucket import BucketService
 from ..services.file import MATERIAL_DIR, FileService
@@ -266,6 +266,22 @@ async def order_files(
         raise HTTPException(404, 'Folder not found')
 
     logger.info('Order changed in %s/%s (user: %s)', slug, body.folder, user.username)
+    await get_notifier().notify(slug)
+
+
+@router.post('/release', status_code=204)
+async def release_file(
+    slug: str, body: FileRelease,
+    user=Depends(require_editor),
+    svc: FileService = Depends(get_file_service),
+):
+    '''Lock a document for readers until a time, or open it at once.'''
+    parts = body.path.split('/')
+    if not body.path.endswith('.typ') or any(part[:1] in ('', '.') for part in parts):
+        raise HTTPException(400, 'Only documents can be locked')
+
+    svc.releases.set(slug, body.path, body.time)
+    logger.info('%s/%s is open from %s on (user: %s)', slug, body.path, body.time or 'now', user.username)
     await get_notifier().notify(slug)
 
 

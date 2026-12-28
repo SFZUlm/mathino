@@ -108,7 +108,14 @@ MATHINO speichert beim Schreiben von selbst.
 
 **Reihenfolge ändern:** Ziehe eine Datei oder einen Ordner an den Punkten links vor dem Symbol nach oben oder unten. Die Schüler sehen dieselbe Reihenfolge, auch in der Übersicht. Die Lösung wandert mit ihrer Aufgabe mit, neue Dateien kommen ans Ende.
 
-⚠️ Alles, was in einem freigegebenen Bucket liegt, sehen die Schüler sofort. Lade eine Lösung also erst hoch, wenn sie sichtbar sein darf.
+⚠️ Alles, was in einem freigegebenen Bucket liegt, sehen die Schüler sofort. Eine Lösung, die noch niemand sehen soll, sperrst du deshalb vorher.
+
+**Lösung bis zu einer Zeit sperren**
+
+1. Klicke auf den Stift neben der Aufgabe oder der Lösung und dann auf **Lösung sperren …**.
+2. Wähle Tag und Uhrzeit und klicke auf **Sperren**.
+
+Bis dahin sehen die Schüler statt des **+** ein Schloss. Beim Draufklicken steht dort „Gesperrt bis …“. Danach geht die Lösung von selbst auf. Über denselben Weg änderst du die Zeit oder gibst die Lösung sofort frei. Die Zeit kannst du auch festlegen, bevor du die Lösung hochlädst.
 
 ## Word-Dokumente umwandeln
 

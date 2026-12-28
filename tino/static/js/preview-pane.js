@@ -4,6 +4,7 @@ import { followLink, isPdf, isSimulation, pdfUrl, simulationFrame } from './simu
 import { cropPage } from './page-crop.js'
 import { pdfPages } from './pdf-pages.js'
 import { personal } from './personal-settings.js'
+import { timeText } from './release-dialog.js'
 import { t } from './i18n.js'
 
 const TYPST = '.typ'
@@ -65,12 +66,15 @@ export class PreviewPane {
     this._renderGen = (this._renderGen || 0) + SINGLE_ITEM
     const isTyp = Boolean(file && file.path.endsWith(TYPST))
     this._showSimulation(file && isSimulation(file.path) ? file : null)
-    this._pdf.classList.toggle('hidden', !isTyp && !(file && isPdf(file.path)))
+    this._pdf.classList.toggle('hidden', Boolean(file && this.app.fileTree.lockedUntil(file.slug, file.path)) || !isTyp && !(file && isPdf(file.path)))
     this._wish.classList.toggle('hidden', !isTyp)
     this.markWish()
     this._name.textContent = file ? file.path.split('/').pop().replace(/\.(?:typ|html|pdf)$/u, '') : ''
     this._name.title = file ? this.app.bucketDisplayName(file.slug) + ': ' + file.path : ''
-    if (isTyp)
+    const until = isTyp && this.app.fileTree.lockedUntil(file.slug, file.path)
+    if (until)
+      this._message(t('Locked until {time}', { time: timeText(until) }))
+    else if (isTyp)
       await this._fill(!isSame, async () => PreviewPane._drawn((await this.app.api.compile(file.slug, file.path)).pages))
     else if (file && isPdf(file.path))
       await this._fill(!isSame, async () => pdfPages(file, await this.app.api.pdfPages(file.slug, file.path)))

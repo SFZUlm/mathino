@@ -6,6 +6,7 @@ import zipfile
 import pytest
 
 from tino import dependencies
+from tino.models import AccessEntry
 
 from .conftest import ADMIN, EDITOR, NOBODY, VIEWER
 
@@ -211,3 +212,71 @@ def test_order(login, acl_bucket):  # pylint: disable=unused-argument
     assert client.post(f'{url}/order', json={'folder': 'x', 'names': []}).status_code == 404
     listed = {entry['path']: entry.get('ranks') for entry in login(VIEWER).get(url).json()}
     assert (listed['b.typ'], listed['a.typ']) == ([0], [1])
+
+
+# ── Locked solutions ──
+
+LATER = '2999-01-12T08:00:00+01:00'
+
+
+@pytest.fixture(name='pupil')
+def _pupil(login, acl_bucket):  # pylint: disable=unused-argument
+    '''Logs in somebody who may only read the results.'''
+    svc = dependencies.get_file_service()
+    svc.write('proj', 'x-A.typ', '= Aufgabe')
+    svc.write('proj', 'x-L.typ', '= Geheimwort')
+    buckets = dependencies.get_bucket_service()
+    buckets.update('proj', access=[AccessEntry(group=VIEWER.groups[0], role='reader'),
+                                   AccessEntry(group=EDITOR.groups[0], role='editor')])
+    return lambda: login(VIEWER)
+
+
+def _lock(login, time=LATER, path='x-L.typ'):
+    return login(EDITOR).post(f'{BASE}/release', json={'path': path, 'time': time})
+
+
+def test_locked_solution(login, pupil):
+    assert _lock(login).status_code == 204
+    for path in ('x-L.typ', './x-L.typ', 'a/../x-L.typ', 'a%2F..%2Fx-L.typ'):
+        for form in ('svg', 'pdf'):
+            assert pupil().get(f'/api/buckets/proj/compile/{form}/{path}').status_code in (403, 404)
+    listed = {entry['path']: entry for entry in pupil().get(BASE).json()}
+    assert listed['x-L.typ']['release'].startswith('2999-01-12T07:00:00')
+    assert listed['x-A.typ']['solution_release'] == listed['x-L.typ']['release']
+    assert 'release' not in listed['x-A.typ']
+    progress = '/api/buckets/proj/progress'
+    assert pupil().get(f'{progress}/find?q=geheimwort').json() == []
+    assert 'x-L.typ' not in pupil().get(f'{progress}/tasks').json()
+    assert login(EDITOR).get(f'{progress}/find?q=geheimwort').json() == ['x-A.typ']
+    assert not dependencies.get_file_service().is_locked('proj', 'x-A.typ')
+
+
+def test_open_again(login, pupil):
+    svc = dependencies.get_file_service()
+    _lock(login)
+    assert svc.is_locked('proj', 'x-L.typ')
+    _lock(login, None)
+    assert not svc.is_locked('proj', 'x-L.typ')
+    _lock(login, '2001-01-01T00:00:00Z')
+    assert not svc.is_locked('proj', 'x-L.typ')
+    assert all('release' not in entry for entry in pupil().get(BASE).json())
+
+
+def test_lock_follows_the_file(login, pupil):  # pylint: disable=unused-argument
+    svc = dependencies.get_file_service()
+    _lock(login)
+    svc.rename('proj', 'x-L.typ', 'k/y-L.typ')
+    assert svc.is_locked('proj', 'k/y-L.typ')
+    svc.rename_dir('proj', 'k', 'neu')
+    assert svc.is_locked('proj', 'neu/y-L.typ')
+    dependencies.get_bucket_service().create('other')
+    svc.transfer('proj', 'neu', 'other', 'da')
+    assert svc.is_locked('other', 'da/y-L.typ')
+    assert svc.releases.times('proj') == {}
+
+
+def test_who_may_lock_what(login, pupil):  # pylint: disable=unused-argument
+    assert login(VIEWER).post(f'{BASE}/release', json={'path': 'x-L.typ'}).status_code == 403
+    assert _lock(login, path='bild.png').status_code == 400
+    assert _lock(login, path='../x-L.typ').status_code == 400
+    assert _lock(login, '2999-01-12T08:00:00').status_code == 422

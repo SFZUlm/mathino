@@ -1,8 +1,9 @@
 '''Pydantic models for API request/response schemas.'''
 
+from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 # ── Auth ──
 
@@ -101,6 +102,16 @@ class FileEntry(BaseModel):
     type: str  # file | directory
     ranks: list[int | None] | None = None
     '''Place of each part of the path in its folder, if somebody chose one.'''
+    release: datetime | None = None
+    '''Readers may see the file from then on; only if that is still to come.'''
+    solution_release: datetime | None = None
+    '''The same for the solution of a task, even if there is no such file yet.'''
+
+
+class FileRelease(BaseModel):
+    '''From when on readers may see a file; at once without a time.'''
+    path: str = Field(min_length=1, max_length=500)
+    time: AwareDatetime | None = None
 
 
 class FileOrder(BaseModel):
