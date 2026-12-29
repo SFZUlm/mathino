@@ -48,7 +48,7 @@ def test_groups_see_what_they_may_open(login, package):
     assert found['can_edit'] is False
     assert found['packages'] == [{
         'id': package['id'], 'title': 'Woche 1', 'text': 'Viel Erfolg', 'due': '2027-01-15',
-        'created': package['created'], 'tasks': [{'bucket': 'eins', 'path': 'T-A.typ'}], 'is_mine': True}]
+        'created': package['created'], 'tasks': [{'bucket': 'eins', 'path': 'T-A.typ'}], 'is_mine': True, 'classes': []}]
     assert package['closed'] == [{'group': '10a', 'bucket': 'zwei'}]
     for user in (BEN, NOBODY):
         assert login(user).get(URL).json()['packages'] == []

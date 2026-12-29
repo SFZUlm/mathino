@@ -2,10 +2,10 @@
 
 import pytest
 
-from tino import membership
+from tino import dependencies, membership
 from tino.models import AccessEntry, User
 
-from .conftest import ADMIN, EDITOR, NOBODY
+from .conftest import ADMIN, EDITOR, NOBODY, VIEWER
 
 URL = '/api/groups'
 MIA = User(username='mia', email='', groups=['10a'])
@@ -126,5 +126,36 @@ def test_classes(login, app_buckets):
     client.delete(URL, params={'name': 'Physik 7'})
     assert [item['name'] for item in client.get(f'{URL}/classes').json()] == ['7a', 'K2']
     login(EDITOR)
-    assert client.get(f'{URL}/classes').status_code == 403
+    assert client.get(f'{URL}/classes').json() == []
     assert client.put(f'{URL}/class', json={'name': 'x', 'is_class': True}).status_code == 403
+
+
+def test_classes_of_a_student(login, app_buckets):
+    for slug, group in (('physik', '7c'), ('mathe', 'K1'), ('geheim', 'K2'), ('ag', 'team-viewers')):
+        app_buckets.create(slug, access=[AccessEntry(group=group, role='reader')])
+    client = login(ADMIN)
+    name = VIEWER.username
+    for group, members in (('7c', [name]), ('K2', ['jemand'])):
+        put(client, group, members=members, is_class=True)
+    login(VIEWER)
+    assert client.get(f'{URL}/classes').json() == []
+    login(ADMIN)
+    put(client, 'K1', members=[name], is_class=True)
+    login(VIEWER)
+    found = client.get(f'{URL}/classes').json()
+    assert {item['name']: sorted(item['buckets']) for item in found} == {'7c': ['ag', 'physik'], 'K1': ['ag', 'mathe']}
+    assert all(set(item) == {'name', 'short', 'colour', 'buckets'} for item in found)
+
+
+def test_packages_of_a_student_belong_to_classes(login, app_buckets):
+    app_buckets.create('physik', access=[AccessEntry(group='7c', role='reader'), AccessEntry(group='K1', role='reader')])
+    dependencies.get_file_service().write('physik', 'x-A.typ', 'x')
+    client = login(ADMIN)
+    for group in ('7c', 'K1'):
+        put(client, group, members=[VIEWER.username], is_class=True)
+    task = {'bucket': 'physik', 'path': 'x-A.typ'}
+    assert client.post('/api/packages', json={'title': 'P', 'due': '', 'text': '', 'groups': ['K1'], 'tasks': [task]}).status_code < 300
+    login(VIEWER)
+    [package] = client.get('/api/packages').json()['packages']
+    assert package['classes'] == ['K1']
+    assert 'groups' not in package

@@ -15,7 +15,8 @@ const readFiles = () => {
 }
 
 /**
- * The classes of a teacher, in a rail beside the list of buckets. With one of
+ * The classes of a teacher, or those a student is in if there are several, in a
+ * rail beside the list of buckets. With one of
  * them chosen MATHINO gets its colour, only its buckets and packages are shown,
  * and new ones are meant for it. A class is a group; this changes nothing about
  * who may see what.
@@ -43,7 +44,7 @@ export class Classes {
     return this._current ? [this._name] : []
   }
 
-  /** All classes: `{ name, short, colour, buckets }`; empty for anybody but administrators. */
+  /** All classes: `{ name, short, colour, buckets }`; for students their own, none if there is only one. */
 
   get all() {
     return this._list
@@ -61,17 +62,15 @@ export class Classes {
     return !this._current || this._current.buckets.includes(slug)
   }
 
-  /** Whether a package is for the chosen class. */
+  /** Whether a package is for the chosen class. One for none of the classes of a student is in each. */
 
-  isFor({ groups }) {
+  isFor({ classes, groups }) {
+    if (classes)
+      return !this._current || !classes.length || classes.includes(this._name)
     return !this._current || (groups || []).some(group => this._current.groups.includes(group))
   }
 
-  /** Only administrators have classes. */
-
   async load() {
-    if (!this.app.isAdmin)
-      return
     this._list = await this.app.api.classes().catch(() => this._list)
     this._render()
   }

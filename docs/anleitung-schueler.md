@@ -19,6 +19,8 @@ Du meldest dich mit deinem Schulkonto an, ein neues Passwort brauchst du nicht.
 
 Siehst du links nichts, ist deine Klasse noch nicht freigeschaltet. Sag dann deiner Lehrkraft Bescheid.
 
+**Bist du in mehreren Kursen?** Dann stehen sie ganz links untereinander. Mit einem Klick siehst du nur die Buckets und Arbeitspakete dieses Kurses, mit **Alle** wieder alles.
+
 Die wichtigsten Knöpfe stehen oben rechts:
 
 | Knopf | Was er zeigt |

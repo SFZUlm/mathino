@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
 from .. import config, membership, packages, settings
-from ..auth import resolve_role
+from ..auth import get_current_user, is_global_admin, resolve_role
 from ..dependencies import get_bucket_service, require_global_admin
 from ..models import User
 
@@ -122,8 +122,15 @@ def _rename_in_buckets(buckets, old: str, new: str, user) -> None:
 
 
 @router.get('/classes')
-def read_classes(_user=Depends(require_global_admin), buckets=Depends(get_bucket_service)):
-    '''The classes, each with all groups its members belong to and the buckets they may open.'''
+def read_classes(user=Depends(get_current_user), buckets=Depends(get_bucket_service)):
+    '''The classes, each with all groups its members belong to and the buckets they may open.
+
+    Everybody but administrators only gets the classes they are in, and only if there
+    are several to choose from. Buckets that belong to none of them are in each one, so
+    that nothing is missing.
+    '''
+    if not is_global_admin(user):
+        return _own_classes(user, buckets)
     result = []
     for name, look in membership.class_looks().items():
         member = User(username='', email='', groups=membership.groups_of_class(name))
@@ -132,6 +139,21 @@ def read_classes(_user=Depends(require_global_admin), buckets=Depends(get_bucket
             if resolve_role(member, bucket.access, bucket.slug) is not None
         ]})
     return result
+
+
+def _own_classes(user: User, buckets) -> list[dict]:
+    mine = membership.own_classes(user)
+    if len(mine) < 2:
+        return []
+    visible = {bucket.slug: bucket.access for bucket in buckets.list()
+               if resolve_role(user, bucket.access, bucket.slug) is not None}
+    opened = {name: {
+        slug for slug, access in visible.items()
+        if resolve_role(User(username='', email='', groups=membership.groups_of_class(name)), access, slug) is not None
+    } for name in mine}
+    others = set(visible).difference(*opened.values())
+    return [{'name': name, **mine[name], 'buckets': [slug for slug in visible if slug in opened[name] | others]}
+            for name in mine]
 
 
 @router.put('/class')

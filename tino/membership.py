@@ -143,6 +143,11 @@ def groups_of_class(name: str) -> list[str]:
     return all_groups('', found)
 
 
+def own_classes(user: User) -> dict[str, dict]:
+    '''Colour and short name of the classes somebody is in.'''
+    return {name: look for name, look in class_looks().items() if name in user.groups}
+
+
 def set_class(name: str, is_class: bool, look: dict | None = None) -> None:
     '''Mark a group as a class or take the mark away; ``look`` is its colour and short name.'''
     with _lock:

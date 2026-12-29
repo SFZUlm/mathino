@@ -151,6 +151,7 @@ def _overview(user: User, buckets, files) -> dict:
                 if can_edit or resolve_role(user, bucket.access, slug) is not None}
     paths = {}
     result = []
+    classes = {} if can_edit else {name: set(membership.groups_of_class(name)) for name in membership.own_classes(user)}
     with _lock:
         packages = _load()
     for package in packages:
@@ -171,6 +172,8 @@ def _overview(user: User, buckets, files) -> dict:
         item |= {'tasks': tasks, 'is_mine': is_mine}
         if can_edit:
             item |= {'groups': package['groups'], 'closed': _closed(package, known)}
+        else:
+            item['classes'] = [name for name, groups in classes.items() if groups & set(package['groups'])]
         result.append(item)
     return {'can_edit': can_edit, 'packages': result}
 

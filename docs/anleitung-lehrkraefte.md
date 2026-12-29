@@ -50,7 +50,7 @@ Gruppen vom Schulserver kennt MATHINO erst, wenn sich jemand daraus angemeldet h
 
 **Zwischen Klassen wechseln**
 
-Ganz links stehen deine Klassen untereinander. Mit einem Klick bekommt MATHINO die Farbe der Klasse und zeigt nur ihre Buckets und Pakete. **Alle** zeigt wieder alles. Schüler sehen diese Leiste nicht.
+Ganz links stehen deine Klassen untereinander. Mit einem Klick bekommt MATHINO die Farbe der Klasse und zeigt nur ihre Buckets und Pakete. **Alle** zeigt wieder alles. Schüler sehen diese Leiste nur, wenn sie in mehreren deiner Klassen sind, und nur mit ihren eigenen Klassen. Sie lesen dort den Namen der Klasse, wähle ihn also entsprechend.
 
 ![Links die Leiste mit den Klassen, daneben die Buckets der Klasse K1 Mathe LF und rechts die Übersicht der Aufgaben](bilder/klassen.png)
 
