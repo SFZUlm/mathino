@@ -2,8 +2,8 @@
 
 # MATHINO
 
-**Mathematik-Aufgaben und Lösungen in [Typst](https://typst.app/), gemacht für die Schule.**
-Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und halten fest, was sie schon können. Lehrkräfte schreiben die Aufgaben direkt im Browser.
+**Aufgaben, Lösungen und Skripte mit [Typst](https://typst.app/) aufbereiten und Schülern bereitstellen.**
+Lehrkräfte schreiben direkt im Browser. Schülerinnen und Schüler rechnen die Aufgaben, vergleichen sie mit der Lösung und halten fest, was sie schon können.
 
 > MATHINO basiert auf **[TINO](https://github.com/confirm/tino)** (Version 1.26.0) der [confirm IT](https://confirm.ch), einem gemeinsamen Typst-Editor im Browser, und wurde für den Einsatz in der Schule wesentlich verändert. Ohne diese Arbeit gäbe es MATHINO nicht. MATHINO ist kein Angebot von confirm und wird von dort nicht betreut.
 
@@ -13,13 +13,30 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe und Lösung nebeneinander](bilder/vergleich.png)
 
+## Die Grundlage: Skripte in Typst
+
+**Alles in MATHINO baut auf Typst auf.** Typst ist eine Sprache für Dokumente: Man schreibt einfachen Text, und daraus wird eine sauber gesetzte Seite mit Formeln, Tabellen und Zeichnungen. Es leistet Ähnliches wie LaTeX, ist aber leichter zu lernen und viel schneller.
+
+```typst
+= Extremstellen
+Gegeben ist die Funktion $f(x) = x^3 - 3x$.
+
+*a)* Bestimmen Sie die Extrempunkte des Graphen.
+```
+
+- **Aufbereiten:** Links steht der Text, rechts die fertige Seite, die sich beim Schreiben mitändert. Aufgaben, ausführliche Lösungen und ganze Skripte entstehen auf dieselbe Weise und sehen einheitlich aus. Eigene Vorlagen und Bibliotheken, etwa für 3D-Zeichnungen, lassen sich einbinden.
+- **Bereitstellen:** Was gespeichert ist, ist sofort für die Schüler da, geordnet nach Themen und mit der Lösung daneben. Sie sehen nur die fertige Seite, auf dem Tablet wie am PC, und können sie als PDF laden. Lösungen lassen sich bis zu einem Zeitpunkt sperren.
+- **Pflegen:** Ein Fehler ist an einer Stelle verbessert, und alle haben die neue Fassung. Niemand muss Blätter neu verteilen.
+
+Vorhandenes geht nicht verloren: Word-Dokumente wandelt MATHINO in Typst um, und PDFs stehen direkt neben den Aufgaben.
+
 ## Schlank gebaut: Dateien statt Datenbank
 
 **MATHINO braucht keine Datenbank.** Alles liegt als gewöhnliche Dateien in einem Ordner: Aufgaben und Lösungen als Typst-Dateien, dazu Bilder, PDFs und Simulationen. Auch Einstellungen, Klassen und Ampeln sind kleine Textdateien. Das ganze Programm läuft in einem einzigen Docker-Container.
 
 - **Schlank:** Es gibt nur ein Programm einzurichten, zu aktualisieren und zu sichern. Ein kleiner Server zu Hause oder in der Schule genügt.
 - **Leicht zu kopieren:** Ein Bucket, also ein Ordner mit Aufgaben, lässt sich als ZIP-Datei herunterladen und in einem anderen MATHINO wieder importieren. Einzelne Dateien zieht man einfach in die Liste.
-- **Leicht auszutauschen:** So können Lehrkräfte Aufgaben und Lösungen untereinander weitergeben, auch wenn jede ihr eigenes MATHINO betreibt. Die Einträge der Schüler sind in der ZIP-Datei nicht enthalten.
+- **Leicht auszutauschen:** So können Lehrkräfte Aufgaben und Lösungen untereinander weitergeben, auch wenn jede ihr eigenes MATHINO betreibt. Die Einträge der Schüler sind in der ZIP-Datei nicht enthalten. Nutzt eine Aufgabe eine eigene Bibliothek oder eine Simulation aus dem Bucket `packages`, gibt man diese mit weiter.
 - **Unabhängig:** Die Dateien lassen sich auch ohne MATHINO öffnen und bearbeiten, mit jedem Texteditor und mit Typst.
 
 **Wofür es gedacht ist:** für eine Lehrkraft oder ein kleines Team mit einigen Klassen. Zwei Klassen gleichzeitig, also rund 60 Personen, sind kein Problem. Für Hunderte Schüler zur selben Zeit oder als Plattform für eine ganze Schule ist MATHINO nicht gebaut.
