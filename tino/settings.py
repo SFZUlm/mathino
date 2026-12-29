@@ -4,11 +4,8 @@ Stored in ``<data dir>/mathino.json``. Personal settings like the theme stay in
 the browser of the user.
 '''
 
-import json
 import logging
-import os
 import re
-import tempfile
 from functools import lru_cache
 from threading import Lock
 from typing import Annotated
@@ -16,7 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from . import config, membership
+from . import config, membership, safe_file
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, get_page_images, \
     require_global_admin
@@ -168,16 +165,14 @@ def load() -> Settings:
         return DEFAULTS
     except ValueError:
         logger.exception('Ignoring broken settings in %s', _file())
+        safe_file.keep_broken(_file())
         return DEFAULTS
 
 
 def _store(settings: Settings) -> None:
-    '''Write to a temporary file first, so that a crash never leaves half a file.'''
+    '''Neither a crash nor a power failure leaves half a file.'''
     with _lock:
-        handle, name = tempfile.mkstemp(dir=_file().parent, suffix='.tmp')
-        with os.fdopen(handle, 'w', encoding='utf-8') as file:
-            json.dump(settings.model_dump(), file, ensure_ascii=False, indent=2)
-        os.replace(name, _file())
+        safe_file.write_json(_file(), settings.model_dump())
 
 
 # ── Classes ──

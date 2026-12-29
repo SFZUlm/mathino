@@ -12,6 +12,7 @@ __all__ = (
     'TINO_ADMIN_GROUPS',
     'TINO_ADMIN_USERS',
     'TINO_AUTH_DISABLED',
+    'TINO_BACKUP_DIR',
     'TINO_BASE_URL',
     'TINO_BUCKET_DIR',
     'TINO_DATA_DIR',
@@ -60,6 +61,10 @@ _DEFAULT_DATA_DIR = str(Path(__file__).resolve().parent.parent / 'data')
 #:  `volume <https://docs.docker.com/engine/storage/volumes/>`_ or a
 #:  `bind mount <https://docs.docker.com/engine/storage/bind-mounts/>`_ mounted on the path.
 TINO_DATA_DIR = Path(environ.get('TINO_DATA_DIR', _DEFAULT_DATA_DIR))
+
+#: The directory for the backup of every night, by default ``sicherungen`` in :attr:`TINO_DATA_DIR`.
+#: A `volume`_ on another disk also helps if the disk of the data breaks.
+TINO_BACKUP_DIR = Path(environ.get('TINO_BACKUP_DIR') or TINO_DATA_DIR / 'sicherungen')
 
 _DEFAULT_BUCKET_DIR = str(TINO_DATA_DIR / 'buckets')
 #: ⭕ The directory where bucket git repos are stored.

@@ -11,10 +11,8 @@ Copy the entries of one user to another, e.g. after switching to SSO::
 
 import json
 import logging
-import os
 import re
 import sys
-import tempfile
 import unicodedata
 from datetime import date
 from hashlib import sha256
@@ -25,7 +23,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 
-from . import config, packages, settings, wishes
+from . import config, packages, safe_file, settings, wishes
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_editor, source_access
 from .services.file import is_pdf_content
@@ -114,16 +112,9 @@ def load(username: str, slug: str) -> dict:
 
 
 def store(folder: Path, slug: str, data: dict) -> None:
-    '''Write to a temporary file first, so that a crash never leaves half a file.'''
+    '''Neither a crash nor a power failure leaves half a file.'''
     folder.mkdir(parents=True, exist_ok=True)
-    handle, name = tempfile.mkstemp(dir=folder, suffix='.tmp')
-    try:
-        with os.fdopen(handle, 'w', encoding='utf-8') as file:
-            json.dump(data, file, ensure_ascii=False, indent=2)
-        os.replace(name, folder / f'{slug}.json')
-    except BaseException:
-        Path(name).unlink(missing_ok=True)
-        raise
+    safe_file.write_json(folder / f'{slug}.json', data)
 
 
 def _move(data: dict, old: str, new: str) -> dict:

@@ -272,7 +272,23 @@ export class TinoAPI extends GitAPI {
     return this._json('POST', 'api/buckets', { slug, ...data })
   }
 
-  /** Delete a bucket and its git repo. */
+  /** Buckets in the trash. Only for administrators. */
+
+  deletedBuckets() {
+    return this._fetch('api/deleted-buckets')
+  }
+
+  restoreBucket(id) {
+    return this._fetch(`api/deleted-buckets/${id}/restore`, { method: 'POST' })
+  }
+
+  /** When the last backups were made. Only for administrators. */
+
+  backups() {
+    return this._fetch('api/backup')
+  }
+
+  /** Move a bucket to the trash. */
 
   deleteBucket(slug) {
     return this._fetch(bucketPath(slug), { method: 'DELETE' })

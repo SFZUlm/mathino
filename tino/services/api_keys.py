@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from .. import safe_file
 from ..models import current_role
 
 logger = getLogger(__name__)
@@ -70,8 +71,8 @@ class ApiKeyService:
         return self._keys
 
     def _save(self, keys: list[dict]) -> None:
-        with open(self._path, 'w', encoding='utf-8') as f:
-            yaml.dump({'keys': keys}, f, default_flow_style=False, allow_unicode=True)
+        text = yaml.dump({'keys': keys}, default_flow_style=False, allow_unicode=True)
+        safe_file.write(self._path, text.encode('utf-8'))
         # Force the next _load to re-read and rebuild the index. Clearing the
         # mtime (rather than trusting the freshly written one) avoids a stale
         # read if two writes land within the filesystem's mtime resolution.

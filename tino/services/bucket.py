@@ -2,15 +2,15 @@
 
 import json
 import logging
-import os
-import tempfile
 import threading
 from pathlib import Path
 
 import git
 import yaml
 
+from .. import safe_file
 from ..models import AccessEntry, BucketInfo, User
+from .trash import TrashStore
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,7 @@ class BucketService:
     def __init__(self, data_dir: Path):
         self.data_dir = data_dir
         self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.trash = TrashStore(data_dir)
         self._slug_locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
 
@@ -53,9 +54,7 @@ class BucketService:
     @staticmethod
     def _write_meta(path: Path, meta: dict) -> None:
         '''Write metadata to the bucket's .meta.yml file.'''
-        (path / META_FILE).write_text(
-            yaml.dump(meta, default_flow_style=False),
-        )
+        safe_file.write(path / META_FILE, yaml.dump(meta, default_flow_style=False).encode('utf-8'))
 
     def _to_info(self, slug: str, path: Path) -> BucketInfo:
         '''Build a BucketInfo response from the bucket directory on disk.'''
@@ -91,18 +90,13 @@ class BucketService:
             return []
         except ValueError:
             logger.exception('Ignoring the broken order of the buckets')
+            safe_file.keep_broken(self.data_dir / ORDER_FILE)
             return []
         return [slug for slug in order if isinstance(slug, str)] if isinstance(order, list) else []
 
     def set_order(self, slugs: list[str]) -> None:
-        '''Change the order of the buckets for everybody.
-
-        Written to a temporary file first, so a crash never leaves half a file.
-        '''
-        handle, name = tempfile.mkstemp(dir=self.data_dir, suffix='.tmp')
-        with os.fdopen(handle, 'w', encoding='utf-8') as file:
-            json.dump(slugs, file)
-        os.replace(name, self.data_dir / ORDER_FILE)
+        '''Change the order of the buckets for everybody.'''
+        safe_file.write_json(self.data_dir / ORDER_FILE, slugs, indent=None)
 
     def get(self, slug: str) -> BucketInfo | None:
         '''Get a single bucket by slug, or None if it doesn't exist.'''
@@ -202,7 +196,46 @@ class BucketService:
             logger.info('Updated bucket %s metadata', slug)
             return self._to_info(slug, path)
 
-    def delete(self, slug: str) -> bool:
+    # Deleted buckets are in a trash of their own, beside the buckets.
+
+    def delete(self, slug: str, user: str = '') -> bool:
+        '''Move a bucket with everything in it to the trash.'''
+        path = self._path(slug)
+        if not slug or not path.is_dir():
+            return False
+        self.trash.put('', slug, path, user)
+        logger.info('Moved bucket %s to the trash', slug)
+        return True
+
+    def deleted(self) -> list[dict]:
+        '''Buckets in the trash, the latest first, with their names.'''
+        result = []
+        for item in self.trash.items(''):
+            found = self.trash.find('', item['id'])
+            if found:
+                meta = self._read_meta(found[1])
+                result.append({'id': item['id'], 'name': meta.get('name') or item['path'],
+                               'slug': item['path'], 'time': item['time'], 'user': item['user']})
+        return result
+
+    def restore(self, item_id: str) -> str | None:
+        '''Put a bucket back and return its slug, or None if it is gone.
+
+        Raises FileExistsError if there is a bucket of this name again.
+        '''
+        found = self.trash.find('', item_id)
+        if not found:
+            return None
+        slug = found[0]['path']
+        path = self._path(slug)
+        if path.exists() and (not path.is_dir() or any(path.iterdir())):
+            raise FileExistsError(slug)
+        found[1].rename(path)
+        self.trash.remove('', item_id)
+        logger.info('Put bucket %s back', slug)
+        return slug
+
+    def delete_for_good(self, slug: str) -> bool:
         '''Delete a bucket and its entire git repo from disk.'''
         path = self._path(slug)
 

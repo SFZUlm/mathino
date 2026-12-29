@@ -183,6 +183,12 @@ class CollabManager:
             async with self.lock_path(slug, path, flush=flush):
                 pass
 
+    async def evict_bucket(self, slug: str) -> None:
+        '''Write everything of a bucket to disk and close it, so that nothing comes back later.'''
+        for path in [path for (name, path) in list(self._rooms) if name == slug]:
+            async with self.lock_path(slug, path, flush=True):
+                pass
+
     async def _flush_room(self, slug: str, file_path: str, room: YRoom) -> None:
         '''Write the current Yjs document content to disk.'''
         ytext = room.ydoc.get('content', type=Text)

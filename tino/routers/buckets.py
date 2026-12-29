@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from pydantic import ValidationError
 
 from ..auth import can_read_source, get_current_user, resolve_role
-from ..dependencies import get_bucket_service, get_file_service, require_global_admin, require_viewer
+from ..dependencies import get_bucket_service, get_collab_manager, get_file_service, require_global_admin, require_viewer
 from ..models import BucketCreate, BucketInfo, BucketOrder, BucketUpdate
 from ..services.bucket import BucketService
 from ..services.file import FileService
@@ -112,7 +112,7 @@ def import_bucket(
         if not extracted:
             raise ValueError('The ZIP archive has no files')
     except (BadZipFile, ValueError, OSError, RuntimeError, NotImplementedError) as exc:
-        svc.delete(body.slug)
+        svc.delete_for_good(body.slug)
         logger.warning('Import failed: %s (user: %s)', exc, user.username)
         raise HTTPException(400, 'This is no ZIP archive that can be imported') from exc
     logger.info('Bucket imported: %s, %d files (user: %s)', body.slug, len(extracted), user.username)
@@ -145,8 +145,10 @@ async def delete_bucket(
     user=Depends(require_global_admin),
     svc: BucketService = Depends(get_bucket_service),
 ):
-    '''Delete a bucket and its git repo from disk.'''
-    if not svc.delete(slug):
+    '''Move a bucket to the trash, with everything somebody is just writing in it.'''
+    if svc.get(slug):
+        await get_collab_manager().evict_bucket(slug)
+    if not svc.delete(slug, user.username):
         logger.warning('Bucket deletion rejected: %s not found (user: %s)', slug, user.username)
         raise HTTPException(404, 'Bucket not found')
 

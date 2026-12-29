@@ -128,6 +128,7 @@ def app_env(tmp_path, monkeypatch):
     font_dir.mkdir()
 
     monkeypatch.setattr(config, 'TINO_DATA_DIR', tmp_path)
+    monkeypatch.setattr(config, 'TINO_BACKUP_DIR', tmp_path / 'sicherungen')
     monkeypatch.setattr(config, 'TINO_BUCKET_DIR', bucket_dir)
     monkeypatch.setattr(config, 'TINO_PACKAGE_DIR', tmp_path / 'packages')
     monkeypatch.setattr(config, 'TINO_FONT_DIR', font_dir)

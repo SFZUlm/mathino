@@ -102,6 +102,16 @@ Das Skript holt die neueste Fassung von GitHub, baut sie und startet MATHINO neu
 
 Eigene Einstellungen gehören in die Datei `.env` oder in eine eigene `docker-compose.yml` außerhalb dieses Ordners, damit sie dem Aktualisieren nicht im Weg stehen.
 
+## Sicherungen
+
+MATHINO sichert jede Nacht alles: Buckets, Einstellungen, Klassen und die Ampeln der Schüler. Es hebt drei ZIP-Dateien im Ordner `sicherungen` neben den Daten auf: `letzte-nacht.zip`, `letzte-woche.zip` und `aelter.zip` (bis etwa fünf Wochen alt). Wann zuletzt gesichert wurde, steht unter **Einstellungen → Verwaltung → Sicherung**.
+
+Die Sicherungen enthalten auch Namen und die Zugangsdaten der Anmeldung, gib sie also nicht weiter. Sie liegen auf derselben Festplatte wie die Daten. Gegen einen Defekt hilft nur eine Kopie auf einem anderen Gerät: Sichere den ganzen Server oder binde einen anderen Speicher ein und nenne seinen Pfad in `TINO_BACKUP_DIR`.
+
+**Zurückholen:** Eine einzelne Datei kopiert man aus der ZIP-Datei und zieht sie in MATHINO in den Bucket. Für alles hält man MATHINO an, entpackt die ZIP-Datei in den Datenordner (`/data`), sodass die Dateien wieder dem Benutzer 1234 gehören, und startet es neu.
+
+Gelöschte Dateien liegen 30 Tage im Papierkorb ihres Buckets, gelöschte Buckets ebenso lange unten in der Liste der Buckets.
+
 ## Mit Anmeldung betreiben
 
 Für den echten Einsatz braucht MATHINO eine Adresse mit `https://` (über einen Reverse-Proxy) und einen Anmeldedienst mit OpenID Connect, zum Beispiel IServ. Eingerichtet wird das unter **Einstellungen → Anmeldung**:

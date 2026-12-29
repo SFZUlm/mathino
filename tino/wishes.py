@@ -10,9 +10,7 @@ All wishes are in the file ``<data dir>/wishes.json``.
 
 import json
 import logging
-import os
 import secrets
-import tempfile
 from datetime import date
 from pathlib import Path
 from threading import RLock
@@ -20,7 +18,7 @@ from threading import RLock
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import config, membership
+from . import config, membership, safe_file
 from .auth import can_read_source, get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service
 from .models import BucketInfo, Slug, User
@@ -58,11 +56,8 @@ def _load() -> list[dict]:
 
 
 def _store(wishes: list[dict]) -> None:
-    '''Write to a temporary file first, so that a crash never leaves half a file.'''
-    handle, name = tempfile.mkstemp(dir=config.TINO_DATA_DIR, suffix='.tmp')
-    with os.fdopen(handle, 'w', encoding='utf-8') as file:
-        json.dump(wishes, file, ensure_ascii=False, indent=2)
-    os.replace(name, _file())
+    '''Neither a crash nor a power failure leaves half a file.'''
+    safe_file.write_json(_file(), wishes)
 
 
 def move(slug: str, old: str, target: str, new: str) -> None:

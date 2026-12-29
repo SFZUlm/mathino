@@ -18,9 +18,7 @@ Every round is a file ``<data dir>/feedback/<id>.json``.
 
 import json
 import logging
-import os
 import secrets
-import tempfile
 from collections import Counter
 from datetime import UTC, date, datetime
 from hashlib import sha256
@@ -31,7 +29,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
-from . import config, membership, settings
+from . import config, membership, safe_file, settings
 from .auth import can_read_source, get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_viewer
 from .models import Slug, User
@@ -91,12 +89,9 @@ def _folder() -> Path:
 
 
 def _store(item: dict) -> None:
-    '''Write to a temporary file first, so that a crash never leaves half a file.'''
+    '''Neither a crash nor a power failure leaves half a file.'''
     _folder().mkdir(exist_ok=True)
-    handle, name = tempfile.mkstemp(dir=_folder(), suffix='.tmp')
-    with os.fdopen(handle, 'w', encoding='utf-8') as file:
-        json.dump(item, file, ensure_ascii=False, indent=2)
-    os.replace(name, _folder() / f'{item["id"]}.json')
+    safe_file.write_json(_folder() / f'{item["id"]}.json', item)
 
 
 def _load_all() -> list[dict]:

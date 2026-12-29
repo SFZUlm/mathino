@@ -2189,6 +2189,20 @@ button.preview-error-item:hover {
   color: var(--text-secondary);
 }
 
+.bucket-deleted-title {
+  padding: 14px 16px 4px;
+  font-size: calc(11px * var(--font-scale));
+  color: var(--text-muted);
+}
+
+.bucket-deleted {
+  padding: 4px 16px;
+}
+
+.bucket-deleted .bucket-pick-name {
+  color: var(--text-muted);
+}
+
 .bucket-pick-name {
   flex: 1;
 }

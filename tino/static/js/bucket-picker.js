@@ -1,5 +1,6 @@
+import { formatMoment, t } from './i18n.js'
 import { escapeHtml } from './constants.js'
-import { t } from './i18n.js'
+import { make } from './dom.js'
 
 /** Longest short name of a bucket. */
 
@@ -66,6 +67,40 @@ export class BucketPicker {
         `</div>${desc}`
       list.appendChild(li)
     })
+    if (this.app.isAdmin)
+      await this._renderDeleted(list)
+  }
+
+  /** Deleted buckets are only there for administrators, below all others. */
+
+  async _renderDeleted(list) {
+    const { days, items } = await this.app.api.deletedBuckets()
+    if (!items.length)
+      return
+    list.append(make('li', 'bucket-deleted-title', t('Deleted, kept for {days} days', { days })))
+    list.append(...items.map(({ id, name, time, user }) => {
+      const button = make('button', 'icon-btn')
+      button.title = t('Put {name} back', { name })
+      button.setAttribute('aria-label', button.title)
+      button.append(make('span', 'material-symbols-outlined', 'restore_from_trash'))
+      button.addEventListener('click', () => this._restoreBucket(id))
+      const header = make('div', 'bucket-pick-header')
+      header.append(make('span', 'material-symbols-outlined', 'delete'), make('span', 'bucket-pick-name', name), button)
+      const row = make('li', 'bucket-deleted')
+      row.append(header, make('div', 'bucket-pick-desc', [formatMoment(time), user].filter(Boolean).join(' · ')))
+      return row
+    }))
+  }
+
+  async _restoreBucket(id) {
+    try {
+      await this.app.api.restoreBucket(id)
+    }
+    catch (err) {
+      this.app.toast.error(t(err.message))
+    }
+    await this._renderList()
+    await this.app.fileTree.loadBuckets()
   }
 
   _bindPickerClicks() {
@@ -279,7 +314,7 @@ export class BucketPicker {
 
   async _deleteBucket(slug) {
     // eslint-disable-next-line no-alert
-    if (!confirm(t('Delete bucket "{name}"?', { name: slug })))
+    if (!confirm(t('Delete bucket “{name}” with everything in it? You can put it back for 30 days.', { name: this._buckets.find(item => item.slug === slug)?.name || slug })))
       return
     await this.app.api.deleteBucket(slug)
     if (this.app.bucket === slug)

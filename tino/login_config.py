@@ -16,11 +16,12 @@ import json
 import os
 import re
 import sys
-import tempfile
 from hashlib import sha256
 from pathlib import Path
 from secrets import token_hex
 from urllib.parse import urlparse
+
+from . import safe_file
 
 FILE = 'login.json'
 DISCOVERY = '/.well-known/openid-configuration'
@@ -43,10 +44,7 @@ def load(data_dir: Path) -> dict:
 
 def store(data_dir: Path, data: dict) -> None:
     '''Write the file, readable for MATHINO only as it holds the client secret.'''
-    handle, name = tempfile.mkstemp(dir=data_dir, suffix='.tmp')
-    with os.fdopen(handle, 'w', encoding='utf-8') as file:
-        json.dump({'secret_key': token_hex(32), **data}, file, ensure_ascii=False, indent=2)
-    os.replace(name, data_dir / FILE)
+    safe_file.write_json(data_dir / FILE, {'secret_key': token_hex(32), **data})
 
 
 def is_safe(url: str) -> bool:

@@ -8,12 +8,10 @@ service: a group made here can never give them.
 
 import json
 import logging
-import os
-import tempfile
 from datetime import UTC, datetime
 from threading import RLock
 
-from . import config
+from . import config, safe_file
 from .models import User
 
 logger = logging.getLogger(__name__)
@@ -34,16 +32,14 @@ def _load(name: str):
         return {}
     except ValueError:
         logger.exception('Ignoring broken file %s', path)
+        safe_file.keep_broken(path)
         return {}
 
 
 def _store(name: str, data: dict) -> None:
-    '''Write to a temporary file first, so that a crash never leaves half a file.'''
+    '''Neither a crash nor a power failure leaves half a file.'''
     path = config.TINO_DATA_DIR / name
-    handle, temporary = tempfile.mkstemp(dir=path.parent, suffix='.tmp')
-    with os.fdopen(handle, 'w', encoding='utf-8') as file:
-        json.dump(data, file, ensure_ascii=False, indent=2)
-    os.replace(temporary, path)
+    safe_file.write_json(path, data)
     _cache.pop(path, None)
 
 

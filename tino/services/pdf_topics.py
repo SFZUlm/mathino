@@ -6,10 +6,10 @@ file tells the type.
 
 import json
 import logging
-import os
-import tempfile
 from pathlib import Path
 from threading import Lock
+
+from .. import safe_file
 
 logger = logging.getLogger(__name__)
 
@@ -31,16 +31,14 @@ class PdfTopicStore:
             return {}
         except ValueError:
             logger.exception('Ignoring the broken types of PDF files in %s', slug)
+            safe_file.keep_broken(self._data_dir / slug / TOPIC_FILE)
             return {}
         return topics if isinstance(topics, dict) else {}
 
     def _store(self, slug, topics):
-        '''Written to a temporary file first, so a crash never leaves half a file.'''
+        '''Neither a crash nor a power failure leaves half a file.'''
         root = self._data_dir / slug
-        handle, name = tempfile.mkstemp(dir=root, prefix='.typen-', suffix='.tmp')
-        with os.fdopen(handle, 'w', encoding='utf-8') as file:
-            json.dump(topics, file, ensure_ascii=False)
-        os.replace(name, root / TOPIC_FILE)
+        safe_file.write_json(root / TOPIC_FILE, topics, indent=None)
 
     def set(self, slug: str, path: str, short: str) -> None:
         '''Choose the type of a file.'''

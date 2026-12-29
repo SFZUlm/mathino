@@ -4,16 +4,13 @@ It is kept per user in ``<data dir>/places/``, so everybody goes on there the ne
 time, on another device, too. Nobody else can read it in MATHINO.
 '''
 
-import json
 import logging
-import os
-import tempfile
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import config
+from . import config, safe_file
 from .auth import get_current_user
 from .models import Slug, User
 from .task_progress import user_dir
@@ -65,7 +62,4 @@ def save_place(body: Place, user=Depends(get_current_user)):
     '''Remember where the user is. The last window or device wins.'''
     file = _file(user)
     file.parent.mkdir(exist_ok=True)
-    handle, name = tempfile.mkstemp(dir=file.parent, suffix='.tmp')
-    with os.fdopen(handle, 'w', encoding='utf-8') as temporary:
-        json.dump(body.model_dump(), temporary, ensure_ascii=False)
-    os.replace(name, file)
+    safe_file.write_json(file, body.model_dump(), indent=None)

@@ -6,11 +6,11 @@ file or not: so a time can be set before the solution is uploaded.
 
 import json
 import logging
-import os
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
+
+from .. import safe_file
 
 logger = logging.getLogger(__name__)
 
@@ -39,15 +39,13 @@ class ReleaseStore:
             return {}
         except (AttributeError, TypeError, ValueError):
             logger.exception('Ignoring the broken times of release in %s', slug)
+            safe_file.keep_broken(self._data_dir / slug / RELEASE_FILE)
             return {}
 
     def _store(self, slug: str, times: dict[str, datetime]) -> None:
-        '''Written to a temporary file first, so a crash never leaves half a file.'''
+        '''Neither a crash nor a power failure leaves half a file.'''
         root = self._data_dir / slug
-        handle, name = tempfile.mkstemp(dir=root, prefix='.release-', suffix='.tmp')
-        with os.fdopen(handle, 'w', encoding='utf-8') as file:
-            json.dump({path: time.isoformat() for path, time in times.items()}, file, ensure_ascii=False)
-        os.replace(name, root / RELEASE_FILE)
+        safe_file.write_json(root / RELEASE_FILE, {path: time.isoformat() for path, time in times.items()}, indent=None)
 
     def times(self, slug: str) -> dict[str, datetime]:
         '''Locked paths and until when.'''

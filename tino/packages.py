@@ -11,9 +11,7 @@ All packages are in the file ``<data dir>/packages.json``.
 
 import json
 import logging
-import os
 import secrets
-import tempfile
 from datetime import date
 from pathlib import Path
 from threading import RLock
@@ -21,7 +19,7 @@ from threading import RLock
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from . import config, feedback, membership, task_progress
+from . import config, feedback, membership, safe_file, task_progress
 from .auth import get_current_user, is_global_admin, resolve_role
 from .dependencies import get_bucket_service, get_file_service, require_global_admin
 from .models import Slug, User
@@ -90,11 +88,8 @@ def all_packages() -> list[dict]:
 
 
 def _store(packages: list[dict]) -> None:
-    '''Write to a temporary file first, so that a crash never leaves half a file.'''
-    handle, name = tempfile.mkstemp(dir=config.TINO_DATA_DIR, suffix='.tmp')
-    with os.fdopen(handle, 'w', encoding='utf-8') as file:
-        json.dump(packages, file, ensure_ascii=False, indent=2)
-    os.replace(name, _file())
+    '''Neither a crash nor a power failure leaves half a file.'''
+    safe_file.write_json(_file(), packages)
 
 
 def move(slug: str, old: str, target: str, new: str) -> None:

@@ -9,6 +9,8 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
+from .. import safe_file
+
 logger = logging.getLogger(__name__)
 
 # Links on a page are not files for Typst; MATHINO finds those in any folder.
@@ -50,6 +52,6 @@ def correct(root: Path, file: Path, folders: Iterable[Path]) -> int:
 
     text = _TEXT.sub(replace, source)
     if count:
-        file.write_bytes(text.encode('utf-8'))
+        safe_file.write(file, text.encode('utf-8'))
         logger.info('Corrected %d path(s) in %s', count, file)
     return count

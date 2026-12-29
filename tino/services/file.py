@@ -11,6 +11,7 @@ from io import BytesIO
 from pathlib import Path, PurePosixPath
 from threading import Lock
 
+from .. import safe_file
 from ..models import FileEntry
 from . import file_links
 from .pdf_topics import PdfTopicStore
@@ -152,16 +153,14 @@ class FileService:
             return {}
         except ValueError:
             logger.exception('Ignoring the broken order of the files in %s', slug)
+            safe_file.keep_broken(self._bucket_path(slug) / ORDER_FILE)
             return {}
         return order if isinstance(order, dict) else {}
 
     def _store_order(self, slug: str, order: dict[str, list[str]]) -> None:
-        '''Written to a temporary file first, so a crash never leaves half a file.'''
+        '''Neither a crash nor a power failure leaves half a file.'''
         root = self._bucket_path(slug)
-        handle, name = tempfile.mkstemp(dir=root, prefix='.order-', suffix='.tmp')
-        with os.fdopen(handle, 'w', encoding='utf-8') as file:
-            json.dump(order, file, ensure_ascii=False)
-        os.replace(name, root / ORDER_FILE)
+        safe_file.write_json(root / ORDER_FILE, order, indent=None)
 
     def list_ordered(self, slug: str) -> list[FileEntry]:
         '''Like :meth:`list`, but each entry tells its place and until when it is locked.'''
@@ -253,7 +252,7 @@ class FileService:
             return None
 
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding='utf-8')
+        safe_file.write(target, content.encode('utf-8'))
         logger.debug('Saved %s/%s (%d bytes)', slug, file_path, len(content))
 
         return datetime.fromtimestamp(target.stat().st_mtime, tz=timezone.utc).isoformat()
@@ -267,7 +266,7 @@ class FileService:
             return False
 
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding='utf-8')
+        safe_file.write(target, content.encode('utf-8'))
         logger.info('Created %s/%s', slug, file_path)
 
         return True
@@ -294,7 +293,7 @@ class FileService:
             return False
 
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        safe_file.write(target, data)
         logger.info('Uploaded %s/%s (%d bytes)', slug, file_path, len(data))
 
         return True

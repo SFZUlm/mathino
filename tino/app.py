@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
-from . import config
+from . import backup, config
 from .archive import router as archive_router
 from .auth import router as auth_router
 from .auth import setup_oauth
@@ -64,13 +64,14 @@ async def lifespan(_app: FastAPI):
         # The MCP Streamable HTTP session manager must run for the lifetime of
         # the app. Mounted sub-apps don't get their lifespan invoked, so we run
         # it here within TINO's own lifespan.
-        async with mcp_server.session_manager.run():
+        async with mcp_server.session_manager.run(), backup.running():
             logger.info('MCP session manager started')
             yield
             logger.info('MCP session manager shutting down')
     else:
         logger.debug('MCP server disabled')
-        yield
+        async with backup.running():
+            yield
 
     await _app.state.http_client.aclose()
     await collab_mgr.shutdown()
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
 
     app.include_router(archive_router)
     app.include_router(auth_router)
+    app.include_router(backup.router)
     app.include_router(pages_router)
     app.include_router(misc.router)
     app.include_router(packages_router)
@@ -114,6 +116,7 @@ def create_app() -> FastAPI:
     app.include_router(search.router)
     app.include_router(simulations.router)
     app.include_router(templates.router)
+    app.include_router(trash.bucket_router)
     app.include_router(trash.router)
 
     register_middleware(app)

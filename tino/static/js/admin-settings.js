@@ -1,6 +1,6 @@
 import { TopicList } from './topic-list.js'
 import { make, makeTick } from './dom.js'
-import { t } from './i18n.js'
+import { formatMoment, formatNumber, t } from './i18n.js'
 
 const NEW_TAG_COLOUR = '#12a594'
 const MAX_PATTERNS = 5
@@ -84,6 +84,8 @@ export class AdminSettings {
       make('h3', 'form-label', t('PDF files')),
       keepPages,
       make('p', 'settings-hint', t('The server draws every page once and keeps it, so that PDF files open at once for everybody. Switched off, it deletes these images and draws the pages again each time. The PDF files themselves never change.')),
+      make('h3', 'form-label', t('Backup')),
+      this._backups(),
       make('h3', 'form-label', t('Colours')),
       this._colours,
       make('h3', 'form-label', t('API Keys')),
@@ -190,6 +192,21 @@ export class AdminSettings {
     const { box, label } = makeTick(t('Keep the pages of PDF files ready'), true)
     this._keepPages = box
     return label
+  }
+
+  /** One sentence on the backups; it is filled in as soon as the server answered. */
+
+  _backups() {
+    const text = make('p', 'settings-hint')
+    this.app.api.backups().then(({ is_late: isLate, size, times }) => {
+      const hint = t('Every night MATHINO makes a backup of everything and keeps three: the last night, about the last week and an older one.')
+      const last = times.length ? t('Last backup: {time}. All together take {size} MB.', { size: formatNumber(Math.max(1, Math.round(size / 1e6))), time: formatMoment(times[0]) }) : t('There is no backup yet.')
+      const late = isLate && times.length ? ' ' + t('That is too long ago. Is there enough space on the disk?') : ''
+      text.textContent = hint + ' ' + last + late
+    }).catch(err => {
+      text.textContent = t(err.message)
+    })
+    return text
   }
 
   _tag({ colour, id, is_admin_only: isAdminOnly, name }) {
