@@ -13,6 +13,19 @@ Schülerinnen und Schüler rechnen Aufgaben, vergleichen sie mit der Lösung und
 
 ![Aufgabe und Lösung nebeneinander](bilder/vergleich.png)
 
+## Schlank gebaut: Dateien statt Datenbank
+
+**MATHINO braucht keine Datenbank.** Alles liegt als gewöhnliche Dateien in einem Ordner: Aufgaben und Lösungen als Typst-Dateien, dazu Bilder, PDFs und Simulationen. Auch Einstellungen, Klassen und Ampeln sind kleine Textdateien. Das ganze Programm läuft in einem einzigen Docker-Container.
+
+- **Schlank:** Es gibt nur ein Programm einzurichten, zu aktualisieren und zu sichern. Ein kleiner Server zu Hause oder in der Schule genügt.
+- **Leicht zu kopieren:** Ein Bucket, also ein Ordner mit Aufgaben, lässt sich als ZIP-Datei herunterladen und in einem anderen MATHINO wieder importieren. Einzelne Dateien zieht man einfach in die Liste.
+- **Leicht auszutauschen:** So können Lehrkräfte Aufgaben und Lösungen untereinander weitergeben, auch wenn jede ihr eigenes MATHINO betreibt. Die Einträge der Schüler sind in der ZIP-Datei nicht enthalten.
+- **Unabhängig:** Die Dateien lassen sich auch ohne MATHINO öffnen und bearbeiten, mit jedem Texteditor und mit Typst.
+
+**Wofür es gedacht ist:** für eine Lehrkraft oder ein kleines Team mit einigen Klassen. Zwei Klassen gleichzeitig, also rund 60 Personen, sind kein Problem. Für Hunderte Schüler zur selben Zeit oder als Plattform für eine ganze Schule ist MATHINO nicht gebaut.
+
+> Beim Austausch das Urheberrecht beachten: Eigene Aufgaben darf man weitergeben, Prüfungsaufgaben und Texte aus Schulbüchern oft nicht.
+
 ## Selbsteinschätzung mit der Ampel
 
 **Die Ampeln sind ein wichtiges Werkzeug zur Selbsteinschätzung:** Nach jedem Aufgabenteil halten die Schülerinnen und Schüler ehrlich für sich fest, ob sie ihn können (grün), ob noch Lücken da sind (gelb) oder ob er ihnen schwerfällt (rot). Dazwischen gibt es zwei halbe Schritte, dann leuchten zwei Lämpchen. So sehen sie selbst, was schon sitzt und was sie vor der Prüfung noch einmal üben sollten.
