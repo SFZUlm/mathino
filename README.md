@@ -19,7 +19,7 @@ Lehrkräfte schreiben direkt im Browser. Schülerinnen und Schüler rechnen die 
 
 ![Der Editor: in der Mitte der Typst-Text einer Aufgabe, rechts daneben die fertig gesetzte Seite](bilder/editor.png)
 
-**Das ist kein WYSIWYG wie in Word:** Man formatiert nicht auf der fertigen Seite, sondern schreibt Text mit einfachen Zeichen. `= Tangente an eine Parabel` wird zur Überschrift, `*Ableitung*` wird fett und `$x^2$` eine Formel. Das Ergebnis erscheint kurz nach dem Tippen daneben. Knöpfe über dem Text helfen bei Fettdruck, Listen, Tabellen, Bildern und Formeln. Das braucht etwas Eingewöhnung, dafür gelingen Formeln schnell, und das Layout verrutscht nicht.
+**Das ist kein WYSIWYG wie in Word:** Man formatiert nicht auf der fertigen Seite, sondern schreibt Text mit einfachen Zeichen. `= Tangente an eine Parabel` wird zur Überschrift, `*Grenzwert*` wird fett und `$x^2$` eine Formel. Das Ergebnis erscheint kurz nach dem Tippen daneben. Knöpfe über dem Text helfen bei Fettdruck, Listen, Tabellen, Bildern und Formeln. Das braucht etwas Eingewöhnung, dafür gelingen Formeln schnell, und das Layout verrutscht nicht.
 
 - **Aufbereiten:** Aufgabe und fertige Seite stehen nebeneinander. Aufgaben, ausführliche Lösungen und ganze Skripte entstehen auf dieselbe Weise und sehen einheitlich aus. Eigene Vorlagen und Bibliotheken, etwa für 3D-Zeichnungen, lassen sich einbinden.
 - **Bereitstellen:** Was gespeichert ist, ist sofort für die Schüler da, geordnet nach Themen und mit der Lösung daneben. Sie sehen nur die fertige Seite, auf dem Tablet wie am PC, und können sie als PDF laden. Lösungen lassen sich bis zu einem Zeitpunkt sperren.
