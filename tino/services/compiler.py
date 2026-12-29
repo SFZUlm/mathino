@@ -120,6 +120,13 @@ class CompilerService:
         Raises FileNotFoundError if the source file doesn't exist,
         or RuntimeError if compilation fails (with the stderr message).
         '''
+        return self.compile_svg_and_files(slug, path)[0]
+
+    def compile_svg_and_files(self, slug: str, path: str) -> tuple[list[str], list[Path]]:
+        '''Like :meth:`compile_svg`, also with all files Typst has read for it.
+
+        The list is empty if Typst does not tell.
+        '''
         bucket_dir, source = self._resolve_source(slug, path)
         logger.debug('Compiling SVG for %s/%s', slug, path)
 
@@ -192,15 +199,21 @@ class CompilerService:
     # ── Internal ──
 
     def _render_svgs(self, source, bucket_dir):
-        '''Compile a source file to SVG and return one string per page.'''
+        '''Compile a source file to SVG: one string per page, and the files it needs.'''
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'page-{n}.svg'
-            self._run(source, output, bucket_dir, fmt='svg')
+            needs = Path(tmp) / 'needs.json'
+            self._run(source, output, bucket_dir, fmt='svg', needs=needs)
 
-            return [
+            pages = [
                 svg_file.read_text(encoding='utf-8')
                 for svg_file in sorted(Path(tmp).glob('page-*.svg'))
             ]
+            try:
+                files = json.loads(needs.read_text(encoding='utf-8'))['inputs']
+            except (OSError, KeyError, ValueError):
+                files = []
+            return pages, [bucket_dir / file for file in files]
 
     def _resolve_source(self, slug, path):
         '''Validate that the source file exists and is inside the bucket.'''
@@ -215,10 +228,10 @@ class CompilerService:
 
         return bucket_dir, source
 
-    def _run(self, source, output, root, fmt=None):
+    def _run(self, source, output, root, fmt=None, needs=None):  # pylint: disable=too-many-arguments,too-many-positional-arguments
         '''Build the typst compile command, run it, and raise on failure.'''
         result = subprocess.run(
-            self._build_cmd(source, output, root, fmt),
+            self._build_cmd(source, output, root, fmt, needs),
             cwd=str(root),
             capture_output=True, text=True,
             timeout=_COMPILE_TIMEOUT, check=False,
@@ -243,12 +256,15 @@ class CompilerService:
 
         return text
 
-    def _build_cmd(self, source, output, root, fmt=None):
+    def _build_cmd(self, source, output, root, fmt=None, needs=None):  # pylint: disable=too-many-arguments,too-many-positional-arguments
         '''Assemble the typst compile argument list.'''
         cmd = ['typst', 'compile']
 
         if fmt:
             cmd.extend(['--format', fmt])
+
+        if needs:
+            cmd.extend(['--deps', str(needs)])
 
         if self.package_dir:
             cmd.extend(['--package-path', str(self.package_dir)])

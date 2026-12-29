@@ -1,15 +1,17 @@
 '''REST endpoints for compiling Typst files to SVG or PDF.'''
 
+import gzip
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse, Response
 from starlette.background import BackgroundTask
 
-from ..dependencies import get_compiler_service, get_file_service, require_reader, require_viewer, source_access
+from ..dependencies import get_compiler_service, get_file_service, get_typst_pages, require_reader, require_viewer, source_access
 from ..services.compiler import CompileError, CompilerService
 from ..services.file import FileService
+from ..services.typst_pages import TypstPages
 
 logger = logging.getLogger(__name__)
 
@@ -53,12 +55,13 @@ async def compile_pdf(
     source: bool = Depends(source_access),
     svc: CompilerService = Depends(get_compiler_service),
     files: FileService = Depends(get_file_service),
+    typst: TypstPages = Depends(get_typst_pages),
 ):
     '''Compile a .typ file and return the PDF, enlarged by cutting ``crop`` percent of margin.'''
     logger.info('Compiling PDF for %s/%s (user: %s)', slug, path, user.username)
     _check_target(slug, path, source, files)
     try:
-        pdf_path = svc.compile_pdf(slug, path, crop / 100)
+        pdf_path = await typst.run(svc.compile_pdf, slug, path, crop / 100)
         filename = path.rsplit('/', maxsplit=1)[-1].replace('.typ', '.pdf')
 
         return FileResponse(
@@ -77,18 +80,23 @@ async def compile_pdf(
 
 @router.get('/svg/{path:path}')
 async def compile_svg(
-    slug: str, path: str,
+    request: Request, slug: str, path: str,
     user=Depends(require_reader),
     source: bool = Depends(source_access),
-    svc: CompilerService = Depends(get_compiler_service),
     files: FileService = Depends(get_file_service),
+    typst: TypstPages = Depends(get_typst_pages),
 ):
-    '''Compile a .typ file and return a list of SVG strings (one per page).'''
+    '''The pages of a .typ file as a list of SVG strings. They are kept until something changes.'''
     logger.debug('Compiling SVG for %s/%s (user: %s)', slug, path, user.username)
     _check_target(slug, path, source, files)
     try:
-        pages = svc.compile_svg(slug, path)
-        return {'pages': pages}
+        pages = await typst.get(slug, path)
+        headers = {'Vary': 'Accept-Encoding'}
+        if 'gzip' in request.headers.get('accept-encoding', ''):
+            headers['Content-Encoding'] = 'gzip'
+        else:
+            pages = gzip.decompress(pages)
+        return Response(pages, media_type='application/json', headers=headers)
 
     except FileNotFoundError as exc:
         raise HTTPException(404, 'File not found') from exc

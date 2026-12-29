@@ -17,6 +17,7 @@ from .services.git import GitService
 from .services.page_images import PageImages
 from .services.search import SearchService
 from .services.template import TemplateService
+from .services.typst_pages import TypstPages
 
 
 def _require_role(min_role: str):
@@ -86,6 +87,12 @@ def _keeps_pages() -> bool:
 def get_page_images() -> PageImages:
     '''Singleton PageImages with its folder beside the buckets.'''
     return PageImages(config.TINO_DATA_DIR / 'pdf-seiten', get_compiler_service(), _keeps_pages)
+
+
+@lru_cache
+def get_typst_pages() -> TypstPages:
+    '''Singleton TypstPages with its folder beside the buckets.'''
+    return TypstPages(config.TINO_DATA_DIR / 'typst-seiten', get_compiler_service())
 
 
 @lru_cache

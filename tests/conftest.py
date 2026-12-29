@@ -52,6 +52,7 @@ _FACTORIES = (
     dependencies.get_page_images,
     dependencies.get_search_service,
     dependencies.get_template_service,
+    dependencies.get_typst_pages,
 )
 
 

@@ -18,7 +18,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 
 from . import config
-from .dependencies import get_page_images, require_global_admin
+from .dependencies import get_page_images, get_typst_pages, require_global_admin
 from .services.trash import TRASH_DIR
 
 logger = logging.getLogger(__name__)
@@ -53,8 +53,8 @@ def is_due(now: datetime) -> bool:
 
 
 def _files():
-    '''Every file with its name in the backup. Images of PDF pages can be drawn again.'''
-    skipped = {folder().resolve(), get_page_images().folder.resolve()}
+    '''Every file with its name in the backup, without pages that can be made again.'''
+    skipped = {folder().resolve(), get_page_images().folder.resolve(), get_typst_pages().folder.resolve()}
     roots = [(config.TINO_DATA_DIR, '')]
     for root, name in ((config.TINO_BUCKET_DIR, 'buckets'), (config.TINO_PACKAGE_DIR, 'packages'),
                        (config.TINO_FONT_DIR, 'fonts')):
